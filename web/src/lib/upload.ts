@@ -5,10 +5,19 @@ import { storage } from '../firebase';
 /** Abre o seletor de arquivos do celular/computador. */
 export const pickFile = (accept: string): Promise<File | null> =>
   new Promise((resolve) => {
+    // O input fica no documento ate a escolha: no iPhone (Safari), um input solto
+    // pode ser descartado antes de avisar a foto escolhida, e nada acontece.
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = accept;
-    input.onchange = () => resolve(input.files && input.files[0] ? input.files[0] : null);
+    input.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
+    document.body.appendChild(input);
+    const done = (f: File | null) => {
+      input.remove();
+      resolve(f);
+    };
+    input.onchange = () => done(input.files && input.files[0] ? input.files[0] : null);
+    input.addEventListener('cancel', () => done(null));
     input.click();
   });
 

@@ -1,8 +1,8 @@
 // Editar Perfil e Suporte: iguais ao EditProfileScreen e SupportScreen do app.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, updateProfile, verifyBeforeUpdateEmail } from 'firebase/auth';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { useAuth } from '../auth';
 import { MI, Spinner, toast } from '../components/ui';
@@ -11,6 +11,7 @@ import { pickFile, prepareImage, uploadBlob } from '../lib/upload';
 
 const authError = (e: unknown) => {
   const c = (e as { code?: string })?.code || '';
+  if (c.startsWith('storage/')) return `Não foi possível enviar a foto (${c.replace('storage/', '')}). Tente de novo.`;
   if (c.includes('wrong-password') || c.includes('invalid-credential')) return 'Senha atual incorreta.';
   if (c.includes('weak-password')) return 'A nova senha precisa ter pelo menos 6 caracteres.';
   if (c.includes('requires-recent-login')) return 'Por segurança, saia e entre de novo antes de fazer essa alteração.';
@@ -36,7 +37,14 @@ export const EditProfile = () => {
   const [pw2, setPw2] = useState('');
   const [newPhoto, setNewPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const savedPhoto = useImage(profile?.photoURL || null);
+  // profissional: a foto que aparece para os clientes e no perfil dele e a do cadastro de profissional
+  const proId = profile?.userType === 'professional' ? profile.professionalId : undefined;
+  const [proImage, setProImage] = useState<string | null>(null);
+  useEffect(() => {
+    if (!proId) return;
+    getDoc(doc(db, 'professionals', proId)).then((s) => setProImage((s.get('image') as string) || null)).catch(() => undefined);
+  }, [proId]);
+  const savedPhoto = useImage(proImage || profile?.photoURL || null);
   if (!ready) return <Spinner />;
   if (!user || !profile) return <Navigate to="/entrar?volta=%2Feditar-perfil" replace />;
   const back = profile.userType === 'owner' ? '/negocio' : profile.userType === 'professional' ? '/meu-perfil' : '/conta';
@@ -68,6 +76,7 @@ export const EditProfile = () => {
       if (newPhoto) photoURL = (await uploadBlob(`users/${u.uid}/avatar`, newPhoto.blob, 'image/jpeg')).url;
       await updateProfile(u, { displayName: name.trim(), ...(photoURL ? { photoURL } : {}) });
       await updateDoc(doc(db, 'users', u.uid), { name: name.trim(), phone: phone.trim(), ...(photoURL ? { photoURL } : {}) });
+      if (photoURL && proId) await updateDoc(doc(db, 'professionals', proId), { image: photoURL, updatedAt: serverTimestamp() });
       let msg = 'Perfil atualizado com sucesso!';
       if (pw || emailChanged) {
         await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email || '', current));

@@ -13,7 +13,7 @@ import { InfoCard } from '../components/BusinessRow';
 import { CitySheet, FilterSheet } from '../components/HomeSheets';
 import { InstallBanner } from '../components/InstallBanner';
 import { Avatar, Img, MI, Spinner } from '../components/ui';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 
 export const Home = () => {
   const { profile } = useAuth();
@@ -39,6 +39,9 @@ export const Home = () => {
 
   const locText = geo === 'asking' && !place.city ? 'Obtendo sua localização...'
     : !place.manual && place.addr ? place.addr : place.city ? [place.city, place.state].filter(Boolean).join(', ') : 'Localização não disponível';
+
+  // conta de profissional nao tem a tela inicial de cliente: abre na agenda dele
+  if (profile?.userType === 'professional') return <Navigate to="/painel" replace />;
 
   return (
     <>
