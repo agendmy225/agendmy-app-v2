@@ -53,8 +53,11 @@ export const Sheet = ({ onClose, children, label }: { onClose: () => void; child
   return (
     <div className="sheet-back" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
-        <div className="grab" />
-        {children}
+        <div className="sheet-head">
+          <div className="grab" />
+          <button type="button" className="sheet-x" aria-label="Fechar" onClick={onClose}><MI n="close" size={22} /></button>
+        </div>
+        <div className="sheet-body">{children}</div>
       </div>
     </div>
   );

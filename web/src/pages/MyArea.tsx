@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { StaffGate } from '../components/StaffGate';
 import { changeProPhoto, PortfolioEditor, ScheduleEditor } from '../components/ProEditors';
 import { MI, Sheet, Spinner, toast } from '../components/ui';
+import { ProPortfolio } from '../components/ProPortfolio';
 import { useImage } from '../lib/images';
 import { friendlyError } from '../lib/format';
 import { useAuth } from '../auth';
@@ -56,7 +57,7 @@ const ProHeader = ({ pro, uid, email, businessName }: { pro: Professional | null
 
 export const MyArea = () => {
   const { logout } = useAuth();
-  const [sheet, setSheet] = useState<'portfolio' | null>(null);
+  const [sheet, setSheet] = useState<'portfolio' | 'view' | null>(null);
   return (
     <StaffGate role="professional">
       {({ business, professional }, profile) => (
@@ -64,7 +65,7 @@ export const MyArea = () => {
           <div className="screen-header"><h1>Meu Perfil</h1></div>
           <ProHeader pro={professional} uid={profile.uid} email={profile.email} businessName={business.name} />
           <div className="menu">
-            {professional ? <MenuItem icon="photo-library" label="Ver meu portfólio" sub="Como os clientes veem você" to={`/e/${business.id}?prof=${professional.id}`} /> : null}
+            {professional ? <MenuItem icon="photo-library" label="Ver meu portfólio" sub="Como os clientes veem você" onClick={() => setSheet('view')} /> : null}
             {professional ? <MenuItem icon="collections" label="Editar meu portfólio (fotos e vídeo)" onClick={() => setSheet('portfolio')} /> : null}
             <MenuItem icon="campaign" label="Comunicados" to="/comunicados" />
             <MenuItem icon="edit" label="Editar Perfil" to="/editar-perfil" />
@@ -77,6 +78,11 @@ export const MyArea = () => {
             <Sheet onClose={() => setSheet(null)} label="Meu portfólio">
               <h2>Meu portfólio</h2>
               <PortfolioEditor pro={professional} uploaderUid={profile.uid} hidePhoto />
+            </Sheet>
+          ) : null}
+          {sheet === 'view' && professional ? (
+            <Sheet onClose={() => setSheet(null)} label="Meu portfólio">
+              <ProPortfolio pro={professional} />
             </Sheet>
           ) : null}
           <Link to="/" style={{ display: 'none' }}>início</Link>

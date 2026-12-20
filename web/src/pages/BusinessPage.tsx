@@ -7,12 +7,12 @@ import {
   directionsUrl, finalPrice, fullAddress, instagramUrl, money, professionalsForService, promoActive, ratingText, sessionsOf, toMillis, whatsappUrl,
 } from '../lib/format';
 import { formatDurationSafe } from '../lib/format';
-import { useImage } from '../lib/images';
 import { BusinessMap } from '../components/LazyMap';
 import { Avatar, BackButton, Img, MI, Sheet, Spinner, Stars, toast } from '../components/ui';
 import { useAuth } from '../auth';
 import { hasCompletedHere, toggleFavorite, useFavorites } from '../lib/client';
 import { openChatWith } from '../lib/chat';
+import { GalleryImage, PhotoViewer, ProPortfolio, Video } from '../components/ProPortfolio';
 
 const DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
@@ -27,15 +27,6 @@ export const share = async (title: string, url: string) => {
   } catch {
     /* cancelado */
   }
-};
-
-const GalleryImage = ({ path, onOpen }: { path: string; onOpen: (url: string) => void }) => {
-  const url = useImage(path);
-  return <button onClick={() => url && onOpen(url)} aria-label="Ampliar foto">{url ? <img src={url} alt="" loading="lazy" /> : null}</button>;
-};
-const Video = ({ src }: { src: string }) => {
-  const url = useImage(src);
-  return url ? <video className="video" src={url} controls playsInline preload="metadata" /> : null;
 };
 
 export const BusinessPage = () => {
@@ -295,20 +286,7 @@ export const BusinessPage = () => {
 
       {pro ? (
         <Sheet onClose={() => setPro(null)} label={pro.name}>
-          <div style={{ textAlign: 'center' }}>
-            <Avatar src={pro.image} name={pro.name} className="lg round" />
-            <h2 style={{ margin: '10px 0 2px' }}>{pro.name}</h2>
-            <div className="meta" style={{ justifyContent: 'center' }}>
-              {pro.specialty ? <span>{pro.specialty}</span> : null}
-              {Number(pro.rating) > 0 ? <span className="star">{ratingText(pro.rating)}{pro.reviewsCount ? ` (${pro.reviewsCount})` : ''}</span> : null}
-            </div>
-          </div>
-          {pro.bio ? <p style={{ marginTop: 12, fontSize: 14 }}>{pro.bio}</p> : null}
-          {instagramUrl(pro.instagram) ? <a className="row-ic" style={{ marginTop: 10 }} href={instagramUrl(pro.instagram)!} target="_blank" rel="noreferrer"><MI n="camera-alt" /><span style={{ color: '#d31027' }}>{pro.instagram}</span></a> : null}
-          {(pro.portfolioImages || []).length ? (
-            <><h3>Portfólio</h3><div className="gallery">{pro.portfolioImages!.map((g) => <GalleryImage key={g} path={g} onOpen={setViewer} />)}</div></>
-          ) : null}
-          {pro.portfolioVideo ? <Video src={pro.portfolioVideo} /> : null}
+          <ProPortfolio pro={pro}>
           {bookable ? (
             <>
               <h3>Serviços com {pro.name.split(' ')[0]}</h3>
@@ -320,15 +298,11 @@ export const BusinessPage = () => {
               ))}
             </>
           ) : null}
+          </ProPortfolio>
         </Sheet>
       ) : null}
 
-      {viewer ? (
-        <div className="viewer" onClick={() => setViewer(null)}>
-          <img src={viewer} alt="" />
-          <button className="circle-btn" aria-label="Fechar"><MI n="close" /></button>
-        </div>
-      ) : null}
+      <PhotoViewer url={viewer} onClose={() => setViewer(null)} />
     </div>
   );
 };
