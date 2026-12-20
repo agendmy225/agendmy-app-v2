@@ -1,0 +1,70 @@
+// Mensagens (mesma colecao "chats" do app).
+import {
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where,
+} from 'firebase/firestore';
+import { db } from '../firebase';
+
+export interface ChatMsg { id: string; senderId: string; text: string; createdAt?: { toDate?: () => Date; seconds?: number } }
+export interface Chat {
+  id: string; participants: string[]; lastMessage?: { text?: string; createdAt?: unknown } | null; updatedAt?: unknown;
+  clientId?: string; ownerId?: string; businessId?: string; businessName?: string; unread?: Record<string, number>;
+}
+
+export const watchChats = (uid: string, cb: (l: Chat[]) => void) =>
+  onSnapshot(query(collection(db, 'chats'), where('participants', 'array-contains', uid)),
+    (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }) as Chat)), () => cb([]));
+
+export const watchChat = (id: string, cb: (c: Chat | null) => void) =>
+  onSnapshot(doc(db, 'chats', id), (s) => cb(s.exists() ? ({ id: s.id, ...s.data() } as Chat) : null), () => cb(null));
+
+export const watchMessages = (chatId: string, cb: (l: ChatMsg[]) => void) =>
+  onSnapshot(query(collection(db, 'chats', chatId, 'messages'), orderBy('createdAt', 'asc')),
+    (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }) as ChatMsg)), () => cb([]));
+
+export const sendMsg = async (chatId: string, senderId: string, text: string) => {
+  await addDoc(collection(db, 'chats', chatId, 'messages'), { senderId, text, createdAt: serverTimestamp(), isRead: false });
+  await updateDoc(doc(db, 'chats', chatId), { lastMessage: { text, createdAt: serverTimestamp() }, updatedAt: serverTimestamp() });
+};
+
+export const deleteMsg = (chatId: string, id: string) => deleteDoc(doc(db, 'chats', chatId, 'messages', id));
+
+export const clearUnread = (chatId: string, uid: string) =>
+  updateDoc(doc(db, 'chats', chatId), { [`unread.${uid}`]: 0 }).catch(() => undefined);
+
+/** Abre a conversa do cliente com o estabelecimento (cria se nao existir). */
+export const openChatWith = async (p: { me: string; meIsClient: boolean; other: string; businessId?: string; businessName?: string }) => {
+  if (!p.me || !p.other || p.me === p.other) throw new Error('Não foi possível abrir a conversa.');
+  const s = await getDocs(query(collection(db, 'chats'), where('participants', 'array-contains', p.me)));
+  const found = s.docs.find((d) => (d.get('participants') || []).includes(p.other));
+  if (found) return found.id;
+  const data: Record<string, unknown> = { participants: [p.me, p.other], lastMessage: null, updatedAt: serverTimestamp() };
+  if (p.businessId) data.businessId = p.businessId;
+  if (p.businessName) data.businessName = p.businessName;
+  if (p.meIsClient) {
+    data.clientId = p.me;
+    data.ownerId = p.other;
+  } else {
+    data.clientId = p.other;
+    data.ownerId = p.me;
+  }
+  return (await addDoc(collection(db, 'chats'), data)).id;
+};
+
+const names = new Map<string, Promise<string>>();
+export const userName = (uid: string) => {
+  if (!names.has(uid)) {
+    names.set(uid, getDoc(doc(db, 'users', uid)).then((s) => {
+      const d = s.exists() ? s.data() : {};
+      return d.name || d.displayName || (d.email ? String(d.email).split('@')[0] : '');
+    }).catch(() => ''));
+  }
+  return names.get(uid)!;
+};
+
+export const msgDate = (v: unknown): Date | null => {
+  const x = v as { toDate?: () => Date; seconds?: number } | undefined;
+  if (!x) return null;
+  if (typeof x.toDate === 'function') return x.toDate();
+  if (typeof x.seconds === 'number') return new Date(x.seconds * 1000);
+  return null;
+};

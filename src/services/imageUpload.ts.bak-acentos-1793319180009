@@ -1,0 +1,200 @@
+import { Alert } from 'react-native';
+import {
+  ImagePickerResponse,
+  launchImageLibrary,
+  MediaType,
+} from 'react-native-image-picker';
+import { storage, auth, ref, uploadBytes, getDownloadURL, deleteObject } from '../config/firebase';
+
+export interface ImageUploadOptions {
+  quality?: number;
+  maxWidth?: number;
+  maxHeight?: number;
+  storageKey: string;
+}
+
+export interface ImageUploadResult {
+  uri: string;
+  downloadURL: string;
+  storagePath: string;
+}
+
+export interface VideoUploadResult {
+  uri: string;
+  downloadURL: string;
+  storagePath: string;
+  duration?: number;
+}
+
+export const selectImage = (): Promise<ImagePickerResponse> => {
+  return new Promise((resolve, reject) => {
+    const options = {
+      mediaType: 'photo' as MediaType,
+      includeBase64: false,
+      maxHeight: 2000,
+      maxWidth: 2000,
+      quality: 0.8 as const,
+    };
+    launchImageLibrary(options, (response) => {
+      if (response.didCancel) {
+        reject(new Error('Selecao cancelada'));
+      } else if (response.errorMessage) {
+        reject(new Error(response.errorMessage));
+      } else {
+        resolve(response);
+      }
+    });
+  });
+};
+
+const uploadFileNative = async (
+  uri: string,
+  storageKey: string,
+  contentType: string = 'image/jpeg',
+): Promise<string> => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Usuario nao autenticado');
+  }
+
+  console.log('[uploadFileNative] Iniciando upload:', { uri, storageKey, contentType });
+  const storageRef = ref(storage, storageKey);
+  console.log('[uploadFileNative] storageRef criado, tem putFile:', typeof (storageRef as any).putFile);
+
+  // Firebase RN usa putFile para enviar arquivos locais
+  try {
+    // @ts-ignore - putFile is native Firebase RN method
+    await storageRef.putFile(uri, { contentType });
+    console.log('[uploadFileNative] putFile concluido');
+    const downloadURL = await getDownloadURL(storageRef);
+    console.log('[uploadFileNative] downloadURL:', downloadURL);
+    return downloadURL;
+  } catch (err: any) {
+    console.error('[uploadFileNative] Erro no putFile:', err);
+    throw new Error(`Upload falhou: ${err.message || 'erro desconhecido'}`);
+  }
+};
+
+export const uploadImageToFirebase = async (
+  imageUri: string,
+  options: ImageUploadOptions,
+  _onProgress?: (progress: number) => void,
+): Promise<string> => {
+  try {
+    return await uploadFileNative(imageUri, options.storageKey, 'image/jpeg');
+  } catch (error: unknown) {
+    if (typeof error === 'object' && error !== null && 'code' in error) {
+      const firebaseError = error as { code: string };
+      if (firebaseError.code === 'storage/unauthorized') {
+        throw new Error('Usuario nao autorizado a fazer upload.');
+      } else if (firebaseError.code === 'storage/canceled') {
+        throw new Error('Upload cancelado.');
+      }
+    }
+    throw error;
+  }
+};
+
+export const selectAndUploadImage = async (
+  options: ImageUploadOptions,
+  _onProgress?: (progress: number) => void,
+): Promise<ImageUploadResult> => {
+  try {
+    const response = await selectImage();
+    const asset = response.assets?.[0];
+    if (!asset?.uri) {
+      throw new Error('Nenhuma imagem selecionada');
+    }
+    const downloadURL = await uploadImageToFirebase(asset.uri, options, _onProgress);
+    return {
+      uri: asset.uri,
+      downloadURL,
+      storagePath: options.storageKey,
+    };
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('cancelada')) {
+      Alert.alert('Info', 'A selecao de imagem foi cancelada.');
+    }
+    throw error;
+  }
+};
+
+
+
+export const selectAndUploadVideo = async (
+  storageKey: string,
+  _onProgress?: (progress: number) => void,
+): Promise<VideoUploadResult> => {
+  return new Promise((resolve, reject) => {
+    const options = {
+      mediaType: 'video' as MediaType,
+      videoQuality: 'medium' as const,
+      durationLimit: 20,
+    };
+    launchImageLibrary(options, async (response) => {
+      if (response.didCancel) {
+        Alert.alert('Info', 'A selecao de video foi cancelada.');
+        reject(new Error('Selecao cancelada'));
+        return;
+      }
+      if (response.errorMessage) {
+        reject(new Error(response.errorMessage));
+        return;
+      }
+      const asset = response.assets?.[0];
+      if (!asset?.uri) {
+        reject(new Error('Nenhum video selecionado'));
+        return;
+      }
+      const duration = asset.duration || 0;
+      if (duration > 20) {
+        Alert.alert(
+          'Video muito longo',
+          'Seu video tem ' + Math.round(duration) + ' segundos. O limite e 20 segundos.',
+          [{ text: 'OK' }],
+        );
+        reject(new Error('Video muito longo'));
+        return;
+      }
+      try {
+        const downloadURL = await uploadFileNative(asset.uri, storageKey, 'video/mp4');
+        resolve({
+          uri: asset.uri,
+          downloadURL,
+          storagePath: storageKey,
+          duration,
+        });
+      } catch (err) {
+        reject(err);
+      }
+    });
+  });
+};
+
+export const deleteImageFromFirebase = async (imageUrl: string): Promise<void> => {
+  try {
+    if (!imageUrl || imageUrl.includes('placeholder')) {
+      return;
+    }
+    const reference = ref(storage, imageUrl);
+    await deleteObject(reference);
+  } catch (error: unknown) {
+    if (typeof error === 'object' && error !== null && 'code' in error) {
+      const firebaseError = error as { code: string };
+      if (firebaseError.code !== 'storage/object-not-found') {
+        console.error('Erro ao deletar arquivo:', error);
+      }
+    }
+  }
+};
+
+export const showImagePickerDialog = (title: string, onConfirm: () => void): void => {
+  Alert.alert(
+    title,
+    'Escolha uma opcao:',
+    [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Selecionar da Galeria', onPress: onConfirm },
+    ],
+  );
+};

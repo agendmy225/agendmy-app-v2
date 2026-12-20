@@ -1,0 +1,260 @@
+Correcao de acentos - APLICADO
+
+Alteracoes (215 textos em 32 arquivos):
+src\components\ProfessionalAppAccess.tsx:80  'Voce ja tem 10 profissionais com acesso ao app, que e o maximo permitido.'  ->  'Você já tem 10 profissionais com acesso ao app, que e o máximo permitido.'
+src\components\ProfessionalAppAccess.tsx:81  `Seu plano permite ate ${  ->  `Seu plano permite até ${
+src\components\ProfessionalAppAccess.tsx:81  } profissionais com acesso ao app. Para convidar mais, e preciso o plano Plus (ate 10 prof  ->  } profissionais com acesso ao app. Para convidar mais, e preciso o plano Plus (até 10 prof
+src\components\ProfessionalAppAccess.tsx:84  'Nao foi possivel criar o convite. Tente novamente.'  ->  'Não foi possível criar o convite. Tente novamente.'
+src\components\ProfessionalAppAccess.tsx:95  'O codigo deixa de funcionar. Deseja cancelar?'  ->  'O código deixa de funcionar. Deseja cancelar?'
+src\components\ProfessionalAppAccess.tsx:100  'Nao foi possivel cancelar.'  ->  'Não foi possível cancelar.'
+src\components\ProfessionalAppAccess.tsx:108  } nao vai mais conseguir entrar no app. Os agendamentos dele continuam normais. Deseja rem  ->  } não vai mais conseguir entrar no app. Os agendamentos dele continuam normais. Deseja rem
+src\components\ProfessionalAppAccess.tsx:114  'Nao foi possivel remover.'  ->  'Não foi possível remover.'
+src\components\PushRegistrar.tsx:27  '[PushRegistrar] permissao de notificacao:'  ->  '[PushRegistrar] permissão de notificação:'
+src\features\admin\AdminAnalyticsScreen.tsx:147  Visao geral do AgendMy  ->  Visão geral do AgendMy
+src\features\admin\AdminAnalyticsScreen.tsx:157  Calculando numeros...  ->  Calculando números...
+src\features\admin\AdminAnalyticsScreen.tsx:169  Nao foi possivel carregar os dados.  ->  Não foi possível carregar os dados.
+src\features\admin\AdminAnalyticsScreen.tsx:183  'Concluidos'  ->  'Concluídos'
+src\features\admin\AdminAnalyticsScreen.tsx:185  'Nao compareceu'  ->  'Não compareceu'
+src\features\admin\AdminAnalyticsScreen.tsx:212  "Usuarios"  ->  "Usuários"
+src\features\admin\AdminAnalyticsScreen.tsx:220  } nos ultimos 30 dias`  ->  } nos últimos 30 dias`
+src\features\admin\AdminAnalyticsScreen.tsx:224  "Novos usuarios (30d)"  ->  "Novos usuários (30d)"
+src\features\admin\AdminAnalyticsScreen.tsx:243  Valor em servicos concluidos  ->  Valor em serviços concluídos
+src\features\admin\AdminAnalyticsScreen.tsx:275  Estes estabelecimentos nao aparecem nos rankings por regiao. O dono precisa preencher o CE  ->  Estes estabelecimentos não aparecem nos rankings por região. O dono precisa preencher o CE
+src\features\admin\AdminCategoriesScreen.tsx:100  'Atencao'  ->  'Atenção'
+src\features\admin\AdminCategoriesScreen.tsx:108  'Nao foi possivel salvar a categoria.'  ->  'Não foi possível salvar a categoria.'
+src\features\admin\AdminCategoriesScreen.tsx:135  'Nao foi possivel alterar a categoria.'  ->  'Não foi possível alterar a categoria.'
+src\features\admin\AdminCategoriesScreen.tsx:146  'Nao foi possivel mudar a ordem.'  ->  'Não foi possível mudar a ordem.'
+src\features\admin\AdminCategoriesScreen.tsx:173  As categorias ainda sao as padrao do app. Na primeira alteracao, elas serao copiadas para   ->  As categorias ainda são as padrao do app. Na primeira alteração, elas serão copiadas para 
+src\features\admin\AdminCategoriesScreen.tsx:197  estabelecimento(s) - codigo:  ->  estabelecimento(s) - código:
+src\features\admin\AdminCategoriesScreen.tsx:243  Categorias desativadas somem dos filtros e do cadastro de negocios, mas os estabelecimento  ->  Categorias desativadas somem dos filtros e do cadastro de negócios, mas os estabelecimento
+src\features\admin\AdminEstablishmentsScreen.tsx:68  'Nao foi possivel atualizar o estabelecimento.'  ->  'Não foi possível atualizar o estabelecimento.'
+src\features\admin\AdminNotificationsScreen.tsx:110  }?\n\nIsso dispara uma notificacao no celular das pessoas e nao pode ser desfeito.`  ->  }?\n\nIsso dispara uma notificação no celular das pessoas e não pode ser desfeito.`
+src\features\admin\AdminNotificationsScreen.tsx:123  'Nao foi possivel colocar o comunicado na fila.'  ->  'Não foi possível colocar o comunicado na fila.'
+src\features\admin\AdminNotificationsScreen.tsx:146  } aparelho(s) com notificacao registrada`  ->  } aparelho(s) com notificação registrada`
+src\features\admin\AdminNotificationsScreen.tsx:154  Titulo  ->  Título
+src\features\admin\AdminNotificationsScreen.tsx:170  "Escreva a mensagem que vai aparecer na notificacao"  ->  "Escreva a mensagem que vai aparecer na notificação"
+src\features\admin\AdminNotificationsScreen.tsx:195  'Titulo'  ->  'Título'
+src\features\admin\AdminNotificationsScreen.tsx:218  Historico  ->  Histórico
+src\features\admin\AdminOverdueScreen.tsx:104  'Nao foi possivel atualizar este negocio.'  ->  'Não foi possível atualizar este negócio.'
+src\features\admin\AdminOverdueScreen.tsx:140  }" nao vai pagar mensalidade nem ser suspenso. Confirmar?`  ->  }" não vai pagar mensalidade nem ser suspenso. Confirmar?`
+src\features\admin\AdminOverdueScreen.tsx:192  Nenhum negocio nesta situacao.  ->  Nenhum negócio nesta situação.
+src\features\admin\AdminOverdueScreen.tsx:206  'Dono nao encontrado'  ->  'Dono não encontrado'
+src\features\admin\AdminOverdueScreen.tsx:210  Teste ate  ->  Teste até
+src\features\admin\AdminOverdueScreen.tsx:242  A rotina automatica roda todo dia as 8h: avisa os donos, marca atraso e suspende apos a to  ->  A rotina automática roda todo dia as 8h: avisa os donos, marca atraso e suspende após a to
+src\features\admin\AdminPanelScreen.tsx:17  'Usuarios'  ->  'Usuários'
+src\features\admin\AdminPanelScreen.tsx:17  'Clientes e proprietarios'  ->  'Clientes e proprietários'
+src\features\admin\AdminPanelScreen.tsx:19  'Avaliacoes'  ->  'Avaliações'
+src\features\admin\AdminPanelScreen.tsx:20  'Gerenciar categorias de servico'  ->  'Gerenciar categorias de serviço'
+src\features\admin\AdminPanelScreen.tsx:21  'Enviar notificacoes'  ->  'Enviar notificações'
+src\features\admin\AdminPanelScreen.tsx:34  Esta area e exclusiva para administradores.  ->  Esta área e exclusiva para administradores.
+src\features\admin\AdminPanelScreen.tsx:91  As secoes serao habilitadas conforme forem implementadas.  ->  As secoes serão habilitadas conforme forem implementadas.
+src\features\admin\AdminReviewsScreen.tsx:88  } a avaliacao de ${  ->  } a avaliação de ${
+src\features\admin\AdminReviewsScreen.tsx:102  'Nao foi possivel atualizar a avaliacao.'  ->  'Não foi possível atualizar a avaliação.'
+src\features\admin\AdminReviewsScreen.tsx:160  Avaliacoes  ->  Avaliações
+src\features\admin\AdminReviewsScreen.tsx:186  "Buscar estabelecimento, cliente ou comentario"  ->  "Buscar estabelecimento, cliente ou comentário"
+src\features\admin\AdminReviewsScreen.tsx:199  Carregando avaliacoes...  ->  Carregando avaliações...
+src\features\admin\AdminReviewsScreen.tsx:204  Nao foi possivel carregar as avaliacoes.  ->  Não foi possível carregar as avaliações.
+src\features\admin\AdminReviewsScreen.tsx:222  Nenhuma avaliacao encontrada.  ->  Nenhuma avaliação encontrada.
+src\features\admin\AdminReviewsScreen.tsx:254  'Sem comentario.'  ->  'Sem comentário.'
+src\features\admin\AdminReviewsScreen.tsx:258  O estabelecimento ja respondeu  ->  O estabelecimento já respondeu
+src\features\admin\AdminUsersScreen.tsx:32  'Proprietario'  ->  'Proprietário'
+src\features\admin\AdminUsersScreen.tsx:89  'Proprietarios'  ->  'Proprietários'
+src\features\admin\AdminUsersScreen.tsx:103  Usuarios  ->  Usuários
+src\features\admin\AdminUsersScreen.tsx:105  proprietarios  ->  proprietários
+src\features\admin\AdminUsersScreen.tsx:143  Carregando usuarios...  ->  Carregando usuários...
+src\features\admin\AdminUsersScreen.tsx:148  Nenhum usuario encontrado.  ->  Nenhum usuário encontrado.
+src\features\admin\AdminUsersScreen.tsx:183  'Negocio cadastrado'  ->  'Negócio cadastrado'
+src\features\admin\AdminUsersScreen.tsx:183  'Ainda sem negocio'  ->  'Ainda sem negócio'
+src\features\auth\context\AuthContext.tsx:247  'Codigo de convite invalido ou ja utilizado. Peca um novo codigo ao estabelecimento.'  ->  'Código de convite inválido ou já utilizado. Peca um novo código ao estabelecimento.'
+src\features\auth\RegisterScreen.tsx:59  'Informe o codigo de convite de 6 letras enviado pelo estabelecimento.'  ->  'Informe o código de convite de 6 letras enviado pelo estabelecimento.'
+src\features\auth\RegisterScreen.tsx:139  CODIGO DE CONVITE  ->  CÓDIGO DE CONVITE
+src\features\auth\RegisterScreen.tsx:142  "Codigo enviado pelo estabelecimento"  ->  "Código enviado pelo estabelecimento"
+src\features\business\BusinessDetailsScreen.tsx:275  'Estabelecimento indisponivel'  ->  'Estabelecimento indisponível'
+src\features\business\BusinessDetailsScreen.tsx:275  'Este estabelecimento nao esta recebendo agendamentos no momento.'  ->  'Este estabelecimento não está recebendo agendamentos no momento.'
+src\features\business\BusinessDetailsScreen.tsx:292  'Estabelecimento indisponivel'  ->  'Estabelecimento indisponível'
+src\features\business\BusinessDetailsScreen.tsx:292  'Este estabelecimento nao esta recebendo agendamentos no momento.'  ->  'Este estabelecimento não está recebendo agendamentos no momento.'
+src\features\business\BusinessSettingsScreen.tsx:351  '[BusinessSettings] geocoding endereco:'  ->  '[BusinessSettings] geocoding endereço:'
+src\features\business\BusinessSettingsScreen.tsx:468  '[handleCropConfirm] cropConfig esta nulo no inicio'  ->  '[handleCropConfirm] cropConfig esta nulo no início'
+src\features\business\BusinessSettingsScreen.tsx:484  '[handleCropConfirm] Upload concluido, downloadURL:'  ->  '[handleCropConfirm] Upload concluído, downloadURL:'
+src\features\business\BusinessSettingsScreen.tsx:494  'Nao foi possivel fazer upload da imagem.'  ->  'Não foi possível fazer upload da imagem.'
+src\features\business\BusinessSettingsScreen.tsx:572  '[Cover] updateSettings concluido'  ->  '[Cover] updateSettings concluído'
+src\features\business\BusinessSettingsScreen.tsx:649  'CEP nao encontrado'  ->  'CEP não encontrado'
+src\features\business\BusinessSettingsScreen.tsx:649  'Verifique o CEP ou preencha o endereco manualmente.'  ->  'Verifique o CEP ou preencha o endereço manualmente.'
+src\features\business\hooks\useRealTimeLocation.ts:109  'Permissao de Localizacao'  ->  'Permissão de Localização'
+src\features\business\hooks\useRealTimeLocation.ts:110  'Este aplicativo precisa acessar sua localizacao para mostrar estabelecimentos proximos.'  ->  'Este aplicativo precisa acessar sua localização para mostrar estabelecimentos próximos.'
+src\features\business\hooks\useRealTimeLocation.ts:120  'Permissao de localizacao foi negada'  ->  'Permissão de localização foi negada'
+src\features\business\hooks\useRealTimeLocation.ts:128  'Permissao de localizacao foi negada'  ->  'Permissão de localização foi negada'
+src\features\business\hooks\useRealTimeLocation.ts:136  'Erro ao solicitar permissao de localizacao'  ->  'Erro ao solicitar permissão de localização'
+src\features\business\hooks\useRealTimeLocation.ts:198  'Nao foi possivel obter sua localizacao. Toque em ALTERAR para informar.'  ->  'Não foi possível obter sua localização. Toque em ALTERAR para informar.'
+src\features\business\hooks\useRealTimeLocation.ts:199  'desistiu apos 30s'  ->  'desistiu após 30s'
+src\features\professionalArea\AgendaCalendar.tsx:36  'Concluido'  ->  'Concluído'
+src\features\professionalArea\AgendaModals.tsx:87  Horario  ->  Horário
+src\features\professionalArea\AgendaModals.tsx:91  Sem horarios livres nesse dia.  ->  Sem horários livres nesse dia.
+src\features\professionalArea\AgendaModals.tsx:145  'Nao foi possivel remarcar.'  ->  'Não foi possível remarcar.'
+src\features\professionalArea\AgendaModals.tsx:254  'Nao foi possivel salvar o encaixe.'  ->  'Não foi possível salvar o encaixe.'
+src\features\professionalArea\AgendaModals.tsx:272  Servico  ->  Serviço
+src\features\professionalArea\AgendaModals.tsx:275  Nenhum servico cadastrado.  ->  Nenhum serviço cadastrado.
+src\features\professionalArea\ProfessionalAgendaScreen.tsx:43  'Aguardando confirmacao'  ->  'Aguardando confirmação'
+src\features\professionalArea\ProfessionalAgendaScreen.tsx:45  'Concluido'  ->  'Concluído'
+src\features\professionalArea\ProfessionalAgendaScreen.tsx:47  'Nao compareceu'  ->  'Não compareceu'
+src\features\professionalArea\ProfessionalAgendaScreen.tsx:60  'Proximos'  ->  'Próximos'
+src\features\professionalArea\ProfessionalAgendaScreen.tsx:62  'Historico'  ->  'Histórico'
+src\features\professionalArea\ProfessionalAgendaScreen.tsx:65  'Terca'  ->  'Terça'
+src\features\professionalArea\ProfessionalAgendaScreen.tsx:65  'Sabado'  ->  'Sábado'
+src\features\professionalArea\ProfessionalAgendaScreen.tsx:215  'Nao foi possivel atualizar o agendamento.'  ->  'Não foi possível atualizar o agendamento.'
+src\features\professionalArea\ProfessionalAgendaScreen.tsx:260  'Marcar como concluido'  ->  'Marcar como concluído'
+src\features\professionalArea\ProfessionalAgendaScreen.tsx:263  'Cliente nao compareceu'  ->  'Cliente não compareceu'
+src\features\professionalArea\ProfessionalAgendaScreen.tsx:264  Nao veio  ->  Não veio
+src\features\professionalArea\ProfessionalAgendaScreen.tsx:290  O estabelecimento removeu seu acesso ao app. Fale com o responsavel para receber um novo c  ->  O estabelecimento removeu seu acesso ao app. Fale com o responsável para receber um novo c
+src\features\professionalArea\ProfessionalAgendaScreen.tsx:339  Calendario  ->  Calendário
+src\features\professionalArea\ProfessionalAgendaScreen.tsx:394  Folga: voce nao atende neste dia  ->  Folga: você não atende neste dia
+src\features\professionalArea\ProfessionalAgendaScreen.tsx:414  Dia bloqueado em Meus Horarios  ->  Dia bloqueado em Meus Horários
+src\features\professionalArea\ProfessionalScheduleScreen.tsx:79  'Nao foi possivel carregar seus horarios.'  ->  'Não foi possível carregar seus horários.'
+src\features\professionalArea\ProfessionalScheduleScreen.tsx:95  }: use horarios no formato 00:00.`  ->  }: use horários no formato 00:00.`
+src\features\professionalArea\ProfessionalScheduleScreen.tsx:96  }: o inicio precisa ser antes do fim.`  ->  }: o início precisa ser antes do fim.`
+src\features\professionalArea\ProfessionalScheduleScreen.tsx:102  }: o intervalo precisa ficar dentro do horario de atendimento.`  ->  }: o intervalo precisa ficar dentro do horário de atendimento.`
+src\features\professionalArea\ProfessionalScheduleScreen.tsx:113  'Confira os horarios'  ->  'Confira os horários'
+src\features\professionalArea\ProfessionalScheduleScreen.tsx:132  'Seus horarios foram salvos. Os clientes ja veem os horarios novos.'  ->  'Seus horários foram salvos. Os clientes já veem os horários novos.'
+src\features\professionalArea\ProfessionalScheduleScreen.tsx:135  'Nao foi possivel salvar.'  ->  'Não foi possível salvar.'
+src\features\professionalArea\ProfessionalScheduleScreen.tsx:145  'Data invalida'  ->  'Data inválida'
+src\features\professionalArea\ProfessionalScheduleScreen.tsx:153  `Voce tem ${  ->  `Você tem ${
+src\features\professionalArea\ProfessionalScheduleScreen.tsx:182  Meus Horarios  ->  Meus Horários
+src\features\professionalArea\ProfessionalScheduleScreen.tsx:183  Os clientes so conseguem agendar nesses horarios  ->  Os clientes so conseguem agendar nesses horários
+src\features\professionalArea\ProfessionalScheduleScreen.tsx:189  Voce ainda usa o horario do estabelecimento. Ajuste e salve para ter seu proprio horario.  ->  Você ainda usa o horário do estabelecimento. Ajuste e salve para ter seu próprio horário.
+src\features\professionalArea\ProfessionalScheduleScreen.tsx:195  Dias e horarios  ->  Dias e horários
+src\features\professionalArea\ProfessionalScheduleScreen.tsx:231  Salvar horarios  ->  Salvar horários
+src\features\professionalArea\ProfessionalScheduleScreen.tsx:235  Folgas, consultas, viagens... Nesses dias ninguem consegue agendar com voce.  ->  Folgas, consultas, viagens... Nesses dias ninguém consegue agendar com você.
+src\features\reviews\ReviewScreen.tsx:127  'Avaliacao ja realizada'  ->  'Avaliação já realizada'
+src\features\reviews\ReviewScreen.tsx:128  'Voce ja avaliou este atendimento.'  ->  'Você já avaliou este atendimento.'
+src\features\reviews\ReviewScreen.tsx:128  'Voce ja fez uma avaliacao geral deste estabelecimento.'  ->  'Você já fez uma avaliação geral deste estabelecimento.'
+src\features\reviews\ReviewScreen.tsx:134  'Erro ao verificar avaliacoes anteriores:'  ->  'Erro ao verificar avaliações anteriores:'
+src\features\reviews\ReviewScreen.tsx:143  'Usuario Anonimo'  ->  'Usuário Anônimo'
+src\features\reviews\ReviewScreen.tsx:163  'Nao foi possivel marcar o agendamento como avaliado:'  ->  'Não foi possível marcar o agendamento como avaliado:'
+src\features\reviews\ReviewScreen.tsx:169  'Avaliacao enviada! Aguardando aprovacao do estabelecimento. Apos aprovada, ela aparecera   ->  'Avaliação enviada! Aguardando aprovação do estabelecimento. Após aprovada, ela aparecera 
+src\features\reviews\ReviewScreen.tsx:215  Como foi sua experiencia no estabelecimento?  ->  Como foi sua experiência no estabelecimento?
+src\features\subscription\OwnerSubscriptionScreen.tsx:25  } dias gratis`  ->  } dias grátis`
+src\features\subscription\OwnerSubscriptionScreen.tsx:28  } por mes`  ->  } por mês`
+src\features\subscription\OwnerSubscriptionScreen.tsx:29  `Preco promocional nos ${  ->  `Preço promocional nos ${
+src\features\subscription\OwnerSubscriptionScreen.tsx:33  } por mes`  ->  } por mês`
+src\features\subscription\OwnerSubscriptionScreen.tsx:34  }o mes. Voce sera avisado antes da mudanca.`  ->  }o mês. Você será avisado antes da mudança.`
+src\features\subscription\OwnerSubscriptionScreen.tsx:67  Teste ate  ->  Teste até
+src\features\subscription\OwnerSubscriptionScreen.tsx:103  Cartao de credito:  ->  Cartão de crédito:
+src\features\subscription\OwnerSubscriptionScreen.tsx:103  cobrado automaticamente todo mes.  ->  cobrado automaticamente todo mês.
+src\features\subscription\OwnerSubscriptionScreen.tsx:109  a cobranca chega todo mes e voce paga pelo app do banco.  ->  a cobrança chega todo mês e você paga pelo app do banco.
+src\features\subscription\OwnerSubscriptionScreen.tsx:114  Se o pagamento atrasar, voce tem  ->  Se o pagamento atrasar, você tem
+src\features\subscription\OwnerSubscriptionScreen.tsx:115  dias de tolerancia. Depois disso, seu negocio deixa de aparecer para os clientes ate a ass  ->  dias de tolerância. Depois disso, seu negócio deixa de aparecer para os clientes até a ass
+src\navigation\ProfessionalTabNavigator.tsx:50  'Meus Horarios'  ->  'Meus Horários'
+src\screens\HomeScreen.tsx:90  'Obtendo localizacao...'  ->  'Obtendo localização...'
+src\screens\HomeScreen.tsx:259  'Sua localizacao atual'  ->  'Sua localização atual'
+src\screens\HomeScreen.tsx:300  'Endereco Invalido'  ->  'Endereço Inválido'
+src\screens\HomeScreen.tsx:300  'Por favor, insira um endereco.'  ->  'Por favor, insira um endereço.'
+src\screens\HomeScreen.tsx:310  'Nao foi possivel encontrar coordenadas para o endereco informado.'  ->  'Não foi possível encontrar coordenadas para o endereço informado.'
+src\screens\HomeScreen.tsx:312  'Ocorreu um erro ao tentar alterar a localizacao.'  ->  'Ocorreu um erro ao tentar alterar a localização.'
+src\screens\HomeScreen.tsx:371  'Negocios na area'  ->  'Negócios na área'
+src\screens\HomeScreen.tsx:387  'Nao foi possivel carregar os dados. Verifique sua conexao e tente novamente.'  ->  'Não foi possível carregar os dados. Verifique sua conexão e tente novamente.'
+src\screens\HomeScreen.tsx:436  'Nome nao disponivel'  ->  'Nome não disponível'
+src\screens\HomeScreen.tsx:437  'Servicos'  ->  'Serviços'
+src\screens\HomeScreen.tsx:451  SUA LOCALIZACAO  ->  SUA LOCALIZAÇÃO
+src\screens\HomeScreen.tsx:455  'Obtendo sua localizacao...'  ->  'Obtendo sua localização...'
+src\screens\HomeScreen.tsx:455  'Localizacao nao disponivel'  ->  'Localização não disponível'
+src\screens\HomeScreen.tsx:473  Alterar Localizacao  ->  Alterar Localização
+src\screens\HomeScreen.tsx:474  "Digite o novo endereco"  ->  "Digite o novo endereço"
+src\screens\HomeScreen.tsx:550  "Buscar estabelecimentos ou servicos"  ->  "Buscar estabelecimentos ou serviços"
+src\screens\HomeScreen.tsx:574  'Nome nao disponivel'  ->  'Nome não disponível'
+src\screens\HomeScreen.tsx:591  `Negocios em "${  ->  `Negócios em "${
+src\screens\HomeScreen.tsx:625  Obtendo sua localizacao...  ->  Obtendo sua localização...
+src\screens\HomeScreen.tsx:656  Os top 10 mais avaliados da regiao  ->  Os top 10 mais avaliados da região
+src\screens\HomeScreen.tsx:667  Estabelecimentos com promocoes  ->  Estabelecimentos com promoções
+src\screens\HomeScreen.tsx:675  Nenhuma promocao encontrada.  ->  Nenhuma promoção encontrada.
+src\screens\OwnerHomeScreen.tsx:63  'Obtendo localizacao...'  ->  'Obtendo localização...'
+src\screens\OwnerHomeScreen.tsx:240  'Endereco Invalido'  ->  'Endereço Inválido'
+src\screens\OwnerHomeScreen.tsx:240  'Por favor, insira um endereco.'  ->  'Por favor, insira um endereço.'
+src\screens\OwnerHomeScreen.tsx:251  'Nao foi possivel encontrar coordenadas para o endereco informado.'  ->  'Não foi possível encontrar coordenadas para o endereço informado.'
+src\screens\OwnerHomeScreen.tsx:254  'Ocorreu um erro ao tentar alterar a localizacao.'  ->  'Ocorreu um erro ao tentar alterar a localização.'
+src\screens\OwnerHomeScreen.tsx:335  'Nao foi possivel carregar os dados. Verifique sua conexao e tente novamente.'  ->  'Não foi possível carregar os dados. Verifique sua conexão e tente novamente.'
+src\screens\OwnerHomeScreen.tsx:417  'Servicos'  ->  'Serviços'
+src\screens\OwnerHomeScreen.tsx:427  SUA LOCALIZACAO  ->  SUA LOCALIZAÇÃO
+src\screens\OwnerHomeScreen.tsx:429  'Obtendo sua localizacao...'  ->  'Obtendo sua localização...'
+src\screens\OwnerHomeScreen.tsx:429  'Localizacao nao disponivel'  ->  'Localização não disponível'
+src\screens\OwnerHomeScreen.tsx:452  Alterar Localizacao  ->  Alterar Localização
+src\screens\OwnerHomeScreen.tsx:455  "Digite o novo endereco"  ->  "Digite o novo endereço"
+src\screens\OwnerHomeScreen.tsx:486  'Avaliacao'  ->  'Avaliação'
+src\screens\OwnerHomeScreen.tsx:497  Avaliacao minima  ->  Avaliação mínima
+src\screens\OwnerHomeScreen.tsx:548  "Buscar estabelecimentos ou servicos"  ->  "Buscar estabelecimentos ou serviços"
+src\screens\OwnerHomeScreen.tsx:590  `Negocios em "${  ->  `Negócios em "${
+src\screens\OwnerHomeScreen.tsx:673  Os top 10 mais avaliados da regiao  ->  Os top 10 mais avaliados da região
+src\screens\OwnerHomeScreen.tsx:688  Estabelecimentos com promocoes  ->  Estabelecimentos com promoções
+src\screens\OwnerHomeScreen.tsx:699  Nenhuma promocao encontrada.  ->  Nenhuma promoção encontrada.
+src\screens\WelcomeScreen.tsx:25  PROPRIETARIO  ->  PROPRIETÁRIO
+src\services\categories.ts:98  '[categories] nao foi possivel iniciar tempo real:'  ->  '[categories] não foi possível iniciar tempo real:'
+src\services\cep.ts:24  '[ViaCEP] CEP invalido (precisa de 8 digitos):'  ->  '[ViaCEP] CEP inválido (precisa de 8 digitos):'
+src\services\cep.ts:37  '[ViaCEP] CEP nao encontrado:'  ->  '[ViaCEP] CEP não encontrado:'
+src\services\imageUpload.ts:40  'Selecao cancelada'  ->  'Seleção cancelada'
+src\services\imageUpload.ts:57  'Usuario nao autenticado'  ->  'Usuário não autenticado'
+src\services\imageUpload.ts:68  '[uploadFileNative] putFile concluido'  ->  '[uploadFileNative] putFile concluído'
+src\services\imageUpload.ts:89  'Usuario nao autorizado a fazer upload.'  ->  'Usuário não autorizado a fazer upload.'
+src\services\imageUpload.ts:116  'A selecao de imagem foi cancelada.'  ->  'A seleção de imagem foi cancelada.'
+src\services\imageUpload.ts:136  'A selecao de video foi cancelada.'  ->  'A seleção de vídeo foi cancelada.'
+src\services\imageUpload.ts:137  'Selecao cancelada'  ->  'Seleção cancelada'
+src\services\imageUpload.ts:146  'Nenhum video selecionado'  ->  'Nenhum vídeo selecionado'
+src\services\imageUpload.ts:152  'Video muito longo'  ->  'Vídeo muito longo'
+src\services\imageUpload.ts:153  'Seu video tem '  ->  'Seu vídeo tem '
+src\services\imageUpload.ts:156  'Video muito longo'  ->  'Vídeo muito longo'
+src\services\imageUpload.ts:194  'Escolha uma opcao:'  ->  'Escolha uma opção:'
+src\services\professionalAccess.ts:110  `Ola, ${  ->  `Olá, ${
+src\services\professionalAccess.ts:110  }! Voce foi convidado(a) para ver sua agenda do ${  ->  }! Você foi convidado(a) para ver sua agenda do ${
+src\services\professionalAccess.ts:112  `4. Use o codigo de convite: ${  ->  `4. Use o código de convite: ${
+src\services\professionalSchedule.ts:13  'Terca'  ->  'Terça'
+src\services\professionalSchedule.ts:14  'Sabado'  ->  'Sábado'
+src\services\reviews.ts:360  '[updateProfessionalRating] profissional nao encontrado:'  ->  '[updateProfessionalRating] profissional não encontrado:'
+src\services\subscription.ts:66  'Este negocio nao paga mensalidade.'  ->  'Este negócio não paga mensalidade.'
+src\services\subscription.ts:81  `Ative sua assinatura em ate ${  ->  `Ative sua assinatura em até ${
+src\services\subscription.ts:81  } dia(s) para seu negocio continuar aparecendo no app.`  ->  } dia(s) para seu negócio continuar aparecendo no app.`
+src\services\subscription.ts:82  'Ative sua assinatura para seu negocio continuar aparecendo no app.'  ->  'Ative sua assinatura para seu negócio continuar aparecendo no app.'
+src\services\subscription.ts:91  'Seu negocio nao esta aparecendo para os clientes. Ative a assinatura para voltar.'  ->  'Seu negócio não está aparecendo para os clientes. Ative a assinatura para voltar.'
+src\services\subscription.ts:102  'Teste gratis'  ->  'Teste grátis'
+src\services\subscription.ts:106  `Seu teste gratis termina em ${  ->  `Seu teste grátis termina em ${
+src\services\subscription.ts:107  `Voce tem ${  ->  `Você tem ${
+src\services\subscription.ts:107  } dias de teste gratis.`  ->  } dias de teste grátis.`
+
+Nao alterados de proposito (40):
+src\components\common\MediaGalleryModal.tsx:29  [tipo]  'video'
+src\components\common\MediaGalleryModal.tsx:64  [parece identificador]  'video{width:100%;max-height:100%;background:#000;}</style></head><body>'
+src\components\common\MediaGalleryModal.tsx:65  [html/codigo dentro do texto]  '<video src="'
+src\components\common\MediaGalleryModal.tsx:65  [html/codigo dentro do texto]  '" controls playsinline preload="metadata"></video></body></html>'
+src\components\common\MediaGalleryModal.tsx:89  [comparacao]  'video'
+src\components\common\MediaGalleryModal.tsx:299  [comparacao]  'video'
+src\components\map\BusinessLocationIconMarker.tsx:32  [comparacao (case)]  'estetica'
+src\components\map\BusinessLocationIconMarker.tsx:62  [comparacao (case)]  'estetica'
+src\components\map\CategoryIconMarker.tsx:22  [comparacao (case)]  'estetica'
+src\components\map\CategoryIconMarker.tsx:50  [comparacao (case)]  'estetica'
+src\components\map\LeafletMap.tsx:117  [html/codigo dentro do texto]  }); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attri
+src\features\business\BusinessDetailsScreen.tsx:895  [valor do campo type]  'video'
+src\features\business\BusinessSettingsScreen.tsx:491  [html/codigo dentro do texto]  '[handleCropConfirm] onSuccess nao eh function:'
+src\features\business\components\BusinessMarker.tsx:19  [comparacao (case)]  'estetica'
+src\features\business\components\BusinessMarker.tsx:35  [comparacao (case)]  'estetica'
+src\features\business\hooks\useRealTimeLocation.ts:84  [valor de dado (uma palavra maiuscula)]  'NAO'
+src\features\business\hooks\useRealTimeLocation.ts:215  [valor de dado (uma palavra minuscula)]  'rapida'
+src\features\business\hooks\useRealTimeLocation.ts:219  [valor de dado (uma palavra minuscula)]  'rapida'
+src\features\chat\ChatListScreen.tsx:13  [import]  'react-native-safe-area-context'
+src\features\chat\ChatManagementScreen.tsx:14  [import]  'react-native-safe-area-context'
+src\features\chat\ChatScreen.tsx:16  [import]  'react-native-safe-area-context'
+src\features\professional\ProfessionalManagementScreen.tsx:153  [tipo]  'portfolio'
+src\features\professional\ProfessionalManagementScreen.tsx:154  [comparacao]  'portfolio'
+src\features\professional\ProfessionalManagementScreen.tsx:474  [valor de dado (uma palavra minuscula)]  'portfolio'
+src\features\professional\ProfessionalPortfolioModal.tsx:30  [valor de dado (uma palavra minuscula)]  'video'
+src\navigation\AppNavigator.tsx:5  [import]  'react-native-safe-area-context'
+src\navigation\OwnerTabNavigator.tsx:3  [import]  'react-native-safe-area-context'
+src\navigation\ProfessionalTabNavigator.tsx:6  [import]  'react-native-safe-area-context'
+src\services\businesses.ts:280  [comparacao (case)]  'estetica'
+src\services\businesses.ts:284  [comparacao]  'estetica'
+src\services\businesses.ts:350  [comparacao (case)]  'estetica'
+src\services\businesses.ts:352  [comparacao]  'estetica'
+src\services\businesses_temp.ts:279  [comparacao (case)]  'estetica'
+src\services\businesses_temp.ts:283  [comparacao]  'estetica'
+src\services\businesses_temp.ts:349  [comparacao (case)]  'estetica'
+src\services\businesses_temp.ts:351  [comparacao]  'estetica'
+src\services\categories.ts:32  [valor do campo id]  'estetica'
+src\services\imageUpload.ts:130  [valor de dado (uma palavra minuscula)]  'video'
+src\services\imageUpload.ts:160  [parece identificador]  'video/mp4'
+App.tsx:4  [import]  'react-native-safe-area-context'

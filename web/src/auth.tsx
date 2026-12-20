@@ -1,0 +1,169 @@
+// Login do cliente: mesma conta do aplicativo (Firebase Auth + users/{uid}).
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail,
+  setPersistence, signInWithEmailAndPassword, signOut, updateProfile, type User,
+} from 'firebase/auth';
+import { addDoc, collection, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { auth, db } from './firebase';
+
+export type UserType = 'client' | 'owner' | 'professional';
+export interface Profile {
+  uid: string; name: string; email: string; phone?: string; userType?: UserType; businessId?: string; professionalId?: string; role?: string; photoURL?: string;
+}
+
+export const isStaff = (p?: Profile | null) => !!p && (p.userType === 'owner' || p.userType === 'professional');
+
+interface AuthValue {
+  user: User | null;
+  profile: Profile | null;
+  ready: boolean;
+  login: (email: string, password: string, opts?: { remember?: boolean; type?: UserType }) => Promise<Profile>;
+  signup: (name: string, email: string, password: string, phone: string, type?: UserType, extra?: { establishmentName?: string; inviteCode?: string }) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  logout: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
+}
+
+const Ctx = createContext<AuthValue | null>(null);
+
+const loadProfile = async (u: User): Promise<Profile> => {
+  const s = await getDoc(doc(db, 'users', u.uid)).catch(() => null);
+  const d = s && s.exists() ? s.data() : {};
+  return {
+    uid: u.uid,
+    name: d.name || u.displayName || '',
+    email: d.email || u.email || '',
+    phone: d.phone || '',
+    userType: d.userType,
+    businessId: d.businessId || undefined,
+    professionalId: d.professionalId || undefined,
+    role: d.role === 'admin' ? 'admin' : undefined,
+    photoURL: d.photoURL || u.photoURL || undefined,
+  };
+};
+
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => onAuthStateChanged(auth, async (u) => {
+    if (!u) {
+      setUser(null);
+      setProfile(null);
+      setReady(true);
+      return;
+    }
+    const p = await loadProfile(u);
+    setUser(u);
+    import('./lib/push').then((m) => m.refreshPush(u.uid)).catch(() => undefined);
+    setProfile((prev) => (prev && prev.uid === u.uid && ((prev.name && !p.name) || (prev.userType && !p.userType)) ? prev : p));
+    setReady(true);
+  }), []);
+
+  const login = async (email: string, password: string, opts: { remember?: boolean; type?: UserType } = {}): Promise<Profile> => {
+    await setPersistence(auth, opts.remember === false ? browserSessionPersistence : browserLocalPersistence).catch(() => undefined);
+    const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+    const p = await loadProfile(cred.user);
+    const real = p.userType || 'client';
+    if (opts.type && opts.type !== real) {
+      await signOut(auth);
+      const nome = { client: 'CLIENTE', owner: 'PROPRIETÁRIO', professional: 'PROFISSIONAL' }[real];
+      throw new Error(`Esta conta é de ${nome}. Volte e escolha ${nome} para entrar.`);
+    }
+    return p;
+  };
+
+  const signup = async (
+    name: string, email: string, password: string, phone: string,
+    type: UserType = 'client', extra: { establishmentName?: string; inviteCode?: string } = {},
+  ) => {
+    const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    const u = cred.user;
+    await updateProfile(u, { displayName: name.trim() });
+
+    // profissional: o convite precisa ser valido (mesma regra do app)
+    let link: { businessId: string; professionalId: string; code: string } | null = null;
+    if (type === 'professional') {
+      const code = (extra.inviteCode || '').trim().toUpperCase();
+      const snap = code ? await getDoc(doc(db, 'professionalInvites', code)).catch(() => null) : null;
+      const inv = snap && snap.exists() ? snap.data() : null;
+      if (!inv || inv.status !== 'pending' || !inv.businessId || !inv.professionalId) {
+        await u.delete().catch(() => undefined);
+        throw new Error('Código de convite inválido ou já utilizado. Peça um novo código ao estabelecimento.');
+      }
+      link = { businessId: inv.businessId, professionalId: inv.professionalId, code };
+    }
+
+    const data: Record<string, unknown> = {
+      uid: u.uid, name: name.trim(), email: email.trim(), userType: type, createdAt: serverTimestamp(),
+    };
+    if (phone.trim()) data.phone = phone.trim();
+    await setDoc(doc(db, 'users', u.uid), data);
+    const p: Profile = { uid: u.uid, name: name.trim(), email: email.trim(), phone: phone.trim(), userType: type };
+
+    if (link) {
+      await updateDoc(doc(db, 'users', u.uid), { businessId: link.businessId, professionalId: link.professionalId });
+      await updateDoc(doc(db, 'professionals', link.professionalId), {
+        accessUserId: u.uid, appAccess: true, inviteCode: link.code, updatedAt: serverTimestamp(),
+      });
+      await updateDoc(doc(db, 'professionalInvites', link.code), { status: 'used', usedBy: u.uid, usedAt: serverTimestamp() });
+      p.businessId = link.businessId;
+      p.professionalId = link.professionalId;
+    }
+
+    if (type === 'owner') {
+      const est = (extra.establishmentName || '').trim();
+      const b = await addDoc(collection(db, 'businesses'), {
+        ownerId: u.uid, name: est, nameLowercase: est.toLowerCase(), description: '', address: '', phone: phone.trim(),
+        email: email.trim(), logo: '', coverImage: '', imageUrl: '', category: '', rating: 0, reviewCount: 0, active: true,
+        workingHours: {
+          sunday: { open: false, start: '09:00', end: '18:00' },
+          monday: { open: true, start: '09:00', end: '18:00' },
+          tuesday: { open: true, start: '09:00', end: '18:00' },
+          wednesday: { open: true, start: '09:00', end: '18:00' },
+          thursday: { open: true, start: '09:00', end: '18:00' },
+          friday: { open: true, start: '09:00', end: '18:00' },
+          saturday: { open: true, start: '09:00', end: '14:00' },
+        },
+        policies: { cancellationTimeLimit: 24, cancellationFee: 0, noShowFee: 0, advanceBookingLimit: 30 },
+        notifications: { confirmationEnabled: true, reminderEnabled: true, reminderTime: 60 },
+        paymentMethods: { cash: true, creditCard: false, debitCard: false, pix: false, transfer: false, inApp: false },
+        defaultCommissionRate: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await updateDoc(doc(db, 'users', u.uid), { businessId: b.id });
+      await setDoc(doc(db, 'owners', u.uid), { userId: u.uid, businessId: b.id, businessName: est, createdAt: serverTimestamp() });
+      p.businessId = b.id;
+    }
+
+    if (type === 'client') {
+      await setDoc(doc(db, 'clients', u.uid), { userId: u.uid, createdAt: serverTimestamp() });
+    }
+    setProfile(p);
+  };
+
+  const value: AuthValue = {
+    user, profile, ready, login, signup,
+    resetPassword: (email) => sendPasswordResetEmail(auth, email.trim()),
+    refreshProfile: async () => {
+      if (auth.currentUser) setProfile(await loadProfile(auth.currentUser));
+    },
+    logout: async () => {
+      if (auth.currentUser) {
+        const m = await import('./lib/push').catch(() => null);
+        if (m) await m.disablePush(auth.currentUser.uid);
+      }
+      await signOut(auth);
+    },
+  };
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+};
+
+export const useAuth = () => {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('AuthProvider ausente');
+  return v;
+};

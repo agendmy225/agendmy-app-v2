@@ -1,0 +1,248 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Page, StaffGate } from '../../components/StaffGate';
+import { Avatar, MI, Sheet, Spinner, toast } from '../../components/ui';
+import { PortfolioEditor, ScheduleEditor } from '../../components/ProEditors';
+import {
+  createInvite, createPro, deletePro, inviteMessage, planLimit, removeAccess, revokeInvite, updatePro, useBusinessPros, watchInvites,
+  type Invite, type Pro,
+} from '../../lib/owner';
+import { friendlyError, ratingText } from '../../lib/format';
+import type { Business } from '../../lib/types';
+
+const useInvites = (businessId: string) => {
+  const [inv, setInv] = useState<Invite[]>([]);
+  useEffect(() => watchInvites(businessId, setInv), [businessId]);
+  return inv;
+};
+
+const accessLabel = (p: Pro, inv: Invite[]) =>
+  p.appAccess && p.accessUserId ? 'Acessa a agenda' : inv.some((i) => i.professionalId === p.id) ? 'Convite enviado' : 'Sem acesso à agenda';
+
+const List = ({ business }: { business: Business }) => {
+  const pros = useBusinessPros(business.id);
+  const inv = useInvites(business.id);
+  const nav = useNavigate();
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [spec, setSpec] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const add = async () => {
+    if (name.trim().length < 2 || !spec.trim()) return toast('Preencha nome e especialidade.');
+    setBusy(true);
+    try {
+      const ref = await createPro({ businessId: business.id, name: name.trim(), specialty: spec.trim(), bio: '', image: null, instagram: null, portfolioImages: [], portfolioVideo: null });
+      nav(`/negocio/profissionais/${ref.id}`);
+    } catch (e) {
+      toast(friendlyError(e));
+      setBusy(false);
+    }
+  };
+
+  if (pros === null) return <Spinner />;
+  const used = pros.filter((p) => p.appAccess).length + inv.length;
+  return (
+    <div className="form-page">
+      <p style={{ fontSize: 13, color: 'var(--light-text)', marginBottom: 10 }}>
+        Acesso à agenda: {used} de {planLimit(business)} vagas do plano usadas.
+      </p>
+      {!pros.length ? <div className="empty"><h3>Nenhum profissional ainda</h3><p>Cadastre a equipe para os clientes escolherem com quem agendar.</p></div> : (
+        <div className="list-box">
+          {pros.map((p) => (
+            <Link key={p.id} to={`/negocio/profissionais/${p.id}`} className={`list-row${p.active === false ? ' svc-off' : ''}`}>
+              <Avatar src={p.image} name={p.name} className="round" />
+              <div className="grow">
+                <h3>{p.name}</h3>
+                <div className="meta">
+                  {p.specialty ? <span>{p.specialty}</span> : null}
+                  {Number(p.rating) > 0 ? <span className="star">{ratingText(p.rating)}</span> : null}
+                  {p.active === false ? <span>Inativo</span> : null}
+                </div>
+                <div className="meta"><span>{accessLabel(p, inv)}</span></div>
+              </div>
+              <MI n="chevron-right" className="chev" />
+            </Link>
+          ))}
+        </div>
+      )}
+      <div className="save-bar"><button className="btn block" onClick={() => setAdding(true)}>+ Novo profissional</button></div>
+      {adding ? (
+        <Sheet onClose={() => !busy && setAdding(false)} label="Novo profissional">
+          <h2>Novo profissional</h2>
+          <label className="field"><span>Nome</span><input value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <label className="field"><span>Especialidade</span><input value={spec} onChange={(e) => setSpec(e.target.value)} placeholder="Ex.: Cabeleireira" /></label>
+          <div className="actions">
+            <button className="btn ghost" disabled={busy} onClick={() => setAdding(false)}>Voltar</button>
+            <button className="btn" disabled={busy} onClick={add}>{busy ? 'Salvando…' : 'Cadastrar'}</button>
+          </div>
+        </Sheet>
+      ) : null}
+    </div>
+  );
+};
+
+export const Professionals = () => (
+  <StaffGate role="owner">
+    {({ business }) => <Page title="Gerenciar Profissionais" sub={business.name}><List business={business} /></Page>}
+  </StaffGate>
+);
+
+type Tab = 'dados' | 'horarios' | 'portfolio' | 'acesso';
+
+const DataForm = ({ pro }: { pro: Pro }) => {
+  const nav = useNavigate();
+  const [name, setName] = useState(pro.name || '');
+  const [spec, setSpec] = useState(pro.specialty || '');
+  const [bio, setBio] = useState(pro.bio || '');
+  const [insta, setInsta] = useState(pro.instagram || '');
+  const [busy, setBusy] = useState(false);
+  const [confirmDel, setConfirmDel] = useState(false);
+
+  const save = async () => {
+    if (name.trim().length < 2 || !spec.trim()) return toast('Nome e especialidade são obrigatórios.');
+    setBusy(true);
+    try {
+      await updatePro(pro.id, { name: name.trim(), specialty: spec.trim(), bio: bio.trim(), instagram: insta.trim() || null });
+      toast('Dados salvos');
+    } catch (e) {
+      toast(friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const toggleActive = async () => {
+    try {
+      await updatePro(pro.id, { active: pro.active === false });
+      toast(pro.active === false ? 'Profissional ativado' : 'Profissional desativado');
+    } catch (e) {
+      toast(friendlyError(e));
+    }
+  };
+  const del = async () => {
+    try {
+      await deletePro(pro.id);
+      toast('Profissional excluído');
+      nav('/negocio/profissionais', { replace: true });
+    } catch (e) {
+      toast(friendlyError(e));
+    }
+  };
+
+  return (
+    <>
+      <label className="field"><span>Nome</span><input value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <label className="field"><span>Especialidade</span><input value={spec} onChange={(e) => setSpec(e.target.value)} /></label>
+      <label className="field"><span>Sobre (opcional)</span><textarea rows={3} value={bio} onChange={(e) => setBio(e.target.value)} /></label>
+      <label className="field"><span>Instagram (opcional)</span><input value={insta} onChange={(e) => setInsta(e.target.value)} placeholder="@perfil" /></label>
+      <div className="card" style={{ margin: '6px 0 0' }}>
+        <div className="toggle-row">
+          <span>Ativo (aparece para os clientes)</span>
+          <button className="switch" role="switch" aria-checked={pro.active !== false} aria-label="Ativo" onClick={toggleActive} />
+        </div>
+      </div>
+      <button className="btn danger-text" style={{ marginTop: 14 }} onClick={() => setConfirmDel(true)}>Excluir profissional</button>
+      <div className="save-bar"><button className="btn block" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar dados'}</button></div>
+      {confirmDel ? (
+        <Sheet onClose={() => setConfirmDel(false)} label="Excluir profissional">
+          <h2>Excluir {pro.name}?</h2>
+          <p>Os agendamentos antigos continuam no histórico. Se a pessoa só saiu por um tempo, prefira desativar.</p>
+          <div className="actions">
+            <button className="btn ghost" onClick={() => setConfirmDel(false)}>Voltar</button>
+            <button className="btn warn" onClick={del}>Excluir</button>
+          </div>
+        </Sheet>
+      ) : null}
+    </>
+  );
+};
+
+const Access = ({ pro, business, ownerId }: { pro: Pro; business: Business; ownerId: string }) => {
+  const inv = useInvites(business.id);
+  const pros = useBusinessPros(business.id) || [];
+  const mine = inv.find((i) => i.professionalId === pro.id);
+  const [busy, setBusy] = useState(false);
+  const used = pros.filter((p) => p.appAccess).length + inv.length;
+
+  const act = async (fn: () => Promise<unknown>, ok: string) => {
+    setBusy(true);
+    try {
+      await fn();
+      toast(ok);
+    } catch (e) {
+      toast(friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const send = (code: string) => {
+    const text = inviteMessage(pro.name, business.name, code);
+    if (navigator.share) navigator.share({ text }).catch(() => undefined);
+    else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  };
+
+  if (pro.appAccess && pro.accessUserId) {
+    return (
+      <div className="card" style={{ margin: 0 }}>
+        <h2>Tem acesso à agenda</h2>
+        <p style={{ color: 'var(--cafe-2)' }}>{pro.name.split(' ')[0]} vê os próprios horários, confirma, remarca e faz encaixes, pelo app ou pelo site.</p>
+        <button className="btn small ghost" style={{ marginTop: 12, color: 'var(--erro)' }} disabled={busy}
+          onClick={() => act(() => removeAccess(pro.id), 'Acesso removido')}>Remover acesso</button>
+      </div>
+    );
+  }
+  if (mine) {
+    return (
+      <div className="card" style={{ margin: 0 }}>
+        <h2>Convite enviado</h2>
+        <p style={{ color: 'var(--cafe-2)' }}>Código de convite:</p>
+        <p style={{ fontFamily: 'var(--display)', fontSize: 34, fontWeight: 800, letterSpacing: '0.12em', margin: '4px 0 10px' }}>{mine.code}</p>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button className="btn small" onClick={() => send(mine.code)}>Enviar convite</button>
+          <button className="btn small ghost" style={{ color: 'var(--erro)' }} disabled={busy} onClick={() => act(() => revokeInvite(mine.code), 'Convite cancelado')}>Cancelar convite</button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="card" style={{ margin: 0 }}>
+      <h2>Acesso à agenda</h2>
+      <p style={{ color: 'var(--cafe-2)' }}>Gere um código e mande para {pro.name.split(' ')[0]}. Com ele, a pessoa cria a conta de profissional e passa a ver a própria agenda.</p>
+      <p style={{ fontSize: 13, color: 'var(--cafe-2)', marginTop: 6 }}>Vagas usadas: {used} de {planLimit(business)}.</p>
+      <button className="btn small" style={{ marginTop: 12 }} disabled={busy}
+        onClick={() => act(async () => {
+          const code = await createInvite({ business, pro, ownerId, usedSlots: used });
+          send(code);
+        }, 'Convite criado')}>Gerar código de convite</button>
+    </div>
+  );
+};
+
+export const ProfessionalDetail = () => {
+  const { id = '' } = useParams();
+  const [tab, setTab] = useState<Tab>('dados');
+  return (
+    <StaffGate role="owner">
+      {({ business, professionals }, profile) => {
+        const pros = professionals as Pro[];
+        const pro = pros.find((p) => p.id === id);
+        if (!pro) return <Page title="Profissional" back="/negocio/profissionais"><Spinner /></Page>;
+        return (
+          <Page title={pro.name} sub={pro.specialty} back="/negocio/profissionais">
+            <div className="seg" role="tablist">
+              {([['dados', 'Dados'], ['horarios', 'Horários'], ['portfolio', 'Fotos'], ['acesso', 'Acesso']] as [Tab, string][]).map(([k, l]) => (
+                <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
+              ))}
+            </div>
+            <div className="form-page">
+              {tab === 'dados' ? <DataForm key={pro.id} pro={pro} /> : null}
+              {tab === 'horarios' ? <ScheduleEditor key={pro.id} pro={pro} business={business} /> : null}
+              {tab === 'portfolio' ? <PortfolioEditor pro={pro} uploaderUid={profile.uid} /> : null}
+              {tab === 'acesso' ? <Access pro={pro} business={business} ownerId={profile.uid} /> : null}
+            </div>
+          </Page>
+        );
+      }}
+    </StaffGate>
+  );
+};

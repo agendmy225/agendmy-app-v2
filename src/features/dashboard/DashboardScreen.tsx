@@ -217,8 +217,8 @@ const DashboardScreen: React.FC = () => {
       return;
     }
     try {
-      const url = `https://agendmy.app/business/${businessId}`;
-      await Share.share({ message: `Confira nossa página: ${url}`, url, title: 'Compartilhar Estabelecimento' });
+      const url = `https://agendmy-b7ed5.web.app/e/${businessId}`;
+      await Share.share({ message: `Agende seu horário com a gente pelo AgendMy: ${url}`, url, title: 'Compartilhar Estabelecimento' });
     } catch {
       Alert.alert('Erro', 'Não foi possível compartilhar o link.');
     }
@@ -226,7 +226,7 @@ const DashboardScreen: React.FC = () => {
 
   const shareProfessionalProfile = async (professional: Professional) => {
     try {
-      const profileUrl = `https://agendmy.app/professional/${professional.id}`;
+      const profileUrl = `https://agendmy-b7ed5.web.app/p/${professional.id}`;
       const specialty = professional.specialty || '';
       const message = `Conheça ${professional.name}${specialty ? ` - ${specialty}` : ''}\n\n` +
         `Veja o perfil completo e agende seu horário:\n${profileUrl}`;

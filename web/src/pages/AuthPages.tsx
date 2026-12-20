@@ -1,0 +1,212 @@
+// Login e cadastro: mesmo visual das telas do app.
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth';
+import { friendlyError } from '../lib/format';
+import { BackButton } from '../components/ui';
+
+const useBack = () => {
+  const [params] = useSearchParams();
+  const v = params.get('volta') || '/';
+  return v.startsWith('/') && !v.startsWith('//') ? v : '/';
+};
+
+const Pass = ({ value, onChange, auto }: { value: string; onChange: (v: string) => void; auto: string }) => {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="auth-pass">
+      <input type={show ? 'text' : 'password'} autoComplete={auto} required value={value} onChange={(e) => onChange(e.target.value)} placeholder="Digite sua senha" />
+      <button type="button" onClick={() => setShow(!show)}>{show ? 'OCULTAR' : 'MOSTRAR'}</button>
+    </div>
+  );
+};
+
+type LoginKind = 'owner' | 'client' | 'professional';
+const KIND_LABEL: Record<LoginKind, string> = { owner: 'PROPRIETÁRIO', client: 'CLIENTE', professional: 'PROFISSIONAL' };
+const KIND_PARAM: Record<LoginKind, string> = { owner: 'proprietario', client: 'cliente', professional: 'profissional' };
+const fromParam = (v: string | null): LoginKind | null =>
+  v === 'proprietario' || v === 'estabelecimento' ? 'owner' : v === 'cliente' ? 'client' : v === 'profissional' ? 'professional' : null;
+
+/** Tela "BEM-VINDO / Escolha o tipo de conta" (igual ao WelcomeScreen do app). */
+const Welcome = ({ onPick }: { onPick: (k: LoginKind) => void }) => (
+  <div className="auth welcome">
+    <BackButton className="top-back" />
+    <div className="auth-head" style={{ marginTop: 40 }}>
+      <div className="auth-logo" style={{ fontSize: 56 }}>Agend<b>My</b></div>
+      <div className="logo-divider" />
+    </div>
+    <div className="welcome-mid">
+      <div className="auth-welcome" style={{ letterSpacing: 4 }}>BEM-VINDO</div>
+      <div className="auth-sub" style={{ fontSize: 16 }}>Escolha o tipo de conta</div>
+    </div>
+    <div className="welcome-btns">
+      <button className="type-btn" onClick={() => onPick('owner')}>PROPRIETÁRIO</button>
+      <span>OU</span>
+      <button className="type-btn" onClick={() => onPick('client')}>CLIENTE</button>
+      <span>OU</span>
+      <button className="type-btn" onClick={() => onPick('professional')}>PROFISSIONAL</button>
+    </div>
+  </div>
+);
+
+export const Login = () => {
+  const { login, resetPassword } = useAuth();
+  const nav = useNavigate();
+  const back = useBack();
+  const [params, setParams] = useSearchParams();
+  const kind = fromParam(params.get('tipo'));
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (!kind) {
+    return <Welcome onPick={(k) => { const p = new URLSearchParams(params); p.set('tipo', KIND_PARAM[k]); setParams(p); }} />;
+  }
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    if (!email.trim() || !password) return setErr('Por favor, preencha e-mail e senha.');
+    setBusy(true);
+    try {
+      const p = await login(email, password, { remember, type: kind });
+      const staff = p.userType === 'owner' || p.userType === 'professional';
+      nav(staff && (back === '/' || back === '/agendamentos') ? (p.userType === 'owner' ? '/' : '/painel') : back, { replace: true });
+    } catch (x) {
+      setErr(friendlyError(x));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const forgot = async () => {
+    setErr(null);
+    setInfo(null);
+    if (!email.trim()) return setErr('Digite seu e-mail acima e toque de novo em “Esqueci minha senha”.');
+    try {
+      await resetPassword(email);
+      setInfo('Enviamos um link para redefinir a senha no seu e-mail.');
+    } catch (x) {
+      setErr(friendlyError(x));
+    }
+  };
+
+  return (
+    <div className="auth">
+      <button className="top-back" aria-label="Voltar" onClick={() => { const p = new URLSearchParams(params); p.delete('tipo'); setParams(p); }}>
+        <span className="mi">arrow_back</span>
+      </button>
+      <div className="auth-head" style={{ marginTop: 20 }}>
+        <div className="auth-logo">Agend<b>My</b></div>
+        <div className="auth-type">{KIND_LABEL[kind]}</div>
+        <div className="auth-welcome">BEM-VINDO!</div>
+        <div className="auth-sub">Já está cadastrado? Faça o login aqui.</div>
+      </div>
+      <form className="auth-form" onSubmit={submit}>
+        <div className="auth-field">
+          <label>E-MAIL</label>
+          <input type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Digite seu e-mail" />
+        </div>
+        <div className="auth-field">
+          <label>SENHA</label>
+          <Pass value={password} onChange={setPassword} auto="current-password" />
+        </div>
+        <label className="remember">
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          <span className="box">{remember ? '✓' : ''}</span>Lembrar-me
+        </label>
+        {err ? <div className="auth-err">{err}</div> : null}
+        {info ? <div className="auth-ok">{info}</div> : null}
+        <button className="auth-btn" disabled={busy}>{busy ? 'ENTRANDO…' : 'ENTRAR'}</button>
+        <Link className="auth-link" to={`/cadastro?tipo=${kind === 'owner' ? 'estabelecimento' : KIND_PARAM[kind]}&volta=${encodeURIComponent(back)}`} replace>Cadastrar agora!</Link>
+        <button type="button" className="auth-link sm" onClick={forgot}>Esqueci minha senha</button>
+      </form>
+      <div className="auth-foot">AGENDMY</div>
+    </div>
+  );
+};
+
+type Kind = 'client' | 'owner' | 'professional';
+const KINDS: [Kind, string][] = [['client', 'CLIENTE'], ['owner', 'PROPRIETÁRIO'], ['professional', 'PROFISSIONAL']];
+
+export const Signup = () => {
+  const { signup } = useAuth();
+  const nav = useNavigate();
+  const back = useBack();
+  const [params] = useSearchParams();
+  const [kind, setKind] = useState<Kind>(() => {
+    const t = params.get('tipo');
+    return t === 'estabelecimento' || t === 'proprietario' ? 'owner' : t === 'profissional' ? 'professional' : 'client';
+  });
+  const [name, setName] = useState('');
+  const [est, setEst] = useState('');
+  const [code, setCode] = useState(() => (params.get('codigo') || '').toUpperCase());
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    if (name.trim().length < 2) return setErr('Digite seu nome.');
+    if (kind === 'owner' && est.trim().length < 2) return setErr('Digite o nome do estabelecimento.');
+    if (kind === 'professional' && code.trim().length < 4) return setErr('Digite o código de convite que o estabelecimento te passou.');
+    if (password.length < 6) return setErr('A senha precisa ter pelo menos 6 caracteres.');
+    setBusy(true);
+    try {
+      await signup(name, email, password, phone, kind, { establishmentName: est, inviteCode: code });
+      if (kind === 'owner') nav('/negocio?novo=1', { replace: true });
+      else if (kind === 'professional') nav('/painel', { replace: true });
+      else nav(back, { replace: true });
+    } catch (x) {
+      setErr(friendlyError(x));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="auth">
+      <BackButton className="top-back" />
+      <div className="auth-head" style={{ marginTop: 10 }}>
+        <div className="auth-logo">Agend<b>My</b></div>
+        <div className="auth-welcome" style={{ fontSize: 24 }}>CRIAR CONTA</div>
+        <div className="auth-sub">A conta vale no site e no aplicativo.</div>
+      </div>
+      <div className="type-tabs" role="radiogroup" aria-label="Tipo de conta">
+        {KINDS.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={kind === k} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}
+      </div>
+      <form className="auth-form" style={{ marginTop: 24 }} onSubmit={submit}>
+        {kind === 'professional' ? (
+          <div className="auth-field"><label>CÓDIGO DE CONVITE</label>
+            <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Ex.: K7M2PQ" maxLength={8} autoCapitalize="characters" />
+          </div>
+        ) : null}
+        {kind === 'owner' ? (
+          <div className="auth-field"><label>NOME DO ESTABELECIMENTO</label>
+            <input value={est} onChange={(e) => setEst(e.target.value)} placeholder="Ex.: Studio Bella Hair" />
+          </div>
+        ) : null}
+        <div className="auth-field"><label>NOME</label>
+          <input autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Digite seu nome" />
+        </div>
+        <div className="auth-field"><label>CELULAR {kind === 'client' ? '(OPCIONAL)' : ''}</label>
+          <input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(16) 99999-9999" />
+        </div>
+        <div className="auth-field"><label>E-MAIL</label>
+          <input type="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Digite seu e-mail" />
+        </div>
+        <div className="auth-field"><label>SENHA</label><Pass value={password} onChange={setPassword} auto="new-password" /></div>
+        {err ? <div className="auth-err">{err}</div> : null}
+        <button className="auth-btn" disabled={busy}>{busy ? 'CRIANDO…' : 'CADASTRAR'}</button>
+        <Link className="auth-link" to={`/entrar?volta=${encodeURIComponent(back)}`} replace>Já tenho conta</Link>
+      </form>
+      <div className="auth-foot">AGENDMY</div>
+    </div>
+  );
+};

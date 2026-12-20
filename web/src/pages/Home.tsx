@@ -1,0 +1,162 @@
+// Inicio: igual ao HomeScreen do app.
+import { Bell } from '../lib/announcements';
+import { SubscriptionBanner } from '../lib/subscription';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../auth';
+import { activeFilterCount, useFiltered, useHome } from '../lib/home';
+import { scopeLabel, sortRecent, sortTopRated } from '../lib/cityLocation';
+import type { Business } from '../lib/types';
+import { ratingText } from '../lib/format';
+import { BusinessMap } from '../components/LazyMap';
+import { InfoCard } from '../components/BusinessRow';
+import { CitySheet, FilterSheet } from '../components/HomeSheets';
+import { InstallBanner } from '../components/InstallBanner';
+import { Avatar, Img, MI, Spinner } from '../components/ui';
+import { useNavigate } from 'react-router-dom';
+
+export const Home = () => {
+  const { profile } = useAuth();
+  const home = useHome();
+  const { loading, error, categories, place, geo, filters, search, setSearch, category, setCategory } = home;
+  const list = useFiltered();
+  const nav = useNavigate();
+  const [sheet, setSheet] = useState<'filter' | 'city' | null>(null);
+  const [selected, setSelected] = useState<Business | null>(null);
+
+  const catName = useMemo(() => {
+    const m = new Map(categories.map((c) => [c.id, c.name]));
+    return (id?: string) => (id ? m.get(id) : undefined);
+  }, [categories]);
+  const me = useMemo(
+    () => (typeof place.lat === 'number' && typeof place.lon === 'number' && !place.manual ? { lat: place.lat, lon: place.lon } : null),
+    [place],
+  );
+  const recent = useMemo(() => sortRecent(list).slice(0, 20), [list]);
+  const top = useMemo(() => sortTopRated(list).slice(0, 10), [list]);
+  const promos = useMemo(() => list.filter((b) => b.hasActivePromotions), [list]);
+  const searching = !!search.trim() || !!category;
+
+  const locText = geo === 'asking' && !place.city ? 'Obtendo sua localização...'
+    : !place.manual && place.addr ? place.addr : place.city ? [place.city, place.state].filter(Boolean).join(', ') : 'Localização não disponível';
+
+  return (
+    <>
+      <header className="home-header">
+        <div className="loc">
+          <MI n="location-on" />
+          <div className="loc-info">
+            <div className="loc-label">SUA LOCALIZAÇÃO</div>
+            <div className="loc-addr">{locText}</div>
+          </div>
+          <button className="loc-change" onClick={() => setSheet('city')}>{geo === 'denied' && !place.city ? 'PERMITIR' : 'ALTERAR'}</button>
+        </div>
+        {profile ? <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}><Bell /><span className="logo">Agend<b>My</b></span></span> : <Link to="/entrar" className="btn small">Entrar</Link>}
+      </header>
+
+      <div className="home-body">
+        {profile?.userType === 'owner' ? <SubscriptionBanner /> : null}
+        <InstallBanner />
+        <div className="search-bar">
+          <MI n="search" />
+          <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); }}
+            placeholder="Buscar estabelecimentos ou serviços" aria-label="Buscar" />
+          <button className={`filter-icon${activeFilterCount(filters) ? ' filter-dot' : ''}`} aria-label="Filtros" onClick={() => setSheet('filter')}><MI n="filter-list" /></button>
+        </div>
+        <button className="scope-bar" onClick={() => setSheet('filter')}>
+          <MI n="place" />
+          <span className="t">{scopeLabel(filters, place.city)}</span>
+          <b>Alterar</b>
+        </button>
+
+        {error ? (
+          <div className="empty"><MI n="error-outline" size={48} color="var(--error)" /><p style={{ color: 'var(--error)', margin: '12px 0' }}>{error}</p><button className="btn" onClick={home.reload}>Tentar Novamente</button></div>
+        ) : loading ? <Spinner text="Carregando..." /> : searching ? (
+          <>
+            <div className="back-row">
+              <button aria-label="Voltar" onClick={() => { setSearch(''); setCategory(null); }}><MI n="arrow-back" /></button>
+              <div className="grow">
+                <div className="section-title">{search.trim() ? `Resultados para "${search}"` : `Negócios em "${catName(category || '') || category}"`}</div>
+                {list.length ? <div className="results-count">{list.length} encontrados</div> : null}
+              </div>
+            </div>
+            {!list.length ? <p className="empty-text">Nenhum resultado encontrado para "{search || catName(category || '') || 'filtro selecionado'}".</p> : (
+              <div className="vlist">{list.map((b) => <InfoCard key={b.id} b={b} catName={catName(b.category)} />)}</div>
+            )}
+          </>
+        ) : (
+          <>
+            {promos.length ? (
+              <div style={{ marginTop: 16 }}>
+                <div className="section-title">Destaques</div>
+                <div className="banners">
+                  {promos.map((b) => (
+                    <Link key={b.id} to={`/e/${b.id}`} className="banner">
+                      <Img src={b.coverImage || b.logo} />
+                      <span>{b.name}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="map-box">
+              <BusinessMap businesses={list} me={me} onSelect={setSelected} emptyText="Nenhum estabelecimento com endereço no mapa por aqui.">
+                {selected ? (
+                  <div className="map-card">
+                    <Avatar src={selected.logo || selected.imageUrl} name={selected.name} className="sm round" />
+                    <div className="grow">
+                      <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selected.name}</strong>
+                      <div className="meta">{Number(selected.rating) > 0 ? <span className="star">{ratingText(selected.rating)}</span> : null}<span>{catName(selected.category)}</span></div>
+                    </div>
+                    <button className="btn small" onClick={() => nav(`/e/${selected.id}`)}>Ver</button>
+                    <button className="x" aria-label="Fechar" onClick={() => setSelected(null)}><MI n="close" size={20} /></button>
+                  </div>
+                ) : null}
+              </BusinessMap>
+            </div>
+
+            <div className="section-title">Categorias</div>
+            <div className="cats">
+              <button className={`cat${!category ? ' active' : ''}`} onClick={() => setCategory(null)}>
+                <span className="ic"><MI n="apps" /></span><span className="nm">Todos</span>
+              </button>
+              {categories.map((c) => (
+                <button key={c.id} className={`cat${category === c.id ? ' active' : ''}`} onClick={() => setCategory(c.id)}>
+                  <span className="ic"><MI n={c.icon || 'category'} /></span><span className="nm">{c.name}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="section-header">
+              <div className="section-title">Os 20 mais recentes</div>
+              <Link to="/explorar?lista=recent" className="see-all">Ver todos</Link>
+            </div>
+            <div className="hlist">
+              {recent.length ? recent.map((b) => <InfoCard key={b.id} b={b} catName={catName(b.category)} />) : <p className="empty-text">Nenhum estabelecimento encontrado.</p>}
+            </div>
+
+            <div className="section-header">
+              <div className="section-title">Os top 10 mais avaliados da região</div>
+              <Link to="/explorar?lista=top" className="see-all">Ver todos</Link>
+            </div>
+            <div className="hlist">
+              {top.length ? top.map((b) => <InfoCard key={b.id} b={b} catName={catName(b.category)} />) : <p className="empty-text">Nenhum estabelecimento encontrado.</p>}
+            </div>
+
+            <div className="section-header">
+              <div className="section-title">Estabelecimentos com promoções</div>
+              <Link to="/explorar?lista=promo" className="see-all">Ver todas</Link>
+            </div>
+            <div className="hlist">
+              {promos.length ? promos.map((b) => <InfoCard key={b.id} b={b} catName={catName(b.category)} />) : <p className="empty-text">Nenhuma promoção encontrada.</p>}
+            </div>
+          </>
+        )}
+      </div>
+
+      {sheet === 'filter' ? <FilterSheet onClose={() => setSheet(null)} /> : null}
+      {sheet === 'city' ? <CitySheet onClose={() => setSheet(null)} /> : null}
+    </>
+  );
+};

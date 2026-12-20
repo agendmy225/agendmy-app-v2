@@ -1,0 +1,147 @@
+// Gestao do estabelecimento (dono) e dos dados do profissional.
+import {
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where,
+} from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { db } from '../firebase';
+import type { Business, ProfDay, Professional, Service } from './types';
+
+export const saveBusiness = (id: string, data: Record<string, unknown>) =>
+  updateDoc(doc(db, 'businesses', id), { ...data, updatedAt: serverTimestamp() });
+
+// ---------- endereco ----------
+export const lookupCep = async (cep: string) => {
+  const c = cep.replace(/\D/g, '');
+  if (c.length !== 8) return null;
+  try {
+    const r = await fetch(`https://viacep.com.br/ws/${c}/json/`);
+    const d = await r.json();
+    if (!r.ok || d.erro) return null;
+    return { street: d.logradouro || '', neighborhood: d.bairro || '', city: d.localidade || '', state: d.uf || '' };
+  } catch {
+    return null;
+  }
+};
+
+/** Mesma cascata do app: endereco completo, sem numero, cidade - UF. */
+export const geocode = async (full: string): Promise<{ latitude: number; longitude: number; address: string } | null> => {
+  const cands = [full];
+  const semNumero = full.replace(/,\s*\d+\s*(?=,|$)/, '');
+  if (semNumero !== full) cands.push(semNumero);
+  const m = full.match(/([^,]+)\s*-\s*([A-Za-z]{2})\s*$/);
+  if (m) cands.push(`${m[1].trim()} - ${m[2].trim()}`);
+  const seen = new Set<string>();
+  for (const c of cands) {
+    const k = c.toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(c)}&format=json&limit=1&countrycodes=br&accept-language=pt-BR`);
+      if (!r.ok) continue;
+      const d = await r.json();
+      if (Array.isArray(d) && d.length) {
+        return { latitude: parseFloat(d[0].lat), longitude: parseFloat(d[0].lon), address: d[0].display_name || c };
+      }
+    } catch {
+      /* tenta a proxima */
+    }
+  }
+  return null;
+};
+
+// ---------- servicos ----------
+export const watchAllServices = (businessId: string, cb: (s: Service[]) => void) =>
+  onSnapshot(collection(db, 'businesses', businessId, 'services'), (s) =>
+    cb(s.docs.map((d) => ({ id: d.id, ...d.data() }) as Service).sort((a, b) => a.name.localeCompare(b.name))),
+  () => cb([]));
+
+export const createService = (businessId: string, data: Record<string, unknown>) =>
+  addDoc(collection(db, 'businesses', businessId, 'services'), {
+    isPromotionActive: false, discountPercentage: 0, promotionalPrice: 0, active: true,
+    ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  });
+
+export const updateService = (businessId: string, id: string, data: Record<string, unknown>) =>
+  updateDoc(doc(db, 'businesses', businessId, 'services', id), { ...data, updatedAt: serverTimestamp() });
+
+export const promoPrice = (price: number, pct: number) => Math.round((price - (price * pct) / 100) * 100) / 100;
+
+/** Recalcula o selo "Promoção" do estabelecimento (igual a tela de promocoes do app). */
+export const refreshPromoFlag = async (businessId: string) => {
+  const s = await getDocs(collection(db, 'businesses', businessId, 'services'));
+  const any = s.docs.some((d) => d.get('isPromotionActive') === true && d.get('active') !== false);
+  await updateDoc(doc(db, 'businesses', businessId), { hasActivePromotions: any });
+};
+
+// ---------- profissionais ----------
+export type Pro = Professional & { appAccess?: boolean; accessUserId?: string; businessId?: string };
+
+export const useBusinessPros = (businessId?: string) => {
+  const [list, setList] = useState<Pro[] | null>(null);
+  useEffect(() => {
+    if (!businessId) return;
+    return onSnapshot(query(collection(db, 'professionals'), where('businessId', '==', businessId)), (s) =>
+      setList(s.docs.map((d) => ({ id: d.id, ...d.data() }) as Pro).sort((a, b) => a.name.localeCompare(b.name))),
+    () => setList([]));
+  }, [businessId]);
+  return list;
+};
+
+export const createPro = (data: Record<string, unknown>) =>
+  addDoc(collection(db, 'professionals'), { active: true, rating: 0, ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+
+export const updatePro = (id: string, data: Record<string, unknown>) =>
+  updateDoc(doc(db, 'professionals', id), { ...data, updatedAt: serverTimestamp() });
+
+export const deletePro = (id: string) => deleteDoc(doc(db, 'professionals', id));
+
+// ---------- acesso do profissional (convite) ----------
+export const PLAN_LIMITS = { basic: 5, plus: 10 };
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const genCode = () => Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('');
+
+export interface Invite { code: string; professionalId: string; status: string }
+
+export const watchInvites = (businessId: string, cb: (l: Invite[]) => void) =>
+  onSnapshot(query(collection(db, 'professionalInvites'), where('businessId', '==', businessId), where('status', '==', 'pending')),
+    (s) => cb(s.docs.map((d) => d.data() as Invite)), () => cb([]));
+
+export const planLimit = (b: Business & { subscription?: { plan?: string } }) =>
+  (b.subscription?.plan === 'plus' ? PLAN_LIMITS.plus : PLAN_LIMITS.basic);
+
+export const createInvite = async (p: { business: Business; pro: Pro; ownerId: string; usedSlots: number }) => {
+  const limit = planLimit(p.business);
+  if (p.usedSlots >= limit) {
+    throw new Error(limit >= 10
+      ? `Seu plano permite até ${limit} profissionais com acesso.`
+      : `Seu plano permite até ${limit} profissionais com acesso. Para convidar mais, é preciso o plano Plus (até 10).`);
+  }
+  let code = genCode();
+  for (let i = 0; i < 5; i++) {
+    const ex = await getDoc(doc(db, 'professionalInvites', code)).catch(() => null);
+    if (!ex || !ex.exists()) break;
+    code = genCode();
+  }
+  await setDoc(doc(db, 'professionalInvites', code), {
+    code, businessId: p.business.id, businessName: p.business.name, professionalId: p.pro.id, professionalName: p.pro.name,
+    createdBy: p.ownerId, status: 'pending', createdAt: serverTimestamp(),
+  });
+  return code;
+};
+
+export const revokeInvite = (code: string) =>
+  updateDoc(doc(db, 'professionalInvites', code), { status: 'revoked', revokedAt: serverTimestamp() });
+
+export const removeAccess = (proId: string) => updatePro(proId, { appAccess: false });
+
+export const inviteMessage = (proName: string, businessName: string, code: string) =>
+  `Olá, ${proName}! Você foi convidado(a) para ver sua agenda do ${businessName} no AgendMy.\n\n` +
+  'No celular: baixe o app AgendMy (Android) ou abra https://agendmy-b7ed5.web.app (iPhone e computador).\n' +
+  `Escolha PROFISSIONAL, toque em "Cadastrar agora!" e use o código de convite: ${code}\n\n` +
+  `Pelo site, com o código já preenchido: https://agendmy-b7ed5.web.app/cadastro?tipo=profissional&codigo=${code}`;
+
+// ---------- horarios do profissional ----------
+export type WeekSchedule = Record<string, ProfDay | null>;
+export const saveSchedule = (proId: string, schedule: WeekSchedule, blockedDates: string[]) =>
+  updatePro(proId, { schedule, blockedDates });
+

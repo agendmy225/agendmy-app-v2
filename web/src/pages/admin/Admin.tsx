@@ -1,0 +1,573 @@
+// Painel Admin: igual ao AdminPanelScreen e telas de admin do app.
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { doc, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore';
+import { db } from '../../firebase';
+import { useAuth } from '../../auth';
+import { MI, Sheet, Spinner, toast } from '../../components/ui';
+import { normalizeText } from '../../lib/cityLocation';
+import { recalcRatings } from '../../lib/reviews';
+import { fmtDate, subscriptionView, type SubView } from '../../lib/subscription';
+import {
+  countDevices, getAllBusinesses, getAllReviews, getAllUsers, getAnalytics, moveCategory, saveCategory, sendAnnouncement,
+  setCategoryActive, updateBiz, watchAllCategories, watchAnnouncements,
+  type AdminAnn, type AdminBiz, type AdminReview, type AdminUser, type Analytics, type Audience, type RankItem,
+} from '../../lib/admin';
+import type { Category } from '../../lib/types';
+
+const p2 = (n: number) => String(n).padStart(2, '0');
+const fdt = (d: Date | null) => (d ? `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}` : 'agora');
+const money = (v: number) => {
+  const [i, dd] = v.toFixed(2).split('.');
+  return `R$ ${i.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${dd}`;
+};
+const DAY = 864e5;
+
+const Header = ({ icon, title, sub, back = '/admin' }: { icon: string; title: string; sub?: ReactNode; back?: string }) => {
+  const nav = useNavigate();
+  return (
+    <header className="ann-header">
+      <button className="ann-back" aria-label="Voltar" onClick={() => (window.history.state?.idx > 0 ? nav(-1) : nav(back))}><MI n="arrow-back" size={26} /></button>
+      <MI n={icon} size={30} />
+      <h1 style={{ fontSize: 20 }}>{title}</h1>
+      {sub ? <p>{sub}</p> : null}
+    </header>
+  );
+};
+
+const AdminGate = ({ children }: { children: ReactNode }) => {
+  const { profile, ready } = useAuth();
+  const loc = useLocation();
+  if (!ready) return <Spinner />;
+  if (!profile) return <Navigate to={`/entrar?volta=${encodeURIComponent(loc.pathname)}`} replace />;
+  if (profile.role !== 'admin') {
+    return (
+      <div className="empty" style={{ paddingTop: 80 }}>
+        <MI n="lock" size={64} color="var(--light-text)" />
+        <h3 style={{ marginTop: 12 }}>Acesso restrito</h3>
+        <p>Esta área é exclusiva para administradores.</p>
+        <Link to="/" className="btn" style={{ marginTop: 12 }}>Voltar</Link>
+      </div>
+    );
+  }
+  return <>{children}</>;
+};
+
+const SearchBox = ({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) => (
+  <div className="search-box">
+    <MI n="search" />
+    <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+    {value ? <button aria-label="Limpar" onClick={() => onChange('')}><MI n="close" size={20} color="var(--light-text)" /></button> : null}
+  </div>
+);
+
+// ---------------- Painel ----------------
+const SECTIONS = [
+  ['store', 'Estabelecimentos', 'Listar, ativar e desativar', '/admin/estabelecimentos'],
+  ['money-off', 'Inadimplentes', 'Donos com pagamento pendente', '/admin/inadimplentes'],
+  ['people', 'Usuários', 'Clientes e proprietários', '/admin/usuarios'],
+  ['insights', 'Analytics', 'Por cidade e estado', '/admin/analytics'],
+  ['star-rate', 'Avaliações', 'Moderação global', '/admin/avaliacoes'],
+  ['category', 'Categorias', 'Gerenciar categorias de serviço', '/admin/categorias'],
+  ['campaign', 'Comunicados', 'Enviar notificações', '/admin/comunicados'],
+];
+export const AdminPanel = () => (
+  <AdminGate>
+    <Header icon="admin-panel-settings" title="Painel Admin" sub="Controle geral do AgendMy" back="/negocio" />
+    <div style={{ padding: 16 }}>
+      {SECTIONS.map(([icon, label, desc, to]) => (
+        <Link key={to} to={to} className="adm-item">
+          <span className="adm-ic"><MI n={icon} size={22} color="var(--primary)" /></span>
+          <span className="tx"><b>{label}</b><small>{desc}</small></span>
+          <MI n="chevron-right" color="var(--light-text)" />
+        </Link>
+      ))}
+    </div>
+  </AdminGate>
+);
+
+// ---------------- Estabelecimentos ----------------
+export const AdminEstablishments = () => {
+  const [list, setList] = useState<AdminBiz[] | null>(null);
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  useEffect(() => {
+    getAllBusinesses().then(setList).catch(() => setList([]));
+  }, []);
+  const toggle = async (b: AdminBiz) => {
+    if (!window.confirm(`Deseja ${b.active ? 'desativar' : 'ativar'} o estabelecimento "${b.name}"?`)) return;
+    setBusy(b.id);
+    try {
+      await updateBiz(b.id, { active: !b.active, updatedAt: serverTimestamp() });
+      setList((l) => (l || []).map((x) => (x.id === b.id ? { ...x, active: !b.active } : x)));
+    } catch {
+      toast('Não foi possível atualizar o estabelecimento.');
+    } finally {
+      setBusy(null);
+    }
+  };
+  const all = list || [];
+  const t = normalizeText(q);
+  const shown = t ? all.filter((b) => normalizeText(`${b.name} ${b.city || ''}`).includes(t)) : all;
+  const act = all.filter((b) => b.active).length;
+  return (
+    <AdminGate>
+      <Header icon="store" title="Estabelecimentos" sub={`${all.length} no total - ${act} ativos, ${all.length - act} inativos`} />
+      <SearchBox value={q} onChange={setQ} placeholder="Buscar por nome ou cidade" />
+      {list === null ? <Spinner text="Carregando estabelecimentos..." /> : (
+        <div style={{ padding: '0 16px 24px' }}>
+          {!shown.length ? <p className="empty-text">Nenhum estabelecimento encontrado.</p> : shown.map((b) => (
+            <div key={b.id} className="adm-card row">
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <b className="ell">{b.name || 'Sem nome'}</b>
+                <small className="ell">{[b.city, b.state].filter(Boolean).join(' - ') || 'Sem cidade'}{b.rating ? ` - ${b.rating.toFixed(1)} estrelas` : ''}</small>
+                <span className="adm-status" style={{ color: b.active ? 'var(--success)' : 'var(--error)' }}><i style={{ background: b.active ? 'var(--success)' : 'var(--error)' }} />{b.active ? 'Ativo' : 'Inativo'}</span>
+              </div>
+              <Link to={`/e/${b.id}`} className="adm-link" aria-label="Ver página"><MI n="open-in-new" size={20} color="var(--primary)" /></Link>
+              <button className="adm-toggle" style={{ background: b.active ? 'var(--error)' : 'var(--success)' }} disabled={busy === b.id} onClick={() => toggle(b)}>
+                {busy === b.id ? '…' : b.active ? 'Desativar' : 'Ativar'}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </AdminGate>
+  );
+};
+
+// ---------------- Inadimplentes ----------------
+type OF = 'overdue' | 'suspended' | 'ending' | 'trial' | 'active' | 'exempt' | 'all';
+const OFILTERS: [OF, string][] = [['overdue', 'Atrasados'], ['suspended', 'Suspensos'], ['ending', 'Teste acabando'], ['trial', 'Em teste'], ['active', 'Em dia'], ['exempt', 'Isentos'], ['all', 'Todos']];
+const oMatch = (v: SubView, f: OF) => {
+  if (f === 'all') return true;
+  if (f === 'exempt') return v.exempt;
+  if (v.exempt) return false;
+  if (f === 'overdue') return v.status === 'past_due';
+  if (f === 'suspended') return v.status === 'suspended';
+  if (f === 'ending') return v.status === 'trial' && v.daysLeft !== null && v.daysLeft <= 7;
+  if (f === 'trial') return v.status === 'trial';
+  return v.status === 'active';
+};
+interface ORow { b: AdminBiz; owner?: AdminUser; v: SubView }
+export const AdminOverdue = () => {
+  const [rows, setRows] = useState<ORow[] | null>(null);
+  const [f, setF] = useState<OF>('overdue');
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const [biz, users] = await Promise.all([getAllBusinesses(), getAllUsers()]);
+    const byUid = new Map(users.map((u) => [u.uid, u]));
+    setRows(biz.map((b) => ({ b, owner: b.ownerId ? byUid.get(b.ownerId) : undefined, v: subscriptionView(b.raw) })));
+  }, []);
+  useEffect(() => {
+    load().catch(() => setRows([]));
+  }, [load]);
+  const run = async (r: ORow, msg: string, data: Record<string, unknown>) => {
+    if (!window.confirm(msg)) return;
+    setBusy(r.b.id);
+    try {
+      await updateDoc(doc(db, 'businesses', r.b.id), data);
+      await load();
+    } catch {
+      toast('Não foi possível atualizar este negócio.');
+    } finally {
+      setBusy(null);
+    }
+  };
+  const release30 = (r: ORow) => run(r, `Liberar "${r.b.name}" por 30 dias, mesmo sem pagamento?`, {
+    'subscription.status': 'active', 'subscription.manualUntil': Timestamp.fromDate(new Date(Date.now() + 30 * DAY)), 'subscription.overdueSince': null,
+  });
+  const trial7 = (r: ORow) => {
+    const base = r.v.trialEndsAt && r.v.trialEndsAt.getTime() > Date.now() ? r.v.trialEndsAt.getTime() : Date.now();
+    run(r, `Dar mais 7 dias de teste para "${r.b.name}"?`, {
+      'subscription.status': 'trial', 'subscription.trialEndsAt': Timestamp.fromDate(new Date(base + 7 * DAY)), 'subscription.overdueSince': null,
+    });
+  };
+  const exempt = (r: ORow) => (r.v.exempt
+    ? run(r, `"${r.b.name}" volta a pagar mensalidade. Confirmar?`, { 'subscription.exempt': false })
+    : run(r, `"${r.b.name}" não vai pagar mensalidade nem ser suspenso. Confirmar?`, { 'subscription.exempt': true, 'subscription.overdueSince': null }));
+  const all = rows || [];
+  const count = (k: OF) => all.filter((r) => oMatch(r.v, k)).length;
+  return (
+    <AdminGate>
+      <Header icon="money-off" title="Inadimplentes" sub={`${count('overdue')} atrasado(s) - ${count('suspended')} suspenso(s) - ${count('ending')} com teste acabando`} />
+      <div className="fchips wrap">
+        {OFILTERS.map(([k, l]) => <button key={k} className={`fchip${f === k ? ' active' : ''}`} onClick={() => setF(k)}>{l} ({count(k)})</button>)}
+      </div>
+      {rows === null ? <Spinner /> : (
+        <div style={{ padding: '12px 16px 24px' }}>
+          {!all.filter((r) => oMatch(r.v, f)).length ? <p className="empty-text">Nenhum negócio nesta situação.</p> : all.filter((r) => oMatch(r.v, f)).map((r) => (
+            <div key={r.b.id} className="adm-card">
+              <div className="adm-top"><b className="ell">{r.b.name || 'Sem nome'}</b><span className="badge" style={{ background: r.v.color }}>{r.v.label}</span></div>
+              <small className="ell">{r.owner ? `${r.owner.name || 'Sem nome'} - ${r.owner.email}` : 'Dono não encontrado'}</small>
+              {r.b.phone ? <small>Tel: {r.b.phone}</small> : null}
+              {r.v.status === 'trial' && !r.v.exempt ? <small className="det">Teste até {fmtDate(r.v.trialEndsAt)} ({r.v.daysLeft} dia(s))</small> : null}
+              {r.v.status === 'past_due' && !r.v.exempt ? <small className="det" style={{ color: 'var(--warning)' }}>{r.v.overdueDays} dia(s) de atraso</small> : null}
+              {r.v.paidCount > 0 ? <small className="det">{r.v.paidCount} mensalidade(s) paga(s)</small> : null}
+              <div className="adm-actions">
+                {busy === r.b.id ? <Spinner /> : (
+                  <>
+                    {!r.v.exempt && r.v.status !== 'active' ? <button onClick={() => release30(r)}>Liberar 30 dias</button> : null}
+                    {!r.v.exempt ? <button onClick={() => trial7(r)}>+7 dias teste</button> : null}
+                    <button onClick={() => exempt(r)}>{r.v.exempt ? 'Remover isenção' : 'Isentar'}</button>
+                  </>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </AdminGate>
+  );
+};
+
+// ---------------- Usuarios ----------------
+type UF = 'all' | 'client' | 'owner' | 'professional';
+const typeLabel = (t: AdminUser['userType']) => (t === 'owner' ? 'Proprietário' : t === 'client' ? 'Cliente' : t === 'professional' ? 'Profissional' : 'Sem tipo');
+export const AdminUsers = () => {
+  const [list, setList] = useState<AdminUser[] | null>(null);
+  const [q, setQ] = useState('');
+  const [f, setF] = useState<UF>('all');
+  useEffect(() => {
+    getAllUsers().then(setList).catch(() => setList([]));
+  }, []);
+  const all = list || [];
+  const n = (k: UF) => (k === 'all' ? all.length : all.filter((u) => u.userType === k).length);
+  const t = normalizeText(q);
+  const shown = all.filter((u) => (f === 'all' || u.userType === f) && (!t || normalizeText(`${u.name} ${u.email}`).includes(t)));
+  const FL: [UF, string][] = [['all', 'Todos'], ['client', 'Clientes'], ['owner', 'Proprietários'], ['professional', 'Profissionais']];
+  return (
+    <AdminGate>
+      <Header icon="people" title="Usuários" sub={`${all.length} no total - ${n('client')} clientes, ${n('owner')} proprietários`} />
+      <div className="fchips wrap">{FL.map(([k, l]) => <button key={k} className={`fchip${f === k ? ' active' : ''}`} onClick={() => setF(k)}>{l} ({n(k)})</button>)}</div>
+      <SearchBox value={q} onChange={setQ} placeholder="Buscar por nome ou e-mail" />
+      {list === null ? <Spinner text="Carregando usuários..." /> : (
+        <div style={{ padding: '0 16px 24px' }}>
+          {!shown.length ? <p className="empty-text">Nenhum usuário encontrado.</p> : shown.map((u) => (
+            <div key={u.uid} className="adm-card row">
+              <span className="adm-ic"><MI n={u.userType === 'owner' ? 'store' : u.userType === 'professional' ? 'badge' : 'person'} size={22} color="var(--primary)" /></span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="adm-top"><b className="ell">{u.name || 'Sem nome'}</b>{u.role === 'admin' ? <span className="badge" style={{ background: 'var(--brand-red)' }}>Admin</span> : null}</div>
+                <small className="ell">{u.email || 'Sem e-mail'}</small>
+                <small>{typeLabel(u.userType)} - desde {u.createdAt ? u.createdAt.toLocaleDateString('pt-BR') : 'data desconhecida'}</small>
+                {u.userType === 'owner' ? <small style={{ color: u.businessId ? 'var(--success)' : 'var(--warning)', fontWeight: 600 }}>{u.businessId ? 'Negócio cadastrado' : 'Ainda sem negócio'}</small> : null}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </AdminGate>
+  );
+};
+
+// ---------------- Analytics ----------------
+const RankList = ({ items, empty, max }: { items: RankItem[]; empty: string; max?: number }) => {
+  const shown = max ? items.slice(0, max) : items;
+  if (!shown.length) return <p className="hint">{empty}</p>;
+  const top = shown[0].count || 1;
+  return (
+    <>
+      {shown.map((it) => (
+        <div key={it.label} className="rank">
+          <div className="rank-top"><span className="ell">{it.label}</span><b>{it.count}</b></div>
+          <div className="rank-bar"><i style={{ width: `${Math.max(4, Math.round((it.count / top) * 100))}%` }} /></div>
+        </div>
+      ))}
+    </>
+  );
+};
+export const AdminAnalytics = () => {
+  const [data, setData] = useState<Analytics | null>(null);
+  const [err, setErr] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => {
+    setBusy(true);
+    getAnalytics().then((d) => { setData(d); setErr(false); }).catch(() => setErr(true)).finally(() => setBusy(false));
+  }, []);
+  useEffect(load, [load]);
+  return (
+    <AdminGate>
+      <Header icon="insights" title="Analytics" sub="Visão geral do AgendMy" />
+      {err && !data ? <div className="empty"><MI n="error-outline" size={48} color="var(--error)" /><p>Não foi possível carregar os dados.</p><button className="btn" onClick={load}>Tentar de novo</button></div> :
+        !data ? <Spinner text="Calculando..." /> : (
+          <div style={{ padding: '4px 16px 24px' }}>
+            <h3 className="sub-h">Resumo</h3>
+            <div className="adm-grid">
+              {[
+                ['store', 'Estabelecimentos', data.businesses.total, `${data.businesses.active} ativos - ${data.businesses.inactive} inativos`],
+                ['people', 'Usuários', data.users.total, `${data.users.clients} clientes - ${data.users.owners} donos`],
+                ['event', 'Agendamentos', data.appointments.total, `${data.appointments.newLast30} nos últimos 30 dias`],
+                ['person-add', 'Novos usuários (30d)', data.users.newLast30, `${data.businesses.newLast30} novos estabelecimentos`],
+              ].map(([ic, l, v, s]) => (
+                <div key={String(l)} className="adm-stat"><MI n={String(ic)} size={22} color="var(--primary)" /><b>{v}</b><span>{l}</span><small>{s}</small></div>
+              ))}
+            </div>
+            <h3 className="sub-h">Agendamentos por status</h3>
+            <div className="white-box">
+              {[['Agendados', data.appointments.scheduled, 'var(--warning)'], ['Confirmados', data.appointments.confirmed, 'var(--primary)'], ['Concluídos', data.appointments.completed, 'var(--success)'], ['Cancelados', data.appointments.cancelled, 'var(--error)'], ['Não compareceu', data.appointments.noShow, 'var(--light-text)']].map(([l, v, c]) => (
+                <div key={String(l)} className="rep-line"><span><i className="dot" style={{ background: String(c) }} />{l}</span><b>{v}</b></div>
+              ))}
+              <div className="rep-line" style={{ borderBottom: 0 }}><span><MI n="payments" size={18} color="var(--success)" /> Valor em serviços concluídos</span><b style={{ color: 'var(--success)' }}>{money(data.appointments.completedValue)}</b></div>
+            </div>
+            <h3 className="sub-h">Estabelecimentos por estado</h3>
+            <div className="white-box"><RankList items={data.byState} empty="Nenhum estabelecimento com estado cadastrado." /></div>
+            <h3 className="sub-h">Estabelecimentos por cidade</h3>
+            <div className="white-box"><RankList items={data.byCity} empty="Nenhum estabelecimento com cidade cadastrada." max={15} /></div>
+            <h3 className="sub-h">Estabelecimentos por categoria</h3>
+            <div className="white-box"><RankList items={data.byCategory} empty="Nenhuma categoria encontrada." /></div>
+            {data.withoutCity.length ? (
+              <>
+                <h3 className="sub-h">Sem cidade cadastrada ({data.withoutCity.length})</h3>
+                <div className="white-box">
+                  <p className="hint" style={{ marginBottom: 6 }}>Estes estabelecimentos não aparecem nos rankings por região. O dono precisa preencher o CEP em Configurações do Negócio.</p>
+                  {data.withoutCity.map((n, i) => <div key={i} style={{ fontSize: 14 }}>- {n}</div>)}
+                </div>
+              </>
+            ) : null}
+            <p className="sub-note">Atualizado em {fdt(data.generatedAt)}. <button className="link-btn" disabled={busy} onClick={load}>{busy ? 'Atualizando…' : 'Atualizar'}</button></p>
+          </div>
+        )}
+    </AdminGate>
+  );
+};
+
+// ---------------- Avaliacoes ----------------
+type RF = 'pending' | 'approved' | 'rejected' | 'all';
+const RST: Record<string, [string, string]> = { pending: ['Pendente', 'var(--warning)'], approved: ['Aprovada', 'var(--success)'], rejected: ['Rejeitada', 'var(--error)'] };
+const stars = (v: number) => {
+  const n = Math.max(0, Math.min(5, Math.round(v)));
+  return '★'.repeat(n) + '☆'.repeat(5 - n);
+};
+export const AdminReviews = () => {
+  const [list, setList] = useState<AdminReview[] | null>(null);
+  const [err, setErr] = useState(false);
+  const [f, setF] = useState<RF>('pending');
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = useCallback(() => {
+    getAllReviews().then((l) => { setList(l); setErr(false); }).catch(() => { setErr(true); setList([]); });
+  }, []);
+  useEffect(load, [load]);
+  const setStatus = async (r: AdminReview, status: 'approved' | 'rejected') => {
+    if (!window.confirm(`Deseja ${status === 'approved' ? 'aprovar' : 'rejeitar'} a avaliação de ${r.userName} em "${r.businessName}"?`)) return;
+    setBusy(r.path);
+    try {
+      if (!r.isLegacy && r.businessId) {
+        await updateDoc(doc(db, 'businesses', r.businessId, 'reviews', r.id), { status });
+        await recalcRatings(r.businessId, r.professionalId).catch(() => undefined);
+      } else {
+        await updateDoc(doc(db, r.path), { status, updatedAt: serverTimestamp() });
+      }
+      setList((l) => (l || []).map((x) => (x.path === r.path ? { ...x, status } : x)));
+    } catch {
+      toast('Não foi possível atualizar a avaliação.');
+    } finally {
+      setBusy(null);
+    }
+  };
+  const all = list || [];
+  const n = (k: RF) => (k === 'all' ? all.length : all.filter((r) => r.status === k).length);
+  const t = normalizeText(q);
+  const shown = all.filter((r) => (f === 'all' || r.status === f) && (!t || normalizeText(`${r.businessName} ${r.userName} ${r.comment}`).includes(t)));
+  const FL: [RF, string][] = [['pending', 'Pendentes'], ['approved', 'Aprovadas'], ['rejected', 'Rejeitadas'], ['all', 'Todas']];
+  return (
+    <AdminGate>
+      <Header icon="star-rate" title="Avaliações" sub={`${all.length} no total - ${n('pending')} pendentes`} />
+      <div className="fchips wrap">{FL.map(([k, l]) => <button key={k} className={`fchip${f === k ? ' active' : ''}`} onClick={() => setF(k)}>{l} ({n(k)})</button>)}</div>
+      <SearchBox value={q} onChange={setQ} placeholder="Buscar estabelecimento, cliente ou comentário" />
+      {list === null ? <Spinner text="Carregando avaliações..." /> : err ? (
+        <div className="empty"><MI n="error-outline" size={48} color="var(--error)" /><p>Não foi possível carregar as avaliações.</p><button className="btn" onClick={load}>Tentar de novo</button></div>
+      ) : (
+        <div style={{ padding: '0 16px 24px' }}>
+          {!shown.length ? <p className="empty-text">Nenhuma avaliação encontrada.</p> : shown.map((r) => {
+            const st = RST[r.status];
+            return (
+              <div key={r.path} className="adm-card">
+                <div className="adm-top"><b className="ell">{r.businessName}</b><span className="badge" style={{ background: st[1] }}>{st[0]}</span></div>
+                <span style={{ color: '#FFC107', fontSize: 16, letterSpacing: 1 }}>{stars(r.rating)}</span>
+                <small>por {r.userName} - {r.date ? r.date.toLocaleDateString('pt-BR') : 'sem data'}{r.isLegacy ? ' (formato antigo)' : ''}</small>
+                {r.professionalName ? <small>Profissional: {r.professionalName}{r.professionalRating ? ` ★ ${r.professionalRating.toFixed(1)}` : ''}</small> : null}
+                <p style={{ fontSize: 14, marginTop: 6 }}>{r.comment || 'Sem comentário.'}</p>
+                {r.hasResponse ? <small style={{ color: 'var(--success)', fontWeight: 600 }}>O estabelecimento já respondeu</small> : null}
+                <div className="ag-actions">
+                  {busy === r.path ? <Spinner /> : (
+                    <>
+                      {r.status !== 'approved' ? <button className="abtn ok" onClick={() => setStatus(r, 'approved')}><MI n="check" size={16} /> Aprovar</button> : null}
+                      {r.status !== 'rejected' ? <button className="abtn danger" onClick={() => setStatus(r, 'rejected')}><MI n="close" size={16} /> Rejeitar</button> : null}
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </AdminGate>
+  );
+};
+
+// ---------------- Categorias ----------------
+const ICONS = ['content-cut', 'storefront', 'spa', 'pets', 'brush', 'fitness-center', 'healing', 'accessibility', 'colorize', 'face', 'child-care', 'school', 'music-note', 'photo-camera', 'directions-car', 'local-car-wash', 'local-laundry-service', 'restaurant', 'build', 'local-hospital', 'local-florist', 'local-mall', 'hotel', 'work', 'event', 'favorite', 'star', 'category'];
+export const AdminCategories = () => {
+  const [cats, setCats] = useState<Category[] | null>(null);
+  const [fromDb, setFromDb] = useState(false);
+  const [counts, setCounts] = useState<Map<string, number>>(new Map());
+  const [busy, setBusy] = useState<string | null>(null);
+  const [form, setForm] = useState<{ id?: string; name: string; icon: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => watchAllCategories((l, db0) => { setCats(l); setFromDb(db0); }), []);
+  useEffect(() => {
+    getAllBusinesses().then((l) => {
+      const m = new Map<string, number>();
+      l.forEach((b) => b.category && m.set(b.category, (m.get(b.category) || 0) + 1));
+      setCounts(m);
+    }).catch(() => undefined);
+  }, []);
+  const list = cats || [];
+  const act = async (id: string, fn: () => Promise<unknown>, msg: string) => {
+    setBusy(id);
+    try {
+      await fn();
+    } catch {
+      toast(msg);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const toggle = (c: Category) => {
+    const n = counts.get(c.id) || 0;
+    if (c.active && n > 0 && !window.confirm(`"${c.name}" tem ${n} estabelecimento(s). Eles continuam com essa categoria, mas ela some dos filtros e do cadastro. Deseja desativar?`)) return;
+    act(c.id, () => setCategoryActive(fromDb, c.id, !c.active), 'Não foi possível alterar a categoria.');
+  };
+  const save = async () => {
+    if (!form) return;
+    if (!form.name.trim()) return toast('Informe o nome da categoria.');
+    setSaving(true);
+    try {
+      await saveCategory(list, fromDb, form);
+      setForm(null);
+    } catch {
+      toast('Não foi possível salvar a categoria.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <AdminGate>
+      <Header icon="category" title="Categorias" sub={`${list.filter((c) => c.active).length} ativas de ${list.length}`} />
+      {cats === null ? <Spinner /> : (
+        <div style={{ padding: '12px 16px 24px' }}>
+          {!fromDb ? <div className="notice" style={{ margin: '0 0 12px' }}><MI n="info-outline" size={18} color="var(--warning)" /> As categorias ainda são as padrão do app. Na primeira alteração, elas serão copiadas para o banco automaticamente e passam a ser controladas por aqui.</div> : null}
+          <button className="btn" style={{ width: '100%', marginBottom: 12, gap: 6 }} onClick={() => setForm({ name: '', icon: 'category' })}><MI n="add" size={20} /> Nova categoria</button>
+          {list.map((c, i) => (
+            <div key={c.id} className="adm-card row">
+              <span className="adm-ic"><MI n={c.icon || 'category'} size={22} color="var(--primary)" /></span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <b className="ell">{c.name}</b>
+                <small className="ell">{counts.get(c.id) || 0} estabelecimento(s) - código: {c.id}</small>
+                <small style={{ color: c.active ? 'var(--success)' : 'var(--light-text)', fontWeight: 600 }}>{c.active ? 'Ativa' : 'Desativada'}</small>
+              </div>
+              {busy === c.id ? <Spinner /> : (
+                <>
+                  <div className="adm-move">
+                    <button aria-label="Subir" disabled={i === 0} onClick={() => act(c.id, () => moveCategory(list, fromDb, c.id, 'up'), 'Não foi possível mudar a ordem.')}><MI n="keyboard-arrow-up" size={24} /></button>
+                    <button aria-label="Descer" disabled={i === list.length - 1} onClick={() => act(c.id, () => moveCategory(list, fromDb, c.id, 'down'), 'Não foi possível mudar a ordem.')}><MI n="keyboard-arrow-down" size={24} /></button>
+                  </div>
+                  <button aria-label="Editar" onClick={() => setForm({ id: c.id, name: c.name, icon: c.icon || 'category' })}><MI n="edit" size={20} color="var(--primary)" /></button>
+                  <button className="switch" role="switch" aria-checked={c.active} aria-label={`Ativar ${c.name}`} onClick={() => toggle(c)} />
+                </>
+              )}
+            </div>
+          ))}
+          <p className="sub-note">Categorias desativadas somem dos filtros e do cadastro de negócios, mas os estabelecimentos que já usam continuam com ela. As mudanças aparecem nos celulares na hora.</p>
+        </div>
+      )}
+      {form ? (
+        <Sheet onClose={() => !saving && setForm(null)} label="Categoria">
+          <h2>{form.id ? 'Editar categoria' : 'Nova categoria'}</h2>
+          <label className="field"><span>Nome</span><input value={form.name} maxLength={40} placeholder="Ex: Sobrancelhas" onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          <span className="field-label">Ícone</span>
+          <div className="icon-grid">
+            {ICONS.map((ic) => <button key={ic} className={form.icon === ic ? 'on' : ''} aria-label={ic} onClick={() => setForm({ ...form, icon: ic })}><MI n={ic} size={22} /></button>)}
+          </div>
+          <div className="actions">
+            <button className="btn ghost" disabled={saving} onClick={() => setForm(null)}>Cancelar</button>
+            <button className="btn" disabled={saving} onClick={save}>{saving ? 'Salvando…' : 'Salvar'}</button>
+          </div>
+        </Sheet>
+      ) : null}
+    </AdminGate>
+  );
+};
+
+// ---------------- Comunicados ----------------
+const AUD: [Audience, string][] = [['all', 'Todos'], ['client', 'Clientes'], ['owner', 'Donos']];
+const audLabel = (a: Audience) => (a === 'client' ? 'Clientes' : a === 'owner' ? 'Donos' : 'Todos');
+const annStatus = (a: AdminAnn): [string, string] => {
+  if (a.status === 'sent') return [`Enviado: ${a.successCount ?? 0} de ${a.tokens ?? 0} aparelho(s)`, 'var(--success)'];
+  if (a.status === 'error') return [`Erro: ${a.errorMessage || 'desconhecido'}`, 'var(--error)'];
+  if (a.status === 'sending') return ['Enviando...', 'var(--warning)'];
+  const stuck = a.createdAt ? Date.now() - a.createdAt.getTime() > 3 * 60e3 : false;
+  return stuck ? ['Na fila há muito tempo: a função de envio foi publicada?', 'var(--error)'] : ['Na fila', 'var(--warning)'];
+};
+export const AdminNotices = () => {
+  const { user } = useAuth();
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [aud, setAud] = useState<Audience>('all');
+  const [sending, setSending] = useState(false);
+  const [hist, setHist] = useState<AdminAnn[] | null>(null);
+  const [devices, setDevices] = useState<number | null>(null);
+  useEffect(() => watchAnnouncements(setHist), []);
+  useEffect(() => {
+    countDevices().then(setDevices);
+  }, []);
+  const can = !!title.trim() && !!body.trim() && !sending;
+  const send = async () => {
+    if (!can) return;
+    if (!window.confirm(`Enviar "${title.trim()}" para: ${audLabel(aud)}?\n\nIsso dispara uma notificação no celular das pessoas e não pode ser desfeito.`)) return;
+    setSending(true);
+    try {
+      await sendAnnouncement(title, body, aud, user?.uid || '');
+      setTitle('');
+      setBody('');
+      setAud('all');
+      toast('Comunicado na fila de envio.');
+    } catch {
+      toast('Não foi possível colocar o comunicado na fila.');
+    } finally {
+      setSending(false);
+    }
+  };
+  return (
+    <AdminGate>
+      <Header icon="campaign" title="Comunicados" sub={devices === null ? 'Contando aparelhos...' : `${devices} aparelho(s) com notificação registrada`} />
+      <div style={{ padding: '12px 16px 24px' }}>
+        <div className="white-box">
+          <label className="field"><span>Título ({title.length}/50)</span><input value={title} maxLength={50} placeholder="Ex: Novidade no AgendMy" onChange={(e) => setTitle(e.target.value)} /></label>
+          <label className="field"><span>Mensagem ({body.length}/2000)</span><textarea rows={5} value={body} maxLength={2000} placeholder="Escreva a mensagem que vai aparecer na notificação" onChange={(e) => setBody(e.target.value)} /></label>
+          <span className="field-label">Para quem</span>
+          <div className="fchips" style={{ padding: '6px 0 12px' }}>{AUD.map(([k, l]) => <button key={k} className={`fchip${aud === k ? ' active' : ''}`} onClick={() => setAud(k)}>{l}</button>)}</div>
+          {title.trim() || body.trim() ? (
+            <div className="notif-preview">
+              <MI n="notifications" size={18} color="var(--primary)" />
+              <div><b>{title.trim() || 'Título'}</b><p>{body.trim() || 'Mensagem'}</p></div>
+            </div>
+          ) : null}
+          <button className="btn" style={{ width: '100%', gap: 6 }} disabled={!can} onClick={send}><MI n="send" size={18} /> {sending ? 'Enviando…' : 'Enviar comunicado'}</button>
+        </div>
+        <h3 className="sub-h">Histórico</h3>
+        {hist === null ? <Spinner /> : !hist.length ? <p className="empty-text">Nenhum comunicado enviado ainda.</p> : hist.map((a) => {
+          const [l, c] = annStatus(a);
+          return (
+            <div key={a.id} className="adm-card">
+              <div className="adm-top"><b className="ell">{a.title}</b><small>{audLabel(a.audience)}</small></div>
+              <p style={{ fontSize: 14, marginTop: 4, whiteSpace: 'pre-wrap' }}>{a.body}</p>
+              <small>{fdt(a.createdAt)}</small>
+              <small style={{ color: c, fontWeight: 600 }}>{l}</small>
+            </div>
+          );
+        })}
+      </div>
+    </AdminGate>
+  );
+};

@@ -1,0 +1,294 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { isStaff, useAuth } from '../auth';
+import type { Business, Professional, Service } from '../lib/types';
+import { createBooking, getBusiness, getFreeSlots, getProfessionals, getService, isBookable } from '../lib/data';
+import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, professionalsForService, sessionsOf, shortDate } from '../lib/format';
+import { bookingDays, formatDuration, parseDateKey, parseDurationMin, resolveDayWindow, toDateKey, todayKey } from '../lib/schedule';
+import { Avatar, BackButton, MI, Sheet, Spinner } from '../components/ui';
+import { PushCard } from '../components/PushCard';
+
+interface Pick { date: string; time: string }
+
+const Calendar = ({ value, onChange, isOff, taken }: {
+  value: string | null; onChange: (d: string) => void; isOff: (d: string) => boolean; taken: Set<string>;
+}) => {
+  const days = useMemo(() => bookingDays(), []);
+  const first = parseDateKey(days[0]);
+  const last = parseDateKey(days[days.length - 1]);
+  const [month, setMonth] = useState(() => (value ? parseDateKey(value) : first));
+  const y = month.getFullYear();
+  const m = month.getMonth();
+  const start = new Date(y, m, 1);
+  const cells: (string | null)[] = Array(start.getDay()).fill(null);
+  for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) cells.push(toDateKey(new Date(y, m, d)));
+  const canPrev = y > first.getFullYear() || m > first.getMonth();
+  const canNext = y < last.getFullYear() || m < last.getMonth();
+  const today = todayKey();
+  const minKey = days[0];
+  const maxKey = days[days.length - 1];
+  return (
+    <div className="cal">
+      <div className="cal-head">
+        <button aria-label="Mês anterior" disabled={!canPrev} onClick={() => setMonth(new Date(y, m - 1, 1))}><MI n="chevron-left" /></button>
+        <strong>{MONTHS_FULL[m]} {y}</strong>
+        <button aria-label="Próximo mês" disabled={!canNext} onClick={() => setMonth(new Date(y, m + 1, 1))}><MI n="chevron-right" /></button>
+      </div>
+      <div className="cal-grid">
+        {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => <div key={i} className="dow">{d}</div>)}
+        {cells.map((k, i) => {
+          if (!k) return <div key={`e${i}`} />;
+          const out = k < minKey || k > maxKey;
+          const off = !out && isOff(k);
+          const cls = ['cal-day', k === today ? 'today' : '', off ? 'off' : '', taken.has(k) ? 'taken' : ''].join(' ');
+          return (
+            <button key={k} className={cls} disabled={out || off} aria-pressed={value === k}
+              aria-label={`${longDate(k)}${off ? ', sem atendimento' : ''}`} onClick={() => onChange(k)}>
+              {parseDateKey(k).getDate()}
+            </button>
+          );
+        })}
+      </div>
+      <p className="cal-legend">Dias riscados: o profissional não atende.</p>
+    </div>
+  );
+};
+
+export const Booking = () => {
+  const { id = '', serviceId = '' } = useParams();
+  const [params, setParams] = useSearchParams();
+  const { user, profile } = useAuth();
+  const staffUser = isStaff(profile);
+  const loc = useLocation();
+  const [biz, setBiz] = useState<Business | null | undefined>(undefined);
+  const [service, setService] = useState<Service | null>(null);
+  const [allPros, setAllPros] = useState<Professional[]>([]);
+  const [slots, setSlots] = useState<string[] | null>(null);
+  const [slotsErr, setSlotsErr] = useState<string | null>(null);
+  const [picks, setPicks] = useState<Pick[]>([]);
+  const [confirm, setConfirm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveErr, setSaveErr] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
+  const proId = params.get('pro');
+  const date = params.get('dia');
+
+  useEffect(() => {
+    Promise.all([getBusiness(id), getService(id, serviceId), getProfessionals(id)])
+      .then(([b, s, p]) => {
+        setService(s);
+        setAllPros(p);
+        setBiz(b && s ? b : null);
+      })
+      .catch(() => setBiz(null));
+  }, [id, serviceId]);
+
+  const pros = useMemo(() => (service ? professionalsForService(allPros, service) : []), [allPros, service]);
+  const pro = pros.find((p) => p.id === proId) || (pros.length === 1 ? pros[0] : null);
+  const n = service ? sessionsOf(service) : 1;
+  const durationMin = service ? parseDurationMin(service.duration) : 60;
+
+  const setParam = (k: string, v: string | null) => {
+    const p = new URLSearchParams(params);
+    if (v) p.set(k, v);
+    else p.delete(k);
+    setParams(p, { replace: true });
+  };
+
+  useEffect(() => {
+    setSlots(null);
+    setSlotsErr(null);
+    if (!pro || !date || !user) return;
+    let alive = true;
+    getFreeSlots({ professionalId: pro.id, date, durationMin })
+      .then((s) => alive && setSlots(s))
+      .catch((e) => alive && setSlotsErr(friendlyError(e)));
+    return () => {
+      alive = false;
+    };
+  }, [pro, date, user, durationMin]);
+
+  if (biz === undefined) return <Spinner />;
+  if (!biz || !service) {
+    return (
+      <div className="empty" style={{ paddingTop: 80 }}>
+        <h3>Serviço indisponível</h3>
+        <p>Este serviço não está mais disponível para agendamento.</p>
+        <Link to={`/e/${id}`} className="btn">Ver o estabelecimento</Link>
+      </div>
+    );
+  }
+
+  if (done) {
+    return (
+      <div className="done">
+        <div className="check"><MI n="check" /></div>
+        <h1>Agendamento realizado!</h1>
+        <p>{service.name} com {pro?.name} em {biz.name}.</p>
+        <div className="sessions" style={{ marginTop: 20, textAlign: 'left' }}>
+          {picks.map((p, i) => (
+            <div className="session-row" key={i}>
+              <span>{n > 1 ? <span className="n">{i + 1}ª</span> : null}{longDate(p.date)}</span><strong>{p.time}</strong>
+            </div>
+          ))}
+        </div>
+        <p style={{ marginTop: 16, fontSize: 14 }}>O estabelecimento vai confirmar. Você acompanha tudo em Agendamentos.</p>
+        <div style={{ margin: '20px -16px 0', textAlign: 'left' }}><PushCard /></div>
+        <Link to="/agendamentos" className="btn block" style={{ marginTop: 20 }}>Ver meus agendamentos</Link>
+        <Link to={`/e/${biz.id}`} className="btn ghost block" style={{ marginTop: 10 }}>Voltar ao estabelecimento</Link>
+      </div>
+    );
+  }
+
+  const bookable = isBookable(biz) && service.active !== false;
+  const isOff = (d: string) => !pro || !resolveDayWindow(pro, biz.workingHours, d);
+  const takenDays = new Set(picks.map((p) => p.date));
+  const pickedHere = new Set(picks.filter((p) => p.date === date).map((p) => p.time));
+  const back = encodeURIComponent(loc.pathname + loc.search);
+
+  const toggleSlot = (time: string) => {
+    if (!date) return;
+    if (pickedHere.has(time)) {
+      setPicks(picks.filter((p) => !(p.date === date && p.time === time)));
+      return;
+    }
+    if (n === 1) setPicks([{ date, time }]);
+    else if (picks.length < n) setPicks([...picks, { date, time }].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)));
+  };
+
+  const choosePro = (p: Professional) => {
+    setPicks([]);
+    const q = new URLSearchParams(params);
+    q.set('pro', p.id);
+    if (date && !resolveDayWindow(p, biz.workingHours, date)) q.delete('dia');
+    setParams(q, { replace: true });
+  };
+
+  const save = async () => {
+    if (!pro) return;
+    setSaving(true);
+    setSaveErr(null);
+    try {
+      await createBooking({ businessId: biz.id, serviceId: service.id, professionalId: pro.id, sessions: picks });
+      setConfirm(false);
+      setDone(true);
+      window.scrollTo(0, 0);
+    } catch (e) {
+      setSaveErr(friendlyError(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const full = picks.length === n;
+  const statusText = !pro ? 'Escolha o profissional' : !picks.length ? 'Escolha a data e o horário'
+    : n > 1 ? `${picks.length} de ${n} sessões escolhidas` : `${shortDate(picks[0].date)}, ${picks[0].time}`;
+
+  return (
+    <div style={{ paddingBottom: 90 }}>
+      <header className="bar-header">
+        <BackButton fallback={`/e/${biz.id}`} className="bar-back" />
+        <h1 style={{ padding: '0 40px' }}>{service.name}</h1>
+        <p>{biz.name}{formatDuration(service.duration) ? ` · ⏱️ ${formatDuration(service.duration)}` : ''}{n > 1 ? ` · Pacote: ${n} sessões` : ''}</p>
+      </header>
+
+      {!bookable ? <div className="notice">Este estabelecimento não está recebendo agendamentos no momento.</div> : null}
+      {staffUser ? <div className="notice">Você entrou com uma conta de estabelecimento ou profissional. Para agendar como cliente, use uma conta de cliente. Para marcar um cliente, use “+ Encaixe” na Agenda.</div> : null}
+
+      <div className="step">
+        <h2>Profissional</h2>
+        {!pros.length ? <p className="empty">Nenhum profissional faz este serviço no momento.</p> : (
+          <div className="pick-pros">
+            {pros.map((p) => (
+              <button key={p.id} className="pick-pro" aria-pressed={pro?.id === p.id} onClick={() => choosePro(p)}>
+                <Avatar src={p.image} name={p.name} className="round" />
+                <span>{p.name.split(' ')[0]}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {pro ? (
+        <div className="step">
+          <h2>{n > 1 ? `Datas das ${n} sessões` : 'Data'}</h2>
+          <Calendar value={date} onChange={(d) => setParam('dia', d)} isOff={isOff} taken={takenDays} />
+        </div>
+      ) : null}
+
+      {pro && date ? (
+        <div className="step">
+          <h2>Horário em {shortDate(date)}</h2>
+          {!user ? (
+            <div className="card" style={{ margin: 0 }}>
+              <p>Entre na sua conta para ver os horários livres e agendar.</p>
+              <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
+                <Link className="btn small" to={`/entrar?tipo=cliente&volta=${back}`}>Entrar</Link>
+                <Link className="btn small ghost" to={`/cadastro?volta=${back}`}>Criar conta</Link>
+              </div>
+            </div>
+          ) : slotsErr ? <div className="notice err" style={{ margin: 0 }}>{slotsErr}</div>
+            : slots === null ? <Spinner />
+            : !slots.length ? <p style={{ color: 'var(--light-text)' }}>Nenhum horário livre neste dia. Escolha outra data.</p>
+            : (
+              <div className="slots">
+                {slots.map((t) => (
+                  <button key={t} className="slot" aria-pressed={pickedHere.has(t)} onClick={() => toggleSlot(t)}
+                    disabled={!pickedHere.has(t) && n > 1 && full}>{t}</button>
+                ))}
+              </div>
+            )}
+        </div>
+      ) : null}
+
+      {n > 1 && picks.length ? (
+        <div className="step">
+          <h2>Sessões escolhidas</h2>
+          <div className="sessions">
+            {picks.map((p, i) => (
+              <div className="session-row" key={p.date + p.time}>
+                <span><span className="n">{i + 1}ª</span>{shortDate(p.date)}, {p.time}</span>
+                <button aria-label="Remover sessão" onClick={() => setPicks(picks.filter((x) => x !== p))}><MI n="close" size={20} /></button>
+              </div>
+            ))}
+          </div>
+          {!full ? <p style={{ fontSize: 14, color: 'var(--light-text)', marginTop: 8 }}>Escolha mais {n - picks.length} {n - picks.length === 1 ? 'sessão' : 'sessões'} no calendário.</p> : null}
+        </div>
+      ) : null}
+
+      <div className="summary-bar">
+        <div className="grow">
+          <strong>{money(finalPrice(service))}</strong>
+          {statusText}
+        </div>
+        <button className="btn" disabled={!full || !pro || !bookable || !user || staffUser} onClick={() => setConfirm(true)}>Continuar</button>
+      </div>
+
+      {confirm && pro ? (
+        <Sheet onClose={() => !saving && setConfirm(false)} label="Confirmar agendamento">
+          <h2>Confirmar agendamento</h2>
+          <div className="white-box">
+            <div className="info-row"><span style={{ flex: 1 }}>Serviço</span><strong>{service.name}</strong></div>
+            <div className="info-row"><span style={{ flex: 1 }}>Profissional</span><strong>{pro.name}</strong></div>
+            <div className="info-row"><span style={{ flex: 1 }}>Local</span><strong style={{ textAlign: 'right' }}>{biz.name}</strong></div>
+            {picks.map((p, i) => (
+              <div className="info-row" key={i}>
+                <span style={{ flex: 1 }}>{n > 1 ? `${i + 1}ª sessão` : 'Quando'}</span><strong>{shortDate(p.date)}, {p.time}</strong>
+              </div>
+            ))}
+            <div className="info-row"><span style={{ flex: 1 }}>Valor{n > 1 ? ' do pacote' : ''}</span><strong>{money(finalPrice(service))}</strong></div>
+          </div>
+          <p style={{ fontSize: 13, color: 'var(--light-text)', marginTop: 12 }}>
+            Cancelamentos com menos de 24 horas de antecedência podem ser cobrados.
+          </p>
+          {saveErr ? <p className="form-error" style={{ marginTop: 12 }}>{saveErr}</p> : null}
+          <div className="actions">
+            <button className="btn ghost" disabled={saving} onClick={() => setConfirm(false)}>Voltar</button>
+            <button className="btn" disabled={saving} onClick={save}>{saving ? 'Agendando…' : 'Confirmar'}</button>
+          </div>
+        </Sheet>
+      ) : null}
+    </div>
+  );
+};

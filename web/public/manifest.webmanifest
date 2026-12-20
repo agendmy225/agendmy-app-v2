@@ -1,0 +1,19 @@
+{
+  "name": "AgendMy",
+  "short_name": "AgendMy",
+  "description": "Encontre estabelecimentos perto de você e agende serviços em poucos toques.",
+  "id": "/",
+  "start_url": "/?origem=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFEFEF",
+  "theme_color": "#3D312A",
+  "lang": "pt-BR",
+  "categories": ["lifestyle", "business"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

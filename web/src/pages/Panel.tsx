@@ -1,0 +1,461 @@
+// Agenda do estabelecimento (dono) e do profissional.
+import { useEffect, useMemo, useState } from 'react';
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../auth';
+import type { AppointmentStatus, Professional, Service } from '../lib/types';
+import { createWalkIn, reschedule, setStatus, useStaffAppointments, useStaffContext, type StaffAppt } from '../lib/staff';
+import { getServices } from '../lib/data';
+import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, professionalsForService, shortDate, whatsappUrl } from '../lib/format';
+import { parseDateKey, parseDurationMin, resolveDayWindow, toDateKey, todayKey } from '../lib/schedule';
+import { Avatar, MI, Sheet, Spinner, toast } from '../components/ui';
+import { SlotPicker } from '../components/SlotPicker';
+import { PushCard } from '../components/PushCard';
+import { normalizeText } from '../lib/cityLocation';
+
+type Filter = 'pending' | 'today' | 'upcoming' | 'completed' | 'cancelled' | 'all' | 'history';
+const OWNER_FILTERS: [Filter, string][] = [
+  ['pending', 'A confirmar'], ['today', 'Hoje'], ['upcoming', 'Próximos'], ['completed', 'Concluídos'], ['cancelled', 'Cancelados e faltas'], ['all', 'Todos'],
+];
+const PRO_FILTERS: [Filter, string][] = [['today', 'Hoje'], ['upcoming', 'Próximos'], ['pending', 'A confirmar'], ['history', 'Histórico']];
+const STATUS: Record<AppointmentStatus, { label: string; color: string }> = {
+  scheduled: { label: 'Aguardando confirmação', color: 'var(--warning)' },
+  confirmed: { label: 'Confirmado', color: 'var(--primary)' },
+  completed: { label: 'Concluído', color: 'var(--success)' },
+  cancelled: { label: 'Cancelado', color: 'var(--error)' },
+  no_show: { label: 'Não compareceu', color: 'var(--light-text)' },
+};
+const LABEL: Record<AppointmentStatus, string> = {
+  scheduled: 'A confirmar', confirmed: 'Confirmado', completed: 'Concluído', cancelled: 'Cancelado', no_show: 'Não veio',
+};
+const isOpen = (s: AppointmentStatus) => s === 'scheduled' || s === 'confirmed';
+const k = (a: StaffAppt) => a.date + ' ' + a.time;
+const fmt = (d: string) => parseDateKey(d).toLocaleDateString('pt-BR');
+const WD3 = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const fmtW = (d: string) => `${WD3[parseDateKey(d).getDay()]}, ${fmt(d)}`;
+const brl = (v: number) => `R$ ${(Number(v) || 0).toFixed(2).replace('.', ',')}`;
+const WD = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+interface Action { appt: StaffAppt; status: AppointmentStatus; title: string; button: string; danger?: boolean }
+
+export const Panel = () => {
+  const { profile, ready } = useAuth();
+  const ctx = useStaffContext(profile);
+  const isOwner = ctx.role === 'owner';
+  const key = isOwner ? ctx.business?.id : profile?.professionalId;
+  const { list, error } = useStaffAppointments(ctx.role, key);
+
+  const [filter, setFilter] = useState<Filter>(isOwner ? 'pending' : 'today');
+  const [view, setView] = useState<'lista' | 'calendario'>('lista');
+  const [search, setSearch] = useState('');
+  const [proFilter] = useState('');
+  const [action, setAction] = useState<Action | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [move, setMove] = useState<StaffAppt | null>(null);
+  const [walkIn, setWalkIn] = useState<string | null | false>(false);
+  const [month, setMonth] = useState(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1);
+  });
+  const [selDay, setSelDay] = useState(todayKey());
+  const today = todayKey();
+
+  useEffect(() => {
+    setFilter(isOwner ? 'pending' : 'today');
+  }, [isOwner]);
+
+  const all = useMemo(() => {
+    let l = list || [];
+    if (isOwner && proFilter) l = l.filter((a) => a.professionalId === proFilter);
+    const q = normalizeText(search);
+    if (q) l = l.filter((a) => normalizeText([a.clientName, a.serviceName, a.professionalName, a.clientPhone].join(' ')).includes(q));
+    return l;
+  }, [list, isOwner, proFilter, search]);
+
+  const pick = (f: Filter, l: StaffAppt[]) => {
+    switch (f) {
+      case 'pending': return l.filter((a) => a.status === 'scheduled' && a.date >= today);
+      case 'today': return l.filter((a) => a.date === today && a.status !== 'cancelled');
+      case 'upcoming': return l.filter((a) => isOpen(a.status) && a.date >= today);
+      case 'completed': return l.filter((a) => a.status === 'completed');
+      case 'cancelled': return l.filter((a) => a.status === 'cancelled' || a.status === 'no_show');
+      case 'history': return l.filter((a) => a.date < today || !isOpen(a.status));
+      default: return l;
+    }
+  };
+  const desc = (f: Filter) => f === 'completed' || f === 'cancelled' || f === 'history' || f === 'all';
+
+  // dono: pacotes num card so (igual ao app)
+  const groups = useMemo(() => {
+    const sel = pick(filter, all);
+    const map = new Map<string, StaffAppt[]>();
+    sel.forEach((a) => {
+      const g = a.packageId || a.id;
+      map.set(g, [...(map.get(g) || []), a]);
+    });
+    const out = [...map.entries()].map(([id, items]) => ({ id, items: items.sort((x, y) => k(x).localeCompare(k(y))) }));
+    out.sort((a, b) => (desc(filter) ? k(b.items[0]).localeCompare(k(a.items[0])) : k(a.items[0]).localeCompare(k(b.items[0]))));
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [all, filter, today]);
+
+  const calPro: Professional | null = isOwner ? (ctx.professionals.find((p) => p.id === proFilter) || null) : ctx.professional;
+  const proOf = (a: StaffAppt): Professional | null =>
+    isOwner ? ctx.professionals.find((p) => p.id === a.professionalId) || null : ctx.professional;
+
+  if (!ready) return <Spinner />;
+  if (!profile) return <Navigate to="/entrar?volta=%2Fpainel" replace />;
+  if (profile.userType !== 'owner' && profile.userType !== 'professional') return <Navigate to="/" replace />;
+  if (ctx.loading) return <Spinner text="Carregando agendamentos..." />;
+  if (ctx.noAccess) {
+    return (
+      <div className="empty" style={{ paddingTop: 80 }}>
+        <MI n="lock" size={48} color="var(--light-text)" />
+        <h3 style={{ marginTop: 12 }}>Acesso à agenda desativado</h3>
+        <p>O estabelecimento desligou o seu acesso. Fale com o responsável para liberar de novo.</p>
+      </div>
+    );
+  }
+  if (!ctx.business) {
+    return <div className="empty" style={{ paddingTop: 80 }}><p>{isOwner ? 'Nenhum estabelecimento encontrado. Crie seu estabelecimento em Meu Negócio.' : 'Você ainda não está ligado a um estabelecimento.'}</p></div>;
+  }
+  const business = ctx.business;
+
+  const runAction = async () => {
+    if (!action) return;
+    setBusy(true);
+    try {
+      await setStatus(action.appt.id, action.status);
+      toast(`${LABEL[action.status]}: ${action.appt.clientName}`);
+      setAction(null);
+    } catch (e) {
+      toast(friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const actions = (a: StaffAppt) => !isOpen(a.status) ? null : (
+    <div className="ag-actions">
+      {a.status === 'scheduled' ? (
+        <button className="abtn ok" onClick={() => setAction({ appt: a, status: 'confirmed', title: isOwner ? 'Confirmar agendamento?' : 'Aceitar agendamento?', button: isOwner ? 'Confirmar' : 'Aceitar' })}>{isOwner ? 'Confirmar' : 'Aceitar'}</button>
+      ) : (
+        <>
+          <button className="abtn ok" onClick={() => setAction({ appt: a, status: 'completed', title: 'Marcar como concluído?', button: 'Concluir' })}>Concluir</button>
+          <button className="abtn" onClick={() => setAction({ appt: a, status: 'no_show', title: 'Cliente não compareceu?', button: 'Marcar falta' })}>Não veio</button>
+        </>
+      )}
+      {a.date >= today && proOf(a) ? <button className="abtn" onClick={() => setMove(a)}>Remarcar</button> : null}
+      <button className="abtn danger" onClick={() => setAction({
+        appt: a, status: 'cancelled', danger: true,
+        title: a.status === 'scheduled' && isOwner ? 'Recusar agendamento?' : 'Cancelar agendamento?',
+        button: a.status === 'scheduled' && isOwner ? 'Recusar' : 'Cancelar agendamento',
+      })}>{a.status === 'scheduled' && isOwner ? 'Recusar' : 'Cancelar'}</button>
+    </div>
+  );
+
+  const phoneRow = (a: StaffAppt) => {
+    if (!a.clientPhone) return null;
+    const whats = whatsappUrl(a.clientPhone);
+    return (
+      <div className="ag-phone">
+        <MI n="phone" />
+        <a href={`tel:${a.clientPhone.replace(/[^\d+]/g, '')}`}>{a.clientPhone}</a>
+        {whats ? <a href={whats} target="_blank" rel="noreferrer">WhatsApp</a> : null}
+      </div>
+    );
+  };
+
+  // card do dono (igual ao AppointmentManagementScreen)
+  const ownerCard = (g: { id: string; items: StaffAppt[] }) => {
+    const a = g.items[0];
+    const pkg = g.items.length > 1;
+    const st = STATUS[a.status] || STATUS.scheduled;
+    const total = g.items.reduce((s, x) => s + (Number(x.price) || 0), 0);
+    return (
+      <div className="ag-card" key={g.id}>
+        <div className="ag-top">
+          <span className="ag-client">{a.clientName}</span>
+          {pkg ? <span className="badge" style={{ background: 'var(--primary)' }}>Pacote: {g.items.length} sessões</span>
+            : <span className="badge" style={{ background: st.color }}>{st.label}</span>}
+        </div>
+        <div className="ag-line">{a.serviceName}{a.professionalName ? ` · com ${a.professionalName}` : ''}</div>
+        {total ? <div className="ag-price">{brl(total)}</div> : null}
+        {a.createdBy === 'owner' || a.createdBy === 'professional' ? <div className="meta">Encaixe</div> : null}
+        {phoneRow(a)}
+        {g.items.map((s, i) => (
+          <div className="ag-sess" key={s.id}>
+            <div className="ag-sess-top">
+              <MI n="event" />
+              <span className="ag-date">{pkg ? `Sessão ${i + 1}: ` : ''}{fmtW(s.date)} às {s.time}</span>
+              {pkg ? <span style={{ fontSize: 12, fontWeight: 700, color: (STATUS[s.status] || st).color }}>{(STATUS[s.status] || st).label}</span> : null}
+            </div>
+            {actions(s)}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  // card do profissional (igual ao ProfessionalAgendaScreen)
+  const proCard = (a: StaffAppt, showDate: boolean) => {
+    const st = STATUS[a.status] || STATUS.scheduled;
+    return (
+      <div className="ag-card flat" key={a.id}>
+        <div className="ag-top" style={{ justifyContent: 'flex-start' }}>
+          <span className="ag-time">{a.time}</span>
+          <span style={{ flex: 1, fontSize: 13, color: 'var(--light-text)' }}>{showDate ? fmt(a.date) : `${parseDurationMin(a.duration)} min`}</span>
+          <span className="badge" style={{ background: st.color }}>{st.label}</span>
+        </div>
+        <div style={{ fontSize: 16, fontWeight: 600, marginTop: 6 }}>{a.clientName}</div>
+        <div style={{ fontSize: 13, marginTop: 2 }}>{a.serviceName}{a.price ? ` - ${brl(a.price)}` : ''}</div>
+        {phoneRow(a)}
+        {actions(a)}
+      </div>
+    );
+  };
+
+  // calendario
+  const y = month.getFullYear();
+  const m = month.getMonth();
+  const cells: (string | null)[] = Array(new Date(y, m, 1).getDay()).fill(null);
+  for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) cells.push(toDateKey(new Date(y, m, d)));
+  const perDay = new Map<string, { n: number; pend: number }>();
+  all.forEach((a) => {
+    if (a.status === 'cancelled') return;
+    const c = perDay.get(a.date) || { n: 0, pend: 0 };
+    c.n += 1;
+    if (a.status === 'scheduled') c.pend += 1;
+    perDay.set(a.date, c);
+  });
+  const blocked = new Set(calPro?.blockedDates || []);
+  const selOff = calPro ? !resolveDayWindow(calPro, business.workingHours, selDay) : false;
+  const dayItems = all.filter((a) => a.date === selDay).sort((a, b) => k(a).localeCompare(k(b)));
+  const dayTitle = (d: string) => `${WD[parseDateKey(d).getDay()]}, ${fmt(d)}${d === today ? ' (hoje)' : ''}`;
+  const filters = isOwner ? OWNER_FILTERS : PRO_FILTERS;
+
+  return (
+    <>
+      <header className="bar-header">
+        <h1>{isOwner ? 'Agendamentos' : 'Minha Agenda'}</h1>
+        <p>{isOwner ? 'Atualiza sozinho quando chega um agendamento novo' : `${ctx.professional?.name || profile.name}`}</p>
+        {!isOwner ? <button className="pill-btn" onClick={() => setWalkIn(view === 'calendario' && selDay >= today ? selDay : null)}><MI n="add" />Encaixe</button> : null}
+      </header>
+
+      {!isOwner ? (
+        <div className="toggle2">
+          <button className={view === 'lista' ? 'active' : ''} onClick={() => setView('lista')}><MI n="view-list" />Lista</button>
+          <button className={view === 'calendario' ? 'active' : ''} onClick={() => setView('calendario')}><MI n="date-range" />Calendário</button>
+        </div>
+      ) : null}
+
+      {isOwner ? (
+        <div className="search-box">
+          <MI n="search" />
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por cliente, serviço ou profissional" aria-label="Buscar" />
+        </div>
+      ) : null}
+
+      {error ? <div className="notice err">{error}</div> : null}
+
+      {view === 'lista' ? (
+        <>
+          <div className={`fchips${isOwner ? '' : ' wrap'}`}>
+            {filters.map(([f, label]) => (
+              <button key={f} className={`fchip${isOwner ? '' : ' card-bg'}${filter === f ? ' active' : ''}`} onClick={() => setFilter(f)}>
+                {label}{!isOwner || f === 'pending' || f === 'today' || f === 'upcoming' ? ` (${pick(f, all).length})` : ''}
+              </button>
+            ))}
+          </div>
+          <div className="agenda-list">
+            {list === null && !error ? <Spinner /> : !groups.length ? <p className="empty-text" style={{ marginTop: 30 }}>Nenhum agendamento aqui.</p>
+              : isOwner ? groups.map(ownerCard) : groups.flatMap((g) => g.items).map((a) => proCard(a, true))}
+          </div>
+        </>
+      ) : (
+        <div className="agenda-list" style={{ paddingTop: 14 }}>
+          <div className="cal">
+            <div className="cal-head">
+              <button aria-label="Mês anterior" onClick={() => setMonth(new Date(y, m - 1, 1))}><MI n="chevron-left" /></button>
+              <strong>{MONTHS_FULL[m]} {y}</strong>
+              <button aria-label="Próximo mês" onClick={() => setMonth(new Date(y, m + 1, 1))}><MI n="chevron-right" /></button>
+            </div>
+            <div className="cal-grid">
+              {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => <div key={i} className="dow">{d}</div>)}
+              {cells.map((d, i) => {
+                if (!d) return <div key={'e' + i} />;
+                const c = perDay.get(d);
+                const isBlocked = blocked.has(d);
+                const off = !isBlocked && calPro ? !resolveDayWindow(calPro, business.workingHours, d) : false;
+                const cls = ['cal-day', d === today ? 'today' : '', c?.pend ? 'pend' : '', isBlocked ? 'blocked' : '', off ? 'offday' : ''].join(' ');
+                return (
+                  <button key={d} className={cls} aria-pressed={selDay === d} onClick={() => setSelDay(d)} aria-label={`${longDate(d)}: ${c?.n || 0} agendamentos`}>
+                    {parseDateKey(d).getDate()}
+                    {c?.n ? <span className="cal-count">{c.n}</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="cal-legend">{calPro ? 'Riscado: dia bloqueado. Cinza: folga. ' : isOwner ? 'Escolha um profissional na busca para ver as folgas dele. ' : ''}Amarelo: tem agendamento a confirmar.</p>
+          </div>
+          <div style={{ margin: '14px 0 10px' }}>
+            <div className="day-title">{dayTitle(selDay)}</div>
+            <div className="day-sub">{dayItems.length ? `${dayItems.length} agendamento(s)` : 'Nenhum agendamento'}</div>
+          </div>
+          {selOff && !blocked.has(selDay) ? <div className="note"><MI n="event-busy" />Folga: {isOwner ? 'o profissional não atende' : 'você não atende'} neste dia</div> : null}
+          {blocked.has(selDay) ? <div className="note"><MI n="block" />Dia bloqueado em Meus Horários</div> : null}
+          {selDay >= today && !selOff && !blocked.has(selDay) ? (
+            <button className="day-encaixe" onClick={() => setWalkIn(selDay)}><MI n="add" size={18} />Encaixe neste dia</button>
+          ) : null}
+          {!dayItems.length ? <p className="empty-text">Nenhum agendamento neste dia.</p> : dayItems.map((a) => (isOwner ? ownerCard({ id: a.id, items: [a] }) : proCard(a, false)))}
+        </div>
+      )}
+
+      <PushCard compact />
+
+      {action ? (
+        <Sheet onClose={() => !busy && setAction(null)} label={action.title}>
+          <h2>{action.title}</h2>
+          <p style={{ textAlign: 'center' }}><strong>{action.appt.clientName}</strong>, {action.appt.serviceName}<br />{longDate(action.appt.date)} às {action.appt.time}</p>
+          {action.status === 'cancelled' || action.status === 'confirmed' ? <p style={{ fontSize: 13, color: 'var(--light-text)', marginTop: 10, textAlign: 'center' }}>O cliente recebe o aviso no celular.</p> : null}
+          <div className="actions">
+            <button className="btn ghost" disabled={busy} onClick={() => setAction(null)}>Voltar</button>
+            <button className={`btn${action.danger ? ' warn' : ' ok'}`} disabled={busy} onClick={runAction}>{busy ? 'Salvando…' : action.button}</button>
+          </div>
+        </Sheet>
+      ) : null}
+
+      {move && proOf(move) ? <MoveSheet appt={move} professional={proOf(move)!} business={business} onClose={() => setMove(null)} /> : null}
+
+      {walkIn !== false ? (
+        <WalkInSheet
+          initialDate={walkIn} isOwner={isOwner} businessId={business.id} businessName={business.name} business={business}
+          professionals={isOwner ? ctx.professionals.filter((p) => p.active !== false) : ctx.professional ? [ctx.professional] : []}
+          userId={profile.uid} onClose={() => setWalkIn(false)}
+        />
+      ) : null}
+    </>
+  );
+};
+
+const MoveSheet = ({ appt, professional, business, onClose }: {
+  appt: StaffAppt; professional: Professional; business: NonNullable<ReturnType<typeof useStaffContext>['business']>; onClose: () => void;
+}) => {
+  const [date, setDate] = useState<string | null>(null);
+  const [time, setTime] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (!date || !time) return;
+    setBusy(true);
+    try {
+      await reschedule(appt.id, date, time);
+      toast(`Remarcado para ${shortDate(date)}, ${time}`);
+      onClose();
+    } catch (e) {
+      toast(friendlyError(e));
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet onClose={() => !busy && onClose()} label="Remarcar">
+      <h2>Remarcar</h2>
+      <p><strong>{appt.clientName}</strong>, {appt.serviceName}. Hoje está em {shortDate(appt.date)}, {appt.time}.</p>
+      <SlotPicker professional={professional} business={business} durationMin={parseDurationMin(appt.duration)}
+        ignoreAppointmentId={appt.id} date={date} time={time} onChange={(d, t) => { setDate(d); setTime(t); }} />
+      <div className="actions">
+        <button className="btn ghost" disabled={busy} onClick={onClose}>Voltar</button>
+        <button className="btn" disabled={!date || !time || busy} onClick={save}>{busy ? 'Salvando…' : 'Remarcar'}</button>
+      </div>
+    </Sheet>
+  );
+};
+
+const WalkInSheet = (p: {
+  initialDate: string | null; isOwner: boolean; businessId: string; businessName: string;
+  business: NonNullable<ReturnType<typeof useStaffContext>['business']>;
+  professionals: Professional[]; userId: string; onClose: () => void;
+}) => {
+  const [services, setServices] = useState<Service[] | null>(null);
+  const [proId, setProId] = useState<string | null>(p.professionals.length === 1 ? p.professionals[0].id : null);
+  const [serviceId, setServiceId] = useState<string>('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [date, setDate] = useState<string | null>(p.initialDate);
+  const [time, setTime] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    getServices(p.businessId).then(setServices).catch(() => setServices([]));
+  }, [p.businessId]);
+
+  const pro = p.professionals.find((x) => x.id === proId) || null;
+  const svcList = (services || []).filter((s) => !pro || professionalsForService([pro], s).length);
+  const service = svcList.find((s) => s.id === serviceId) || null;
+  const can = !!pro && !!service && name.trim().length >= 2 && !!date && !!time;
+
+  const save = async () => {
+    if (!can || !pro || !service || !date || !time) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await createWalkIn({
+        businessId: p.businessId, businessName: p.businessName, serviceId: service.id, serviceName: service.name,
+        price: finalPrice(service), duration: parseDurationMin(service.duration),
+        professionalId: pro.id, professionalName: pro.name, userId: p.userId,
+        clientName: name, clientPhone: phone, date, time, createdBy: p.isOwner ? 'owner' : 'professional',
+      });
+      toast(`Encaixe marcado: ${name.trim()}, ${shortDate(date)} ${time}`);
+      p.onClose();
+    } catch (e) {
+      setErr(friendlyError(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Sheet onClose={() => !busy && p.onClose()} label="Encaixe">
+      <h2>Encaixe</h2>
+      <p style={{ color: 'var(--cafe-2)', fontSize: 14 }}>Para cliente que marcou por telefone, WhatsApp ou no balcão. Já entra confirmado.</p>
+      {p.isOwner ? (
+        <>
+          <h3>Profissional</h3>
+          <div className="pick-pros">
+            {p.professionals.map((x) => (
+              <button key={x.id} className="pick-pro" aria-pressed={proId === x.id} onClick={() => { setProId(x.id); setServiceId(''); setTime(null); }}>
+                <Avatar src={x.image} name={x.name} className="round" />
+                <span>{x.name.split(' ')[0]}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
+      {pro ? (
+        <>
+          <h3>Serviço</h3>
+          {services === null ? <Spinner /> : (
+            <select className="field-select" value={serviceId} onChange={(e) => { setServiceId(e.target.value); setTime(null); }}>
+              <option value="">Escolha o serviço</option>
+              {svcList.map((s) => <option key={s.id} value={s.id}>{s.name} ({money(finalPrice(s))})</option>)}
+            </select>
+          )}
+          <label className="field" style={{ marginTop: 14 }}><span>Nome do cliente</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Maria Silva" />
+          </label>
+          <label className="field"><span>Celular (opcional)</span>
+            <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(16) 99999-9999" />
+          </label>
+          {service ? (
+            <SlotPicker professional={pro} business={p.business} durationMin={parseDurationMin(service.duration)}
+              date={date} time={time} onChange={(d, t) => { setDate(d); setTime(t); }} />
+          ) : null}
+        </>
+      ) : null}
+      {err ? <p className="form-error" style={{ marginTop: 12 }}>{err}</p> : null}
+      <div className="actions">
+        <button className="btn ghost" disabled={busy} onClick={p.onClose}>Voltar</button>
+        <button className="btn" disabled={!can || busy} onClick={save}>{busy ? 'Salvando…' : 'Marcar encaixe'}</button>
+      </div>
+    </Sheet>
+  );
+};
+
