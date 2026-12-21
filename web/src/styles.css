@@ -10,6 +10,7 @@
   --card: #f5f5f5;
   --error: #d32f2f;
   --success: #4caf50;
+  --promo: #3aa35b;
   --warning: #ffa000;
   --brand-red: #d31027;
   --logo-start: #33001b;
@@ -116,16 +117,23 @@ p { margin: 0; }
 .cat.active { border-color: var(--primary); background: var(--light-gray); }
 .cat.active .nm { font-weight: 700; color: var(--primary); }
 .hlist { display: flex; gap: 16px; overflow-x: auto; margin: 0 -16px 24px 0; padding: 2px 16px 6px 0; scrollbar-width: none; }
-.info-card { flex: none; width: 200px; border-radius: 12px; overflow: hidden; background: var(--card); box-shadow: var(--shadow); padding-bottom: 12px; }
-.info-card .img { width: 100%; height: 120px; background: linear-gradient(160deg, var(--logo-start), var(--brand-red)); }
-.info-card .img img { width: 100%; height: 100%; object-fit: cover; }
-.info-card h3 { font-size: 14px; color: var(--text); margin: 8px 12px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.info-card p { font-size: 12px; color: var(--light-text); margin: 4px 12px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.info-card .rt { font-size: 12px; font-weight: 700; margin: 2px 12px 0; }
+.info-card { flex: none; width: 136px; display: block; color: inherit; }
+.info-card .img { position: relative; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: linear-gradient(160deg, var(--logo-start), var(--brand-red)); box-shadow: var(--shadow); }
+.info-card .img > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.info-card .ic-logo { position: absolute; top: 6px; left: 6px; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
+.info-card .ic-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.promo-badge { position: absolute; left: 6px; bottom: 6px; background: var(--promo); color: #fff; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 8px; }
+.info-card .txt { padding: 6px 2px 0; min-width: 0; }
+.promo-price small { display: block; font-size: 12px; color: var(--promo); }
+.promo-price span { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; overflow: hidden; }
+.promo-price b { font-size: 15px; color: var(--promo); }
+.promo-price s { font-size: 11px; color: var(--light-text); }
+.info-card h3 { font-size: 14px; font-weight: 700; color: var(--text); margin: 4px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.info-card p { font-size: 12px; color: var(--light-text); margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.info-card .rt { font-size: 12px; font-weight: 700; margin: 2px 0 0; }
 .info-card .rt::before { content: '★ '; color: var(--estrela); }
-.vlist .info-card { width: 100%; margin-bottom: 16px; display: grid; grid-template-columns: 110px 1fr; padding-bottom: 0; }
-.vlist .info-card .img { height: 100%; min-height: 90px; }
-.vlist .info-card > div:last-child { padding: 4px 0 10px; min-width: 0; }
+.vlist .info-card { width: 100%; margin-bottom: 16px; display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
+.vlist .info-card .txt { padding: 0; }
 .back-row { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; }
 .back-row .mi { color: var(--primary); }
 .back-row .grow { flex: 1; text-align: center; }
@@ -188,8 +196,8 @@ p { margin: 0; }
 .svc-row .det { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--light-text); }
 .price { font-size: 16px; font-weight: 700; color: var(--primary); }
 .price-old { font-size: 13px; color: #999; text-decoration: line-through; margin-right: 8px; }
-.price-promo { font-size: 16px; font-weight: 700; color: var(--brand-red); margin-right: 8px; }
-.disc { background: var(--brand-red); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 8px; }
+.price-promo { font-size: 16px; font-weight: 700; color: var(--promo); margin-right: 8px; }
+.disc { background: var(--promo); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 8px; }
 .pkg-tag { background: var(--primary); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 8px; }
 .add-btn { width: 30px; height: 30px; border-radius: 15px; background: var(--primary); color: #fff; font-size: 20px; font-weight: 700; display: grid; place-items: center; flex: none; }
 .add-btn:disabled { background: var(--gray); }
@@ -401,7 +409,7 @@ p { margin: 0; }
 .empty .btn { margin-top: 16px; }
 .meta { font-size: 13px; color: var(--light-text); display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; }
 .star::before { content: '★ '; color: var(--estrela); }
-.promo-tag { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: var(--brand-red); border-radius: 8px; padding: 2px 8px; }
+.promo-tag { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: var(--promo); border-radius: 8px; padding: 2px 8px; }
 .pkg { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: var(--primary); border-radius: 8px; padding: 2px 8px; }
 .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 15px; }
 .switch { width: 46px; height: 28px; border-radius: 14px; background: #ccc; position: relative; flex: none; transition: background 0.15s; }
