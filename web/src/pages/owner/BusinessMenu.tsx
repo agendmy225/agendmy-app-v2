@@ -8,6 +8,7 @@ import { MI, Sheet } from '../../components/ui';
 import { useAuth } from '../../auth';
 import { PushCard } from '../../components/PushCard';
 import { InstallSteps } from '../Account';
+import { OverdueNotice } from '../../components/OverdueNotice';
 
 const Item = ({ icon, label, sub, to, onClick, soon, out, badge, cls = '' }: { icon: string; label: string; sub?: string; to?: string; onClick?: () => void; soon?: boolean; out?: boolean; badge?: number; cls?: string }) => {
   const inner = (
@@ -37,6 +38,7 @@ export const BusinessMenu = () => {
             <header className="bar-header"><h1>Meu Negócio</h1><p>{business.name}</p></header>
             {params.get('novo') ? <div className="notice">Conta criada! Complete os dados do estabelecimento para ele aparecer para os clientes da sua cidade.</div> : null}
             <SubBannerView business={business as unknown as Record<string, unknown>} />
+            <OverdueNotice businessId={business.id} />
             {missing.length ? <div className="notice">Falta preencher: {missing.join(', ')}. <Link className="link-btn" to="/negocio/config/dados">Preencher</Link></div> : null}
             <div className="hub">
               {profile?.role === 'admin' ? <Item icon="admin-panel-settings" label="Painel Admin" sub="Controle geral do AgendMy" to="/admin" cls="admin" /> : null}

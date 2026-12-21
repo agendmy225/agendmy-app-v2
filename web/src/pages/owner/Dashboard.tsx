@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StaffGate } from '../../components/StaffGate';
 import { BackButton, MI, Sheet, Spinner, toast } from '../../components/ui';
-import { useStaffAppointments, type StaffAppt } from '../../lib/staff';
+import { isOverdue, useStaffAppointments, type StaffAppt } from '../../lib/staff';
+import { OverdueNoticeView } from '../../components/OverdueNotice';
 import { getServices } from '../../lib/data';
 import { parseDateKey, toDateKey } from '../../lib/schedule';
 import type { Business, Professional } from '../../lib/types';
@@ -77,7 +78,8 @@ const Body = ({ business, professionals }: { business: Business; professionals: 
     const completed = l.filter((a) => a.status === 'completed');
     const noShow = l.filter((a) => a.status === 'no_show');
     const cancelled = l.filter((a) => a.status === 'cancelled');
-    const open = l.filter((a) => a.status === 'scheduled' || a.status === 'confirmed');
+    const late = l.filter((a) => isOverdue(a));
+    const open = l.filter((a) => (a.status === 'scheduled' || a.status === 'confirmed') && !isOverdue(a));
     const revenue = completed.reduce((s, a) => s + a.price, 0);
     const attended = completed.length + noShow.length;
     return {
@@ -86,6 +88,7 @@ const Body = ({ business, professionals }: { business: Business; professionals: 
       confirmed: l.filter((a) => a.status === 'confirmed').length,
       completed: completed.length, cancelled: cancelled.length, noShow: noShow.length, revenue,
       expected: open.reduce((s, a) => s + a.price, 0),
+      late: late.length, lateValue: late.reduce((s, a) => s + a.price, 0),
       lost: cancelled.concat(noShow).reduce((s, a) => s + a.price, 0),
       ticket: completed.length ? revenue / completed.length : 0,
       attendanceRate: attended ? completed.length / attended : 0,
@@ -99,6 +102,7 @@ const Body = ({ business, professionals }: { business: Business; professionals: 
 
   return (
     <div style={{ paddingBottom: 24 }}>
+      <OverdueNoticeView list={list} />
       <div className="dsec">
         <h2>Hoje, {fmt(today)}</h2>
         <div className="stats">
@@ -141,6 +145,11 @@ const Body = ({ business, professionals }: { business: Business; professionals: 
           <div className="dsec">
             <h2>Receita</h2>
             <div className="revenue"><b>{brl(p.revenue)}</b><span>Recebido (atendimentos concluídos)</span></div>
+            {p.late ? (
+              <Link to="/painel?filtro=finalizar" className="qa" style={{ color: 'var(--warning)' }}>
+                <MI n="warning" /><span>{brl(p.lateValue)} de {p.late} atendimento{p.late > 1 ? 's' : ''} sem finalizar neste período. Finalize para somar na receita.</span>
+              </Link>
+            ) : null}
             <div className="stats">
               <Stat value={brl(p.expected)} label="A receber (agendados)" />
               <Stat value={brl(p.ticket)} label="Ticket médio" />

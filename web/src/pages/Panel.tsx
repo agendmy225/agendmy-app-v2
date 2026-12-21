@@ -1,9 +1,9 @@
 // Agenda do estabelecimento (dono) e do profissional.
 import { useEffect, useMemo, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import type { AppointmentStatus, Professional, Service } from '../lib/types';
-import { createWalkIn, reschedule, setStatus, useStaffAppointments, useStaffContext, type StaffAppt } from '../lib/staff';
+import { createWalkIn, isOverdue, overdueText, reschedule, setStatus, useStaffAppointments, useStaffContext, type StaffAppt } from '../lib/staff';
 import { getServices } from '../lib/data';
 import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, professionalsForService, shortDate, whatsappUrl } from '../lib/format';
 import { parseDateKey, parseDurationMin, resolveDayWindow, toDateKey, todayKey } from '../lib/schedule';
@@ -12,11 +12,11 @@ import { SlotPicker } from '../components/SlotPicker';
 import { PushCard } from '../components/PushCard';
 import { normalizeText } from '../lib/cityLocation';
 
-type Filter = 'pending' | 'today' | 'upcoming' | 'completed' | 'cancelled' | 'all' | 'history';
+type Filter = 'overdue' | 'pending' | 'today' | 'upcoming' | 'completed' | 'cancelled' | 'all' | 'history';
 const OWNER_FILTERS: [Filter, string][] = [
-  ['pending', 'A confirmar'], ['today', 'Hoje'], ['upcoming', 'Próximos'], ['completed', 'Concluídos'], ['cancelled', 'Cancelados e faltas'], ['all', 'Todos'],
+  ['overdue', 'A finalizar'], ['pending', 'A confirmar'], ['today', 'Hoje'], ['upcoming', 'Próximos'], ['completed', 'Concluídos'], ['cancelled', 'Cancelados e faltas'], ['all', 'Todos'],
 ];
-const PRO_FILTERS: [Filter, string][] = [['today', 'Hoje'], ['upcoming', 'Próximos'], ['pending', 'A confirmar'], ['history', 'Histórico']];
+const PRO_FILTERS: [Filter, string][] = [['today', 'Hoje'], ['upcoming', 'Próximos'], ['pending', 'A confirmar'], ['overdue', 'A finalizar'], ['history', 'Histórico']];
 const STATUS: Record<AppointmentStatus, { label: string; color: string }> = {
   scheduled: { label: 'Aguardando confirmação', color: 'var(--warning)' },
   confirmed: { label: 'Confirmado', color: 'var(--primary)' },
@@ -44,7 +44,10 @@ export const Panel = () => {
   const key = isOwner ? ctx.business?.id : profile?.professionalId;
   const { list, error } = useStaffAppointments(ctx.role, key);
 
-  const [filter, setFilter] = useState<Filter>(isOwner ? 'pending' : 'today');
+  const [params] = useSearchParams();
+  const startFilter = (): Filter => (params.get('filtro') === 'finalizar' ? 'overdue' : isOwner ? 'pending' : 'today');
+  const [filter, setFilter] = useState<Filter>(startFilter);
+  const [bulk, setBulk] = useState(false);
   const [view, setView] = useState<'lista' | 'calendario'>('lista');
   const [search, setSearch] = useState('');
   const [proFilter] = useState('');
@@ -60,8 +63,9 @@ export const Panel = () => {
   const today = todayKey();
 
   useEffect(() => {
-    setFilter(isOwner ? 'pending' : 'today');
-  }, [isOwner]);
+    setFilter(startFilter());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOwner, params]);
 
   const all = useMemo(() => {
     let l = list || [];
@@ -73,6 +77,7 @@ export const Panel = () => {
 
   const pick = (f: Filter, l: StaffAppt[]) => {
     switch (f) {
+      case 'overdue': return l.filter((a) => isOverdue(a));
       case 'pending': return l.filter((a) => a.status === 'scheduled' && a.date >= today);
       case 'today': return l.filter((a) => a.date === today && a.status !== 'cancelled');
       case 'upcoming': return l.filter((a) => isOpen(a.status) && a.date >= today);
@@ -136,7 +141,7 @@ export const Panel = () => {
 
   const actions = (a: StaffAppt) => !isOpen(a.status) ? null : (
     <div className="ag-actions">
-      {a.status === 'scheduled' ? (
+      {a.status === 'scheduled' && !isOverdue(a) ? (
         <button className="abtn ok" onClick={() => setAction({ appt: a, status: 'confirmed', title: isOwner ? 'Confirmar agendamento?' : 'Aceitar agendamento?', button: isOwner ? 'Confirmar' : 'Aceitar' })}>{isOwner ? 'Confirmar' : 'Aceitar'}</button>
       ) : (
         <>
@@ -232,6 +237,22 @@ export const Panel = () => {
   const dayItems = all.filter((a) => a.date === selDay).sort((a, b) => k(a).localeCompare(k(b)));
   const dayTitle = (d: string) => `${WD[parseDateKey(d).getDay()]}, ${fmt(d)}${d === today ? ' (hoje)' : ''}`;
   const filters = isOwner ? OWNER_FILTERS : PRO_FILTERS;
+  const overdue = pick('overdue', list || []);
+  const overdueValue = overdue.reduce((s, a) => s + (Number(a.price) || 0), 0);
+
+  const runBulk = async () => {
+    setBusy(true);
+    try {
+      await Promise.all(overdue.map((a) => setStatus(a.id, 'completed')));
+      toast(`${overdue.length} atendimentos concluídos`);
+      setBulk(false);
+      setFilter('completed');
+    } catch (e) {
+      toast(friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <>
@@ -256,13 +277,25 @@ export const Panel = () => {
       ) : null}
 
       {error ? <div className="notice err">{error}</div> : null}
+      {overdue.length > 0 && filter !== 'overdue' ? (
+        <div className="notice overdue">
+          <b>Atendimentos sem finalizar.</b> {overdueText(overdue.length, overdueValue)}{' '}
+          <button className="link-btn" onClick={() => { setView('lista'); setFilter('overdue'); }}>Finalizar agora</button>
+        </div>
+      ) : null}
+      {filter === 'overdue' && view === 'lista' && overdue.length > 0 ? (
+        <div className="notice overdue">
+          Estes atendimentos já passaram. Toque em <b>Concluir</b> se o cliente foi atendido (o valor entra na soma da semana e do mês) ou em <b>Não veio</b> se ele faltou.
+          {overdue.length > 1 ? <div style={{ marginTop: 8 }}><button className="abtn ok" onClick={() => setBulk(true)}>Concluir todos ({overdue.length})</button></div> : null}
+        </div>
+      ) : null}
 
       {view === 'lista' ? (
         <>
           <div className={`fchips${isOwner ? '' : ' wrap'}`}>
             {filters.map(([f, label]) => (
               <button key={f} className={`fchip${isOwner ? '' : ' card-bg'}${filter === f ? ' active' : ''}`} onClick={() => setFilter(f)}>
-                {label}{!isOwner || f === 'pending' || f === 'today' || f === 'upcoming' ? ` (${pick(f, all).length})` : ''}
+                {label}{!isOwner || f === 'overdue' || f === 'pending' || f === 'today' || f === 'upcoming' ? ` (${pick(f, all).length})` : ''}
               </button>
             ))}
           </div>
@@ -320,6 +353,17 @@ export const Panel = () => {
           <div className="actions">
             <button className="btn ghost" disabled={busy} onClick={() => setAction(null)}>Voltar</button>
             <button className={`btn${action.danger ? ' warn' : ' ok'}`} disabled={busy} onClick={runAction}>{busy ? 'Salvando…' : action.button}</button>
+          </div>
+        </Sheet>
+      ) : null}
+
+      {bulk ? (
+        <Sheet onClose={() => !busy && setBulk(false)} label="Concluir todos">
+          <h2>Concluir {overdue.length} atendimentos?</h2>
+          <p style={{ textAlign: 'center' }}>Todos os atendimentos que já passaram serão marcados como concluídos e {brl(overdueValue)} entra na receita. Se algum cliente faltou, marque ele como <b>Não veio</b> antes.</p>
+          <div className="actions">
+            <button className="btn ghost" disabled={busy} onClick={() => setBulk(false)}>Voltar</button>
+            <button className="btn ok" disabled={busy} onClick={runBulk}>{busy ? 'Salvando…' : 'Concluir todos'}</button>
           </div>
         </Sheet>
       ) : null}
