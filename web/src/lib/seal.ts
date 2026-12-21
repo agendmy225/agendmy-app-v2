@@ -62,10 +62,13 @@ export const loadSealRows = async (): Promise<SealRow[]> => {
 
 /** Grava o selo dos negocios em que o resultado mudou (chamado ao abrir a tela do Admin). */
 export const syncSeals = async (rows: SealRow[]) => {
-  const diff = rows.filter((r) => (r.b.raw.recommended === true) !== r.sealed);
+  // junto com o selo, acerta o numero de agendamentos mostrado nos cards
+  const diff = rows.filter((r) => (r.b.raw.recommended === true) !== r.sealed || Number(r.b.raw.appointmentsCount || 0) !== r.appointments);
   for (let i = 0; i < diff.length; i += 400) {
     const batch = writeBatch(db);
-    diff.slice(i, i + 400).forEach((r) => batch.update(doc(db, 'businesses', r.b.id), { recommended: r.sealed, recommendedAt: serverTimestamp() }));
+    diff.slice(i, i + 400).forEach((r) => batch.update(doc(db, 'businesses', r.b.id), (r.b.raw.recommended === true) !== r.sealed
+      ? { recommended: r.sealed, recommendedAt: serverTimestamp(), appointmentsCount: r.appointments }
+      : { appointmentsCount: r.appointments }));
     await batch.commit();
   }
   return diff.length;

@@ -5,7 +5,7 @@
 //     duplo; preco, duracao e nomes vem do banco, nao do aparelho
 // Ficam separadas das outras funcoes (Python e comunicados), sem afeta-las.
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
-const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const admin = require('firebase-admin');
 
@@ -558,3 +558,26 @@ exports.mensagensNaoLidas = onDocumentCreated(
     await chatRef.update(update);
   },
 );
+
+// ---------- contador de agendamentos do estabelecimento ----------
+// Mantem businesses/{id}.appointmentsCount, mostrado nos cards do site. Conta tudo que
+// nao foi cancelado, recusado, falta ou pendente (mesma regra do selo AgendMy).
+// O Admin > Selo AgendMy recalcula o valor exato ao abrir.
+const NAO_CONTA = ['cancelled', 'canceled', 'rejected', 'no_show', 'pending'];
+const contaAgendamento = (a) => !!(a && a.businessId && !NAO_CONTA.includes(String(a.status || '')));
+
+exports.contarAgendamentos = onDocumentWritten({ document: 'appointments/{id}', region: REGION }, async (event) => {
+  const before = event.data && event.data.before && event.data.before.exists ? event.data.before.data() : null;
+  const after = event.data && event.data.after && event.data.after.exists ? event.data.after.data() : null;
+  const delta = new Map();
+  if (contaAgendamento(before)) delta.set(before.businessId, (delta.get(before.businessId) || 0) - 1);
+  if (contaAgendamento(after)) delta.set(after.businessId, (delta.get(after.businessId) || 0) + 1);
+  for (const [businessId, n] of delta) {
+    if (!n) continue;
+    try {
+      await db.doc(`businesses/${businessId}`).update({ appointmentsCount: admin.firestore.FieldValue.increment(n) });
+    } catch (e) {
+      console.warn('contarAgendamentos: nao atualizou', businessId, e && e.message);
+    }
+  }
+});

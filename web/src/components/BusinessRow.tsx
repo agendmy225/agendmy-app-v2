@@ -4,7 +4,7 @@ import { money, ratingText } from '../lib/format';
 import { usePromoInfo } from '../lib/promos';
 import { Seal } from './Seal';
 import { distanceKm } from '../lib/cityLocation';
-import { Img } from './ui';
+import { Img, MI } from './ui';
 
 export const distanceText = (b: Business, me?: { lat?: number; lon?: number }) => {
   if (!me || typeof me.lat !== 'number' || typeof me.lon !== 'number' || !b.location) return null;
@@ -16,6 +16,8 @@ export const distanceText = (b: Business, me?: { lat?: number; lon?: number }) =
  * Card de estabelecimento (estilo das vitrines de app de entrega): imagem quadrada com a logo,
  * selo verde de desconto e preco "a partir de" quando ha promocao, nome, categoria e nota.
  */
+const apptsText = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'agendamento' : 'agendamentos'}`;
+
 export const InfoCard = ({ b, catName }: { b: Business; catName?: string }) => {
   const promo = usePromoInfo(b);
   const cover = b.coverImage || b.imageUrl || b.logo;
@@ -36,6 +38,7 @@ export const InfoCard = ({ b, catName }: { b: Business; catName?: string }) => {
         ) : null}
         <h3>{b.name || 'Nome não disponível'}</h3>
         <p>{catName || b.category || 'Serviços'}</p>
+        {Number(b.appointmentsCount) > 0 ? <div className="ic-appts"><MI n="event_available" size={13} />{apptsText(Number(b.appointmentsCount))}</div> : null}
         {Number(b.rating) > 0 || b.recommended ? (
           <div className="ic-foot">
             {Number(b.rating) > 0 ? <div className="rt">{ratingText(b.rating)}</div> : <span />}
