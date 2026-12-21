@@ -614,14 +614,14 @@ export const AdminBanners = () => {
               )}
             </div>
           ))}
-          <p className="sub-note">As propagandas passam sozinhas no topo da tela inicial, na ordem acima, a cada 4 segundos. Use imagens deitadas (largura o dobro da altura, ex: 1200 x 600). As mudanças aparecem para os clientes na hora.</p>
+          <p className="sub-note">As propagandas passam sozinhas no topo da tela inicial, na ordem acima, a cada 4 segundos. O melhor formato é deitado, com a largura o dobro da altura (ex: 1200 x 600). Arte em pé, como story, aparece inteira, mas pequena e com fundo desfocado. As mudanças aparecem para os clientes na hora.</p>
         </div>
       )}
       {form ? (
         <Sheet onClose={() => !saving && !uploading && setForm(null)} label="Propaganda">
           <h2>{form.id ? 'Editar propaganda' : 'Nova propaganda'}</h2>
           <button className="banner-preview" onClick={chooseImage} disabled={uploading} aria-label="Escolher imagem">
-            {uploading ? <Spinner text="Enviando imagem..." /> : form.imageUrl ? <Img src={form.imageUrl} /> : <span style={{ display: 'grid', placeItems: 'center', gap: 4 }}><MI n="add-photo-alternate" size={36} /> Escolher imagem (2:1)</span>}
+            {uploading ? <Spinner text="Enviando imagem..." /> : form.imageUrl ? <Img src={form.imageUrl} /> : <span style={{ display: 'grid', placeItems: 'center', gap: 4 }}><MI n="add-photo-alternate" size={36} /> Escolher imagem</span>}
           </button>
           {form.imageUrl && !uploading ? <button className="link-btn" style={{ marginBottom: 12 }} onClick={chooseImage}>Trocar imagem</button> : null}
           <label className="field"><span>Título (opcional, aparece sobre a imagem)</span><input value={form.title} maxLength={60} placeholder="Ex: 20% off no corte" onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>

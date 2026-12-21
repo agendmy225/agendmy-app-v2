@@ -5,9 +5,6 @@ import {
 import { db } from '../firebase';
 import { prepareImage, uploadBlob } from './upload';
 
-/** Proporcao largura/altura das artes (igual nas telas e no recorte do envio). */
-export const BANNER_RATIO = 2;
-
 export interface Banner {
   id: string;
   imageUrl: string;
@@ -37,9 +34,12 @@ export const watchBanners = (cb: (l: Banner[]) => void, onError?: () => void) =>
 export const watchActiveBanners = (cb: (l: Banner[]) => void) =>
   watchBanners((l) => cb(l.filter((b) => b.active && b.imageUrl)));
 
-/** Envia a arte recortada em 2:1. Fica na pasta do admin, que ja pode gravar nela. */
+/**
+ * Envia a arte sem cortar (so reduz). Formato ideal: deitado 2:1; outro formato aparece inteiro
+ * com fundo desfocado. Fica na pasta do admin, que ja pode gravar nela.
+ */
 export const uploadBannerImage = async (file: File, uid: string) => {
-  const blob = await prepareImage(file, { maxW: 1200, maxH: 600, crop: BANNER_RATIO });
+  const blob = await prepareImage(file, { maxW: 1200, maxH: 1200 });
   const { url } = await uploadBlob(`users/${uid}/banners/banner_${Date.now()}.jpg`, blob, 'image/jpeg');
   return url;
 };
