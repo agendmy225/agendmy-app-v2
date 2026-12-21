@@ -96,8 +96,11 @@ export const Home = () => {
           <>
             {recommended.length ? (
               <div style={{ marginTop: 16 }}>
-                <div className="section-title">Agend<span style={{ color: 'var(--brand-red)' }}>My</span> recomenda</div>
-                <div className="hlist" style={{ marginTop: 12 }}>
+                <div className="section-header" style={{ marginTop: 0 }}>
+                  <div className="section-title">Agend<span style={{ color: 'var(--brand-red)' }}>My</span> recomenda</div>
+                  <Link to="/explorar?lista=selo" className="see-all">Ver mais</Link>
+                </div>
+                <div className="hlist">
                   {recommended.map((b) => <InfoCard key={b.id} b={b} catName={catName(b.category)} />)}
                 </div>
               </div>
