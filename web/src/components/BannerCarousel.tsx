@@ -16,9 +16,7 @@ const INTERVAL = 4000;
 
 const SlideBody = ({ s }: { s: Slide }) => (
   <>
-    {/* arte fora do formato deitado (ex.: story vertical) aparece inteira, com o fundo desfocado */}
-    <Img src={s.image} className="bg" />
-    <Img src={s.image} alt={s.title || ''} className="fg" />
+    <Img src={s.image} alt={s.title || ''} />
     {s.title ? <span>{s.title}</span> : null}
   </>
 );

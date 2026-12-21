@@ -598,7 +598,7 @@ export const AdminBanners = () => {
         <div style={{ padding: '12px 16px 24px' }}>
           {failed ? <div className="notice" style={{ margin: '0 0 12px' }}><MI n="info-outline" size={18} color="var(--warning)" /> Não foi possível ler as propagandas. Confira se as regras do banco (firestore.rules) com a coleção "banners" já foram publicadas.</div> : null}
           <button className="btn" style={{ width: '100%', marginBottom: 12, gap: 6 }} onClick={openNew}><MI n="add" size={20} /> Nova propaganda</button>
-          {!all.length ? <p className="empty-text">Nenhuma propaganda cadastrada. Enquanto não houver nenhuma no ar, o carrossel mostra os estabelecimentos com promoção.</p> : null}
+          {!all.length ? <p className="empty-text">Nenhuma propaganda cadastrada. Enquanto não houver nenhuma no ar, o carrossel não aparece na tela inicial.</p> : null}
           {all.map((b, i) => (
             <div key={b.id} className="adm-card row">
               <span className="banner-thumb"><Img src={b.imageUrl} /></span>
@@ -620,7 +620,7 @@ export const AdminBanners = () => {
               )}
             </div>
           ))}
-          <p className="sub-note">As propagandas passam sozinhas no topo da tela inicial (logo abaixo da busca), na ordem acima, a cada 4 segundos. O formato é uma faixa deitada, com a largura o dobro da altura (ex: 1200 x 600). Arte em outro formato, como story, aparece inteira, mas pequena e com fundo desfocado. As mudanças aparecem para os clientes na hora.</p>
+          <p className="sub-note">As propagandas passam sozinhas no topo da tela inicial (logo abaixo da busca), na ordem acima, a cada 4 segundos. O formato é uma faixa deitada, com a largura o dobro da altura (ex: 1200 x 600). Arte em outro formato é cortada no centro: confira na prévia antes de salvar. As mudanças aparecem para os clientes na hora.</p>
         </div>
       )}
       {form ? (

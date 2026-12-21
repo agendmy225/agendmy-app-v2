@@ -34,12 +34,9 @@ export const watchBanners = (cb: (l: Banner[]) => void, onError?: () => void) =>
 export const watchActiveBanners = (cb: (l: Banner[]) => void) =>
   watchBanners((l) => cb(l.filter((b) => b.active && b.imageUrl)));
 
-/**
- * Envia a arte sem cortar (so reduz). Formato ideal: faixa deitada 2:1; outro formato aparece
- * inteiro com fundo desfocado. Fica na pasta do admin, que ja pode gravar nela.
- */
+/** Envia a arte recortada no centro em faixa 2:1 (igual aparece na tela). Fica na pasta do admin. */
 export const uploadBannerImage = async (file: File, uid: string) => {
-  const blob = await prepareImage(file, { maxW: 1200, maxH: 1200 });
+  const blob = await prepareImage(file, { maxW: 1200, maxH: 600, crop: 2 });
   const { url } = await uploadBlob(`users/${uid}/banners/banner_${Date.now()}.jpg`, blob, 'image/jpeg');
   return url;
 };
