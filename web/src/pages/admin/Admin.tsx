@@ -6,6 +6,8 @@ import { db } from '../../firebase';
 import { useAuth } from '../../auth';
 import { Img, MI, Sheet, Spinner, toast } from '../../components/ui';
 import { pickFile } from '../../lib/upload';
+import { loadSealRows, SEAL_RULES, setSealMode, syncSeals, type SealMode, type SealRow } from '../../lib/seal';
+import { Seal } from '../../components/Seal';
 import {
   deleteBanner, moveBanner, prepareBannerImage, saveBanner, setBannerActive, watchBanners, type Banner,
 } from '../../lib/banners';
@@ -74,6 +76,7 @@ const SECTIONS = [
   ['star-rate', 'Avaliações', 'Moderação global', '/admin/avaliacoes'],
   ['category', 'Categorias', 'Gerenciar categorias de serviço', '/admin/categorias'],
   ['view-carousel', 'Propagandas', 'Carrossel do topo da tela inicial', '/admin/propagandas'],
+  ['verified', 'Selo AgendMy', 'Quem é recomendado e dar ou tirar o selo', '/admin/selo'],
   ['campaign', 'Comunicados', 'Enviar notificações', '/admin/comunicados'],
 ];
 export const AdminPanel = () => (
@@ -500,6 +503,80 @@ export const AdminCategories = () => {
           </div>
         </Sheet>
       ) : null}
+    </AdminGate>
+  );
+};
+
+// ---------------- Selo AgendMy recomenda ----------------
+const MODES: [SealMode, string][] = [['auto', 'Automático'], ['on', 'Dar selo'], ['off', 'Tirar selo']];
+type SF = 'sealed' | 'qualifies' | 'all';
+export const AdminSeals = () => {
+  const [rows, setRows] = useState<SealRow[] | null>(null);
+  const [err, setErr] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [f, setF] = useState<SF>('sealed');
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    loadSealRows()
+      .then(async (l) => {
+        setRows(l);
+        const n = await syncSeals(l);
+        if (n) toast(`Selo atualizado em ${n} estabelecimento(s).`);
+      })
+      .catch(() => { setErr(true); setRows([]); });
+  }, []);
+  const change = async (r: SealRow, mode: SealMode) => {
+    if (mode === r.mode) return;
+    setBusy(r.b.id);
+    try {
+      const sealed = await setSealMode(r, mode);
+      setRows((l) => (l || []).map((x) => (x.b.id === r.b.id ? { ...x, mode, sealed, b: { ...x.b, raw: { ...x.b.raw, recommended: sealed, recommendedMode: mode } } } : x)));
+    } catch {
+      toast('Não foi possível alterar o selo.');
+    } finally {
+      setBusy(null);
+    }
+  };
+  const all = rows || [];
+  const t = normalizeText(q);
+  const shown = all.filter((r) => (f === 'sealed' ? r.sealed : f === 'qualifies' ? r.qualifies : true) && (!t || normalizeText(`${r.b.name} ${r.b.city || ''}`).includes(t)));
+  const ok = (c: boolean) => (c ? 'ok' : '');
+  return (
+    <AdminGate>
+      <Header icon="verified" title="Selo AgendMy" sub={`${all.filter((r) => r.sealed).length} com selo - ${all.filter((r) => r.qualifies).length} atingem a regra`} />
+      <SearchBox value={q} onChange={setQ} placeholder="Buscar por nome ou cidade" />
+      <div className="fchips">
+        {([['sealed', 'Com selo'], ['qualifies', 'Atingem a regra'], ['all', 'Todos']] as [SF, string][]).map(([k, l]) => (
+          <button key={k} className={`fchip${f === k ? ' active' : ''}`} onClick={() => setF(k)}>{l}</button>
+        ))}
+      </div>
+      {rows === null ? <Spinner text="Calculando..." /> : (
+        <div style={{ padding: '8px 16px 24px' }}>
+          {err ? <div className="notice" style={{ margin: '0 0 12px' }}><MI n="info-outline" size={18} color="var(--warning)" /> Não foi possível ler agendamentos e avaliações para calcular o selo.</div> : null}
+          {!shown.length ? <p className="empty-text">Nenhum estabelecimento aqui.</p> : shown.map((r) => (
+            <div key={r.b.id} className="adm-card">
+              <div className="adm-top" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <b className="ell" style={{ flex: 1, minWidth: 0 }}>{r.b.name || 'Sem nome'}</b>
+                {r.sealed ? <Seal /> : null}
+              </div>
+              <small className="ell">{[r.b.city, r.b.state].filter(Boolean).join(' - ') || 'Sem cidade'}</small>
+              <div className="seal-metrics">
+                <span className={ok(r.rating >= SEAL_RULES.minRating)}>★ {r.rating ? r.rating.toFixed(1).replace('.', ',') : '-'}</span>
+                <span className={ok(r.reviews >= SEAL_RULES.minReviews)}>{r.reviews} avaliações</span>
+                <span className={ok(r.appointments >= SEAL_RULES.minAppointments)}>{r.appointments} agendamentos</span>
+                <span className={ok(r.paidUp)}>{r.payLabel}</span>
+              </div>
+              <small>{r.mode === 'auto' ? (r.qualifies ? 'Selo automático: atinge a regra' : 'Sem selo: não atinge a regra') : r.mode === 'on' ? 'Selo dado por você' : 'Selo tirado por você'}</small>
+              <div className="seal-modes">
+                {MODES.map(([m, l]) => (
+                  <button key={m} className={r.mode === m ? 'on' : ''} disabled={busy === r.b.id} onClick={() => change(r, m)}>{l}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <p className="sub-note">Regra do selo: nota média de {SEAL_RULES.minRating.toString().replace('.', ',')} ou mais, mais de 50 agendamentos (sem contar cancelados, recusados, faltas e pendentes), {SEAL_RULES.minReviews} ou mais avaliações aprovadas e pagamento em dia (ativo, isento ou no teste grátis). Em "Automático" o selo entra e sai conforme a regra; "Dar selo" e "Tirar selo" valem até você voltar para Automático. A regra é recalculada toda vez que esta tela é aberta.</p>
+        </div>
+      )}
     </AdminGate>
   );
 };

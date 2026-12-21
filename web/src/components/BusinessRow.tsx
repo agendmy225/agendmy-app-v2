@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { Business } from '../lib/types';
 import { money, ratingText } from '../lib/format';
 import { usePromoInfo } from '../lib/promos';
+import { Seal } from './Seal';
 import { distanceKm } from '../lib/cityLocation';
 import { Img } from './ui';
 
@@ -35,7 +36,12 @@ export const InfoCard = ({ b, catName }: { b: Business; catName?: string }) => {
         ) : null}
         <h3>{b.name || 'Nome não disponível'}</h3>
         <p>{catName || b.category || 'Serviços'}</p>
-        {Number(b.rating) > 0 ? <div className="rt">{ratingText(b.rating)}</div> : null}
+        {Number(b.rating) > 0 || b.recommended ? (
+          <div className="ic-foot">
+            {Number(b.rating) > 0 ? <div className="rt">{ratingText(b.rating)}</div> : <span />}
+            {b.recommended ? <Seal /> : null}
+          </div>
+        ) : null}
       </div>
     </Link>
   );

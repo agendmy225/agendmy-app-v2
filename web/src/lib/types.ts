@@ -25,6 +25,8 @@ export interface Business {
   active?: boolean;
   suspendedForPayment?: boolean;
   hasActivePromotions?: boolean;
+  /** selo AgendMy recomenda (calculado pelo Admin) */
+  recommended?: boolean;
   gallery?: string[];
   galleryVideo?: string;
   createdAt?: unknown;

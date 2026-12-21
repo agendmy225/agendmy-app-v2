@@ -46,6 +46,7 @@ const AdminReviews = named(() => import('./pages/admin/Admin'), 'AdminReviews');
 const AdminCategories = named(() => import('./pages/admin/Admin'), 'AdminCategories');
 const AdminNotices = named(() => import('./pages/admin/Admin'), 'AdminNotices');
 const AdminBanners = named(() => import('./pages/admin/Admin'), 'AdminBanners');
+const AdminSeals = named(() => import('./pages/admin/Admin'), 'AdminSeals');
 const EditProfile = named(() => import('./pages/Profile'), 'EditProfile');
 const Support = named(() => import('./pages/Profile'), 'Support');
 const Favorites = named(() => import('./pages/Favorites'), 'Favorites');
@@ -107,6 +108,7 @@ const Shell = () => {
         <Route path="/admin/categorias" element={<AdminCategories />} />
         <Route path="/admin/comunicados" element={<AdminNotices />} />
         <Route path="/admin/propagandas" element={<AdminBanners />} />
+        <Route path="/admin/selo" element={<AdminSeals />} />
 
         <Route path="/meus-horarios" element={<MyHours />} />
         <Route path="/meu-perfil" element={<MyArea />} />
