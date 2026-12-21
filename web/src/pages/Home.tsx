@@ -3,7 +3,7 @@ import { Bell } from '../lib/announcements';
 import { SubscriptionBanner } from '../lib/subscription';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../auth';
+import { lastUserType, useAuth } from '../auth';
 import { activeFilterCount, useFiltered, useHome } from '../lib/home';
 import { scopeLabel, sortRecent, sortTopRated } from '../lib/cityLocation';
 import type { Business } from '../lib/types';
@@ -16,7 +16,7 @@ import { Avatar, Img, MI, Spinner } from '../components/ui';
 import { Navigate, useNavigate } from 'react-router-dom';
 
 export const Home = () => {
-  const { profile } = useAuth();
+  const { profile, ready } = useAuth();
   const home = useHome();
   const { loading, error, categories, place, geo, filters, search, setSearch, category, setCategory } = home;
   const list = useFiltered();
@@ -42,6 +42,7 @@ export const Home = () => {
 
   // conta de profissional nao tem a tela inicial de cliente: abre na agenda dele
   if (profile?.userType === 'professional') return <Navigate to="/painel" replace />;
+  if (!ready && lastUserType() === 'professional') return <Spinner />;
 
   return (
     <>

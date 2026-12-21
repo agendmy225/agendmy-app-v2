@@ -43,10 +43,31 @@ const loadProfile = async (u: User): Promise<Profile> => {
   };
 };
 
+const LAST_TYPE_KEY = 'agendmy:lastUserType';
+/** Tipo da ultima conta que entrou neste aparelho (enquanto o login ainda carrega). */
+export const lastUserType = (): string | null => {
+  try {
+    return localStorage.getItem(LAST_TYPE_KEY);
+  } catch {
+    return null;
+  }
+};
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [ready, setReady] = useState(false);
+
+  // lembra o tipo da conta neste aparelho: ao abrir o site, o profissional nao ve a tela de cliente piscar
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      if (profile?.userType) localStorage.setItem(LAST_TYPE_KEY, profile.userType);
+      else localStorage.removeItem(LAST_TYPE_KEY);
+    } catch {
+      /* navegador sem armazenamento */
+    }
+  }, [ready, profile?.userType]);
 
   useEffect(() => onAuthStateChanged(auth, async (u) => {
     if (!u) {

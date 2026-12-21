@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../auth';
+import { lastUserType, useAuth } from '../auth';
 import { MI } from './ui';
 
 const useCount = (field: string | null, value: string | undefined, extra: [string, unknown]) => {
@@ -22,8 +22,8 @@ const useCount = (field: string | null, value: string | undefined, extra: [strin
 const Badge = ({ n }: { n: number }) => (n ? <span className="badge-dot">{n > 9 ? '9+' : n}</span> : null);
 
 export const TabBar = () => {
-  const { user, profile } = useAuth();
-  const t = profile?.userType;
+  const { user, profile, ready } = useAuth();
+  const t = profile?.userType || (!ready ? lastUserType() : undefined);
   const clientUnread = useCount(user && t !== 'owner' && t !== 'professional' ? 'clientId' : null, user?.uid, ['clientUnread', true]);
   const ownerPending = useCount(t === 'owner' ? 'businessId' : null, profile?.businessId, ['status', 'scheduled']);
   const proPending = useCount(t === 'professional' ? 'professionalId' : null, profile?.professionalId, ['status', 'scheduled']);
