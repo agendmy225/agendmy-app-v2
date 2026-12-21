@@ -96,9 +96,9 @@ p { margin: 0; }
 .banner img { width: 100%; height: 100%; object-fit: cover; }
 .banner span { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); padding: 8px; color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .carousel { position: relative; margin: 12px 0 4px; }
-.carousel-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 12px; scrollbar-width: none; box-shadow: var(--shadow); }
+.carousel-track { position: relative; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 12px; }
 .carousel-track::-webkit-scrollbar { display: none; }
-.carousel-slide { position: relative; flex: 0 0 100%; aspect-ratio: 2 / 1; max-height: 320px; scroll-snap-align: start; scroll-snap-stop: always; background: var(--light-gray); overflow: hidden; display: block; }
+.carousel-slide { position: relative; flex: 0 0 100%; aspect-ratio: 2 / 1; max-height: 320px; border-radius: 12px; scroll-snap-align: start; scroll-snap-stop: always; background: var(--light-gray); overflow: hidden; display: block; box-shadow: var(--shadow); }
 .carousel-slide img { display: block; }
 .carousel-slide img.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(18px) brightness(0.9); transform: scale(1.2); }
 .carousel-slide img.fg { position: relative; width: 100%; height: 100%; object-fit: contain; }

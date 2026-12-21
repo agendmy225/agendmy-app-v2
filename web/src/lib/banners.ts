@@ -9,7 +9,7 @@ export interface Banner {
   id: string;
   imageUrl: string;
   title: string;
-  /** "/e/<id>" para abrir um estabelecimento, "https://..." para link externo, ou vazio. */
+  /** "/e/<id>" abre um estabelecimento, "cat:<id>" filtra uma categoria na tela inicial, "https://..." e link externo, ou vazio. */
   link: string;
   order: number;
   active: boolean;
@@ -35,8 +35,8 @@ export const watchActiveBanners = (cb: (l: Banner[]) => void) =>
   watchBanners((l) => cb(l.filter((b) => b.active && b.imageUrl)));
 
 /**
- * Envia a arte sem cortar (so reduz). Formato ideal: deitado 2:1; outro formato aparece inteiro
- * com fundo desfocado. Fica na pasta do admin, que ja pode gravar nela.
+ * Envia a arte sem cortar (so reduz). Formato ideal: faixa deitada 2:1; outro formato aparece
+ * inteiro com fundo desfocado. Fica na pasta do admin, que ja pode gravar nela.
  */
 export const uploadBannerImage = async (file: File, uid: string) => {
   const blob = await prepareImage(file, { maxW: 1200, maxH: 1200 });

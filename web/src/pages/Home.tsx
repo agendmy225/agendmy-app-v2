@@ -80,7 +80,7 @@ export const Home = () => {
           <span className="t">{scopeLabel(filters, place.city)}</span>
           <b>Alterar</b>
         </button>
-        {!searching ? <BannerCarousel slides={slides} /> : null}
+        {!searching ? <BannerCarousel slides={slides} onCategory={(c) => { setCategory(c); window.scrollTo({ top: 0 }); }} /> : null}
 
         {error ? (
           <div className="empty"><MI n="error-outline" size={48} color="var(--error)" /><p style={{ color: 'var(--error)', margin: '12px 0' }}>{error}</p><button className="btn" onClick={home.reload}>Tentar Novamente</button></div>

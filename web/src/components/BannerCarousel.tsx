@@ -1,4 +1,5 @@
-// Carrossel de propaganda no topo da tela inicial: passa sozinho, e o cliente pode arrastar.
+// Carrossel de propaganda no topo da tela inicial (faixa deitada 2:1): passa sozinho,
+// e o cliente pode arrastar.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Img } from './ui';
@@ -7,7 +8,7 @@ export interface Slide {
   key: string;
   image?: string | null;
   title?: string;
-  /** Rota interna ("/e/...") ou link externo ("https://..."). */
+  /** Rota interna ("/e/..."), categoria ("cat:<id>") ou link externo ("https://..."). */
   link?: string;
 }
 
@@ -22,39 +23,45 @@ const SlideBody = ({ s }: { s: Slide }) => (
   </>
 );
 
-export const BannerCarousel = ({ slides }: { slides: Slide[] }) => {
+export const BannerCarousel = ({ slides, onCategory }: { slides: Slide[]; onCategory?: (id: string) => void }) => {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const paused = useRef(false);
   const n = slides.length;
 
+  const slideAt = (i: number) => track.current?.children[i] as HTMLElement | undefined;
+
   const go = useCallback((i: number) => {
     const el = track.current;
-    if (!el) return;
-    el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' });
+    const c = el?.children[i] as HTMLElement | undefined;
+    if (el && c) el.scrollTo({ left: c.offsetLeft - el.offsetLeft, behavior: 'smooth' });
   }, []);
 
-  // qual slide esta na tela (tambem quando o cliente arrasta)
-  const onScroll = () => {
+  // qual card esta mais perto do inicio (tambem quando o cliente arrasta)
+  const current = () => {
     const el = track.current;
-    if (el && el.clientWidth) setIndex(Math.round(el.scrollLeft / el.clientWidth));
+    if (!el) return 0;
+    let best = 0;
+    let dist = Infinity;
+    Array.from(el.children).forEach((c, i) => {
+      const d = Math.abs((c as HTMLElement).offsetLeft - el.offsetLeft - el.scrollLeft);
+      if (d < dist) { dist = d; best = i; }
+    });
+    // no fim da lista os ultimos cards nao chegam ao inicio: marca o ultimo
+    return el.scrollLeft + el.clientWidth >= el.scrollWidth - 2 ? n - 1 : best;
   };
+  const onScroll = () => setIndex(current());
 
   useEffect(() => {
     if (n < 2 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const t = window.setInterval(() => {
       if (paused.current || document.hidden) return;
-      const el = track.current;
-      if (!el || !el.clientWidth) return;
-      const cur = Math.round(el.scrollLeft / el.clientWidth);
-      go((cur + 1) % n);
+      if (!slideAt(0)) return;
+      const cur = current();
+      go(cur >= n - 1 ? 0 : cur + 1);
     }, INTERVAL);
     return () => window.clearInterval(t);
   }, [n, go]);
-
-  useEffect(() => {
-    if (index >= n && n) go(0);
-  }, [index, n, go]);
 
   if (!n) return null;
   const pause = () => { paused.current = true; };
@@ -67,6 +74,10 @@ export const BannerCarousel = ({ slides }: { slides: Slide[] }) => {
           const label = `${i + 1} de ${n}${s.title ? `: ${s.title}` : ''}`;
           if (s.link && /^https?:\/\//i.test(s.link)) {
             return <a key={s.key} className="carousel-slide" href={s.link} target="_blank" rel="noopener noreferrer" aria-label={label}><SlideBody s={s} /></a>;
+          }
+          if (s.link?.startsWith('cat:')) {
+            const cat = s.link.slice(4);
+            return <button key={s.key} type="button" className="carousel-slide" aria-label={label} onClick={() => onCategory && onCategory(cat)}><SlideBody s={s} /></button>;
           }
           if (s.link) return <Link key={s.key} className="carousel-slide" to={s.link} aria-label={label}><SlideBody s={s} /></Link>;
           return <div key={s.key} className="carousel-slide" aria-label={label}><SlideBody s={s} /></div>;

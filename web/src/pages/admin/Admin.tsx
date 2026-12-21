@@ -505,16 +505,18 @@ export const AdminCategories = () => {
 };
 
 // ---------------- Propagandas (carrossel da tela inicial) ----------------
-type LinkKind = 'none' | 'biz' | 'url';
-interface BannerForm { id?: string; imageUrl: string; title: string; kind: LinkKind; biz: string; url: string }
-const linkKind = (l: string): LinkKind => (l.startsWith('/e/') ? 'biz' : /^https?:\/\//i.test(l) ? 'url' : 'none');
+type LinkKind = 'none' | 'biz' | 'cat' | 'url';
+interface BannerForm { id?: string; imageUrl: string; title: string; kind: LinkKind; biz: string; cat: string; url: string }
+const linkKind = (l: string): LinkKind => (l.startsWith('/e/') ? 'biz' : l.startsWith('cat:') ? 'cat' : /^https?:\/\//i.test(l) ? 'url' : 'none');
 export const AdminBanners = () => {
   const { user } = useAuth();
   const [list, setList] = useState<Banner[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [bizs, setBizs] = useState<AdminBiz[]>([]);
+  const [cats, setCats] = useState<Category[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [form, setForm] = useState<BannerForm | null>(null);
+  useEffect(() => watchAllCategories((l) => setCats(l.filter((c) => c.active))), []);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   useEffect(() => watchBanners((l) => { setList(l); setFailed(false); }, () => { setList([]); setFailed(true); }), []);
@@ -526,6 +528,7 @@ export const AdminBanners = () => {
   const linkText = (l: string) => {
     const k = linkKind(l);
     if (k === 'biz') return `Abre: ${bizName(l) || 'estabelecimento'}`;
+    if (k === 'cat') return `Abre a categoria: ${cats.find((c) => c.id === l.slice(4))?.name || l.slice(4)}`;
     if (k === 'url') return `Abre: ${l}`;
     return 'Sem link';
   };
@@ -539,10 +542,10 @@ export const AdminBanners = () => {
       setBusy(null);
     }
   };
-  const openNew = () => setForm({ imageUrl: '', title: '', kind: 'none', biz: '', url: '' });
+  const openNew = () => setForm({ imageUrl: '', title: '', kind: 'none', biz: '', cat: '', url: '' });
   const openEdit = (b: Banner) => {
     const k = linkKind(b.link);
-    setForm({ id: b.id, imageUrl: b.imageUrl, title: b.title, kind: k, biz: k === 'biz' ? b.link.slice(3) : '', url: k === 'url' ? b.link : '' });
+    setForm({ id: b.id, imageUrl: b.imageUrl, title: b.title, kind: k, biz: k === 'biz' ? b.link.slice(3) : '', cat: k === 'cat' ? b.link.slice(4) : '', url: k === 'url' ? b.link : '' });
   };
   const chooseImage = async () => {
     if (!form || !user) return;
@@ -565,6 +568,9 @@ export const AdminBanners = () => {
     if (form.kind === 'biz') {
       if (!form.biz) return toast('Escolha o estabelecimento.');
       link = `/e/${form.biz}`;
+    } else if (form.kind === 'cat') {
+      if (!form.cat) return toast('Escolha a categoria.');
+      link = `cat:${form.cat}`;
     } else if (form.kind === 'url') {
       link = form.url.trim();
       if (link && !/^https?:\/\//i.test(link)) link = `https://${link}`;
@@ -614,7 +620,7 @@ export const AdminBanners = () => {
               )}
             </div>
           ))}
-          <p className="sub-note">As propagandas passam sozinhas no topo da tela inicial, na ordem acima, a cada 4 segundos. O melhor formato é deitado, com a largura o dobro da altura (ex: 1200 x 600). Arte em pé, como story, aparece inteira, mas pequena e com fundo desfocado. As mudanças aparecem para os clientes na hora.</p>
+          <p className="sub-note">As propagandas passam sozinhas no topo da tela inicial (logo abaixo da busca), na ordem acima, a cada 4 segundos. O formato é uma faixa deitada, com a largura o dobro da altura (ex: 1200 x 600). Arte em outro formato, como story, aparece inteira, mas pequena e com fundo desfocado. As mudanças aparecem para os clientes na hora.</p>
         </div>
       )}
       {form ? (
@@ -627,7 +633,7 @@ export const AdminBanners = () => {
           <label className="field"><span>Título (opcional, aparece sobre a imagem)</span><input value={form.title} maxLength={60} placeholder="Ex: 20% off no corte" onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
           <span className="field-label">Ao tocar, abrir</span>
           <div className="fchips" style={{ padding: '6px 0 12px' }}>
-            {([['none', 'Nada'], ['biz', 'Estabelecimento'], ['url', 'Link externo']] as [LinkKind, string][]).map(([k, l]) => (
+            {([['none', 'Nada'], ['cat', 'Categoria'], ['biz', 'Estabelecimento'], ['url', 'Link externo']] as [LinkKind, string][]).map(([k, l]) => (
               <button key={k} className={`fchip${form.kind === k ? ' active' : ''}`} onClick={() => setForm({ ...form, kind: k })}>{l}</button>
             ))}
           </div>
@@ -636,6 +642,14 @@ export const AdminBanners = () => {
               <select className="field-select" value={form.biz} onChange={(e) => setForm({ ...form, biz: e.target.value })}>
                 <option value="">Escolha...</option>
                 {bizs.map((b) => <option key={b.id} value={b.id}>{b.name}{b.city ? ` - ${b.city}` : ''}</option>)}
+              </select>
+            </label>
+          ) : null}
+          {form.kind === 'cat' ? (
+            <label className="field"><span>Categoria (ex: a área pet)</span>
+              <select className="field-select" value={form.cat} onChange={(e) => setForm({ ...form, cat: e.target.value })}>
+                <option value="">Escolha...</option>
+                {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </label>
           ) : null}
