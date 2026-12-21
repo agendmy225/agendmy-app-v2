@@ -3,7 +3,7 @@ import {
   addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import { prepareImage, uploadBlob } from './upload';
+import { prepareImage } from './upload';
 
 export interface Banner {
   id: string;
@@ -34,11 +34,25 @@ export const watchBanners = (cb: (l: Banner[]) => void, onError?: () => void) =>
 export const watchActiveBanners = (cb: (l: Banner[]) => void) =>
   watchBanners((l) => cb(l.filter((b) => b.active && b.imageUrl)));
 
-/** Envia a arte recortada no centro em faixa 2:1 (igual aparece na tela). Fica na pasta do admin. */
-export const uploadBannerImage = async (file: File, uid: string) => {
-  const blob = await prepareImage(file, { maxW: 1200, maxH: 600, crop: 2 });
-  const { url } = await uploadBlob(`users/${uid}/banners/banner_${Date.now()}.jpg`, blob, 'image/jpeg');
-  return url;
+const toDataUrl = (b: Blob): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
+    r.readAsDataURL(b);
+  });
+
+/**
+ * Prepara a arte recortada no centro em faixa 2:1 (igual aparece na tela) e devolve a imagem
+ * pronta para ficar no proprio documento do banner (data URL). Assim nao depende das regras do
+ * Storage. Reduz ate caber com folga no limite de 1 MB do documento.
+ */
+export const prepareBannerImage = async (file: File): Promise<string> => {
+  for (const w of [1200, 960, 720]) {
+    const url = await toDataUrl(await prepareImage(file, { maxW: w, maxH: w / 2, crop: 2 }));
+    if (url.length < 700_000) return url;
+  }
+  throw new Error('A imagem ficou grande demais. Tente uma imagem mais simples ou menor.');
 };
 
 export const saveBanner = async (all: Banner[], input: { id?: string; imageUrl: string; title: string; link: string }) => {

@@ -7,7 +7,7 @@ import { useAuth } from '../../auth';
 import { Img, MI, Sheet, Spinner, toast } from '../../components/ui';
 import { pickFile } from '../../lib/upload';
 import {
-  deleteBanner, moveBanner, saveBanner, setBannerActive, uploadBannerImage, watchBanners, type Banner,
+  deleteBanner, moveBanner, prepareBannerImage, saveBanner, setBannerActive, watchBanners, type Banner,
 } from '../../lib/banners';
 import { normalizeText } from '../../lib/cityLocation';
 import { recalcRatings } from '../../lib/reviews';
@@ -509,7 +509,6 @@ type LinkKind = 'none' | 'biz' | 'cat' | 'url';
 interface BannerForm { id?: string; imageUrl: string; title: string; kind: LinkKind; biz: string; cat: string; url: string }
 const linkKind = (l: string): LinkKind => (l.startsWith('/e/') ? 'biz' : l.startsWith('cat:') ? 'cat' : /^https?:\/\//i.test(l) ? 'url' : 'none');
 export const AdminBanners = () => {
-  const { user } = useAuth();
   const [list, setList] = useState<Banner[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [bizs, setBizs] = useState<AdminBiz[]>([]);
@@ -548,12 +547,12 @@ export const AdminBanners = () => {
     setForm({ id: b.id, imageUrl: b.imageUrl, title: b.title, kind: k, biz: k === 'biz' ? b.link.slice(3) : '', cat: k === 'cat' ? b.link.slice(4) : '', url: k === 'url' ? b.link : '' });
   };
   const chooseImage = async () => {
-    if (!form || !user) return;
+    if (!form) return;
     const f = await pickFile('image/*');
     if (!f) return;
     setUploading(true);
     try {
-      const url = await uploadBannerImage(f, user.uid);
+      const url = await prepareBannerImage(f);
       setForm((cur) => (cur ? { ...cur, imageUrl: url } : cur));
     } catch (e) {
       toast(e instanceof Error && e.message ? e.message : 'Não foi possível enviar a imagem.');
@@ -627,7 +626,7 @@ export const AdminBanners = () => {
         <Sheet onClose={() => !saving && !uploading && setForm(null)} label="Propaganda">
           <h2>{form.id ? 'Editar propaganda' : 'Nova propaganda'}</h2>
           <button className="banner-preview" onClick={chooseImage} disabled={uploading} aria-label="Escolher imagem">
-            {uploading ? <Spinner text="Enviando imagem..." /> : form.imageUrl ? <Img src={form.imageUrl} /> : <span style={{ display: 'grid', placeItems: 'center', gap: 4 }}><MI n="add-photo-alternate" size={36} /> Escolher imagem</span>}
+            {uploading ? <Spinner text="Preparando imagem..." /> : form.imageUrl ? <Img src={form.imageUrl} /> : <span style={{ display: 'grid', placeItems: 'center', gap: 4 }}><MI n="add-photo-alternate" size={36} /> Escolher imagem</span>}
           </button>
           {form.imageUrl && !uploading ? <button className="link-btn" style={{ marginBottom: 12 }} onClick={chooseImage}>Trocar imagem</button> : null}
           <label className="field"><span>Título (opcional, aparece sobre a imagem)</span><input value={form.title} maxLength={60} placeholder="Ex: 20% off no corte" onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
