@@ -37,6 +37,8 @@ export const Home = () => {
   const recent = useMemo(() => sortRecent(list).slice(0, 20), [list]);
   const top = useMemo(() => sortTopRated(list).slice(0, 10), [list]);
   const promos = useMemo(() => list.filter((b) => b.hasActivePromotions), [list]);
+  // Mesma regra dos antigos Destaques (quem tem promoção ativa); quem tem o selo vem primeiro.
+  const recommended = useMemo(() => [...promos].sort((a, b) => Number(!!b.recommended) - Number(!!a.recommended)), [promos]);
   const searching = !!search.trim() || !!category;
   const [ads, setAds] = useState<Banner[]>([]);
   useEffect(() => watchActiveBanners(setAds), []);
@@ -92,11 +94,11 @@ export const Home = () => {
           </>
         ) : (
           <>
-            {promos.length ? (
+            {recommended.length ? (
               <div style={{ marginTop: 16 }}>
-                <div className="section-title">Destaques</div>
+                <div className="section-title">Agend<span style={{ color: 'var(--brand-red)' }}>My</span> recomenda</div>
                 <div className="hlist" style={{ marginTop: 12 }}>
-                  {promos.map((b) => <InfoCard key={b.id} b={b} catName={catName(b.category)} />)}
+                  {recommended.map((b) => <InfoCard key={b.id} b={b} catName={catName(b.category)} />)}
                 </div>
               </div>
             ) : null}

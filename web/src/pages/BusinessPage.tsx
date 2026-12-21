@@ -1,4 +1,5 @@
 // Pagina do estabelecimento: igual ao BusinessDetailsScreen do app.
+import { Seal } from '../components/Seal';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { Business, Professional, Review, Service } from '../lib/types';
@@ -143,6 +144,7 @@ export const BusinessPage = () => {
 
       <div className="biz-info">
         <h1>{biz.name || 'Nome não disponível'}</h1>
+        {biz.recommended ? <div style={{ margin: '6px 0' }}><Seal full /></div> : null}
         <div className="row-ic">
           <MI n="star" color="#FFC107" />
           <b>{Number(biz.rating) > 0 ? ratingText(biz.rating) : 'N/A'}</b>

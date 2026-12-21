@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { Business } from '../lib/types';
 import { money, ratingText } from '../lib/format';
 import { usePromoInfo } from '../lib/promos';
+import { Seal } from './Seal';
 import { distanceKm } from '../lib/cityLocation';
 import { Img } from './ui';
 
@@ -24,6 +25,7 @@ export const InfoCard = ({ b, catName }: { b: Business; catName?: string }) => {
       <div className="img">
         <Img src={cover} />
         {showLogo ? <span className="ic-logo"><Img src={b.logo} /></span> : null}
+        {b.recommended ? <Seal /> : null}
         {b.hasActivePromotions ? <span className="promo-badge">{promo && promo.pct > 0 ? `-${promo.pct}%` : 'Promoção'}</span> : null}
       </div>
       <div className="txt">

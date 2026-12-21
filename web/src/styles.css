@@ -122,6 +122,11 @@ p { margin: 0; }
 .info-card .img > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .info-card .ic-logo { position: absolute; top: 6px; left: 6px; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
 .info-card .ic-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.am-seal { display: inline-flex; align-items: center; gap: 3px; background: #fff; color: var(--primary); border-radius: 999px; padding: 2px 7px 2px 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.2px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); white-space: nowrap; }
+.am-seal .mi { color: var(--brand-red); }
+.am-seal b { color: var(--brand-red); }
+.am-seal.full { font-size: 13px; padding: 4px 10px 4px 6px; box-shadow: none; border: 1px solid var(--light-gray); }
+.info-card .am-seal { position: absolute; top: 8px; right: 6px; }
 .promo-badge { position: absolute; left: 6px; bottom: 6px; background: var(--promo); color: #fff; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 8px; }
 .info-card .txt { padding: 6px 10px 10px; min-width: 0; }
 .promo-price small { display: block; font-size: 12px; color: var(--promo); }
@@ -644,6 +649,12 @@ p { margin: 0; }
 .adm-card.row { flex-direction: row; align-items: center; gap: 10px; }
 .adm-card b { font-size: 15px; display: block; }
 .adm-card small { display: block; font-size: 12px; color: var(--light-text); }
+.seal-metrics { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 4px; }
+.seal-metrics span { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 8px; background: #fde8e8; color: var(--error); }
+.seal-metrics span.ok { background: #e3f4e8; color: var(--promo); }
+.seal-modes { display: flex; gap: 6px; margin-top: 6px; }
+.seal-modes button { flex: 1; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--light-gray); background: #fff; font-size: 12px; }
+.seal-modes button.on { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
 .adm-card small.det { color: var(--text); margin-top: 2px; }
 .adm-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
