@@ -70,13 +70,19 @@ p { margin: 0; }
 .pill-btn .mi { font-size: 18px; }
 
 /* ---------- inicio ---------- */
-.home-header { display: flex; justify-content: space-between; align-items: center; padding: calc(var(--safe-top) + 10px) 16px 8px; background: #fff; border-bottom: 1px solid var(--light-gray); gap: 8px; }
+.home-header { display: flex; justify-content: space-between; align-items: center; padding: calc(var(--safe-top) + 10px) 16px 8px; background: linear-gradient(90deg, var(--logo-start), var(--auth-bg)); gap: 8px; }
 .loc { flex: 1; display: flex; align-items: center; min-width: 0; gap: 5px; }
-.loc .mi { color: var(--primary); font-size: 20px; }
+.loc .mi { color: #fff; font-size: 20px; }
 .loc-info { flex: 1; min-width: 0; }
-.loc-label { font-size: 10px; color: var(--light-text); }
-.loc-addr { font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.loc-change { font-size: 12px; color: var(--primary); font-weight: 700; margin-left: 10px; }
+.loc-label { font-size: 10px; color: rgba(255, 255, 255, 0.7); }
+.loc-addr { font-size: 12px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loc-change { font-size: 12px; color: #fff; font-weight: 700; margin-left: 10px; }
+/* faixa do topo na cor do app: sino amarelo, logo clara */
+.home-header .bell .mi { color: var(--estrela) !important; }
+.home-header .bell-badge { border-color: var(--auth-bg); }
+.home-header .logo { color: #fff; }
+.home-header .logo b { color: var(--rosa); }
+.home-header .btn.small { background: #fff; color: var(--auth-bg); }
 .home-body { padding: 16px 16px 20px; }
 .search-bar { display: flex; align-items: center; background: var(--light-gray); border-radius: 8px; margin: 0 0 16px; padding: 0 12px; height: 46px; gap: 8px; }
 .search-bar .mi { color: var(--light-text); font-size: 20px; }
