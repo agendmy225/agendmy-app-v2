@@ -107,7 +107,7 @@ export const Home = () => {
             ) : null}
 
             <div className="map-box">
-              <BusinessMap businesses={list} me={me} onSelect={setSelected} emptyText="Nenhum estabelecimento com endereço no mapa por aqui.">
+              <BusinessMap businesses={home.businesses} focus={list} me={me} onSelect={setSelected} onLocate={home.locate} locating={geo === 'asking'} emptyText="Nenhum estabelecimento com endereço no mapa ainda.">
                 {selected ? (
                   <div className="map-card">
                     <Avatar src={selected.logo || selected.imageUrl} name={selected.name} className="sm round" />

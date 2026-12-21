@@ -139,7 +139,10 @@ p { margin: 0; }
 .map-empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--light-text); font-size: 13px; z-index: 1; pointer-events: none; }
 .pin { position: relative; width: 44px; height: 44px; }
 .pin-face { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; background: var(--primary); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); overflow: hidden; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 16px; }
-.pin-face img { width: 100%; height: 100%; object-fit: cover; }
+/* o leaflet.css deixa imagem de marcador no tamanho natural (width:auto; max-width:none !important) */
+.leaflet-container .pin-face img { width: 100% !important; height: 100% !important; max-width: 100% !important; object-fit: cover; display: block; }
+.map-locate { position: absolute; top: 10px; right: 10px; z-index: 500; width: 38px; height: 38px; border-radius: 8px; background: #fff; color: var(--primary); display: grid; place-items: center; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35); }
+.map-locate:disabled { opacity: 0.6; }
 .pin-rate { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); background: #fff; color: var(--text); border-radius: 999px; padding: 0 5px; font-size: 11px; font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); white-space: nowrap; }
 .pin-rate::before { content: '★ '; color: var(--estrela); }
 .pin.me .pin-face { width: 18px; height: 18px; background: #2b7bff; margin: 13px; box-shadow: 0 0 0 6px rgba(43, 123, 255, 0.2); }

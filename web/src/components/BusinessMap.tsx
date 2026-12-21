@@ -5,7 +5,7 @@ import 'leaflet/dist/leaflet.css';
 import type { Business } from '../lib/types';
 import { resolveImage } from '../lib/images';
 import { ratingText } from '../lib/format';
-import { initials } from './ui';
+import { initials, MI } from './ui';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
@@ -24,14 +24,24 @@ interface Props {
   interactive?: boolean;
   emptyText?: string;
   children?: ReactNode;
+  /** Estabelecimentos para enquadrar ao abrir (padrao: todos). Os outros continuam no mapa. */
+  focus?: Business[];
+  /** Mostra o botao "minha localizacao"; chamado quando ainda nao ha localizacao. */
+  onLocate?: () => void;
+  locating?: boolean;
 }
 
-export const BusinessMap = ({ businesses, me, onSelect, tall, zoom, interactive = true, emptyText, children }: Props) => {
+const hasLoc = (b: Business) => !!(b.location && b.location.latitude && b.location.longitude);
+
+export const BusinessMap = ({ businesses, me, onSelect, tall, zoom, interactive = true, emptyText, children, focus, onLocate, locating }: Props) => {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
   const selectRef = useRef(onSelect);
   selectRef.current = onSelect;
+  // depois que o cliente mexe no mapa, ele nao e mais reenquadrado sozinho
+  const touched = useRef(false);
+  const wantMe = useRef(false);
 
   useEffect(() => {
     if (!el.current || map.current) return;
@@ -51,6 +61,7 @@ export const BusinessMap = ({ businesses, me, onSelect, tall, zoom, interactive 
     }).addTo(m);
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
+    m.on('dragstart', () => { touched.current = true; });
     const ro = new ResizeObserver(() => m.invalidateSize());
     ro.observe(el.current);
     return () => {
@@ -66,11 +77,8 @@ export const BusinessMap = ({ businesses, me, onSelect, tall, zoom, interactive 
     if (!m || !g) return;
     let alive = true;
     g.clearLayers();
-    const pts: L.LatLngExpression[] = [];
-    const withLoc = businesses.filter((b) => b.location && b.location.latitude && b.location.longitude);
-    withLoc.forEach((b) => {
+    businesses.filter(hasLoc).forEach((b) => {
       const ll: L.LatLngExpression = [b.location!.latitude, b.location!.longitude];
-      pts.push(ll);
       const icon = L.divIcon({ html: pinHtml(b, null), className: '', iconSize: [44, 44], iconAnchor: [22, 22] });
       const mk = L.marker(ll, { icon, title: b.name, keyboard: interactive }).addTo(g);
       mk.on('click', () => selectRef.current && selectRef.current(b));
@@ -82,26 +90,61 @@ export const BusinessMap = ({ businesses, me, onSelect, tall, zoom, interactive 
       }
     });
     if (me) {
-      const ll: L.LatLngExpression = [me.lat, me.lon];
-      L.marker(ll, {
+      L.marker([me.lat, me.lon], {
         icon: L.divIcon({ html: '<div class="pin me"><div class="pin-face"></div></div>', className: '', iconSize: [44, 44], iconAnchor: [22, 22] }),
         interactive: false,
         zIndexOffset: -100,
       }).addTo(g);
-      if (!pts.length) pts.push(ll);
     }
-    if (pts.length === 1) m.setView(pts[0], zoom || 15);
-    else if (pts.length > 1) m.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 15 });
     return () => {
       alive = false;
     };
-  }, [businesses, me, zoom, interactive]);
+  }, [businesses, me, interactive]);
+
+  // Enquadramento: perto do cliente (quando ha localizacao), senao nos estabelecimentos em foco,
+  // senao em todos. Nao mexe mais depois que o cliente arrasta ou da zoom.
+  const focusKey = (focus || businesses).filter(hasLoc).map((b) => b.id).join(',');
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    if (me && wantMe.current) {
+      wantMe.current = false;
+      m.flyTo([me.lat, me.lon], 15, { duration: 0.8 });
+      return;
+    }
+    if (touched.current) return;
+    if (me && focus) {
+      m.setView([me.lat, me.lon], 13);
+      return;
+    }
+    const src = (focus || []).filter(hasLoc).length ? focus! : businesses;
+    const pts: L.LatLngExpression[] = src.filter(hasLoc).map((b) => [b.location!.latitude, b.location!.longitude] as L.LatLngExpression);
+    if (!pts.length && me) pts.push([me.lat, me.lon]);
+    if (pts.length === 1) m.setView(pts[0], zoom || 15);
+    else if (pts.length > 1) m.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 15 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey, me, zoom]);
+
+  const locateMe = () => {
+    const m = map.current;
+    touched.current = true;
+    if (me && m) m.flyTo([me.lat, me.lon], 15, { duration: 0.8 });
+    else if (onLocate) {
+      wantMe.current = true;
+      onLocate();
+    }
+  };
 
   const hasPins = businesses.some((b) => b.location && b.location.latitude);
   return (
     <div className={`map-wrap${tall ? ' tall' : ''}`}>
       <div ref={el} className="map" />
       {!hasPins && emptyText ? <div className="map-empty">{emptyText}</div> : null}
+      {onLocate ? (
+        <button className="map-locate" aria-label="Centralizar na minha localização" title="Minha localização" onClick={locateMe} disabled={locating}>
+          <MI n={locating ? 'hourglass-empty' : 'my-location'} size={22} />
+        </button>
+      ) : null}
       {children}
     </div>
   );

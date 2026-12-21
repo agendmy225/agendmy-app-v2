@@ -74,7 +74,7 @@ export const HomeProvider = ({ children }: { children: ReactNode }) => {
 
   const load = useCallback(() => {
     setError(null);
-    getActiveBusinesses(100)
+    getActiveBusinesses(500)
       .then((l) => {
         setBusinesses(l);
         write('agendmy.cache.biz', l);
