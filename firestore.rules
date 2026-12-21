@@ -243,6 +243,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // propagandas do carrossel da tela inicial
+    match /banners/{bannerId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /announcements/{announcementId} {
       allow read: if signedIn();
       // o envio e feito pela Cloud Function, que nao passa por estas regras

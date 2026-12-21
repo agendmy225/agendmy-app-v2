@@ -1,17 +1,19 @@
 // Inicio: igual ao HomeScreen do app.
 import { Bell } from '../lib/announcements';
 import { SubscriptionBanner } from '../lib/subscription';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { lastUserType, useAuth } from '../auth';
 import { activeFilterCount, useFiltered, useHome } from '../lib/home';
-import { scopeLabel, sortRecent, sortTopRated } from '../lib/cityLocation';
+import { sortRecent, sortTopRated } from '../lib/cityLocation';
 import type { Business } from '../lib/types';
 import { ratingText } from '../lib/format';
 import { BusinessMap } from '../components/LazyMap';
 import { InfoCard } from '../components/BusinessRow';
 import { CitySheet, FilterSheet } from '../components/HomeSheets';
 import { InstallBanner } from '../components/InstallBanner';
+import { BannerCarousel, type Slide } from '../components/BannerCarousel';
+import { watchActiveBanners, type Banner } from '../lib/banners';
 import { Avatar, Img, MI, Spinner } from '../components/ui';
 import { Navigate, useNavigate } from 'react-router-dom';
 
@@ -36,6 +38,10 @@ export const Home = () => {
   const top = useMemo(() => sortTopRated(list).slice(0, 10), [list]);
   const promos = useMemo(() => list.filter((b) => b.hasActivePromotions), [list]);
   const searching = !!search.trim() || !!category;
+  const [ads, setAds] = useState<Banner[]>([]);
+  useEffect(() => watchActiveBanners(setAds), []);
+  // propagandas cadastradas no Admin (sem nenhuma no ar, o carrossel nao aparece)
+  const slides = useMemo<Slide[]>(() => ads.map((a) => ({ key: a.id, image: a.imageUrl, title: a.title, link: a.link })), [ads]);
 
   const locText = geo === 'asking' && !place.city ? 'Obtendo sua localização...'
     : !place.manual && place.addr ? place.addr : place.city ? [place.city, place.state].filter(Boolean).join(', ') : 'Localização não disponível';
@@ -67,11 +73,7 @@ export const Home = () => {
             placeholder="Buscar estabelecimentos ou serviços" aria-label="Buscar" />
           <button className={`filter-icon${activeFilterCount(filters) ? ' filter-dot' : ''}`} aria-label="Filtros" onClick={() => setSheet('filter')}><MI n="filter-list" /></button>
         </div>
-        <button className="scope-bar" onClick={() => setSheet('filter')}>
-          <MI n="place" />
-          <span className="t">{scopeLabel(filters, place.city)}</span>
-          <b>Alterar</b>
-        </button>
+        {!searching ? <BannerCarousel slides={slides} onCategory={(c) => { setCategory(c); window.scrollTo({ top: 0 }); }} /> : null}
 
         {error ? (
           <div className="empty"><MI n="error-outline" size={48} color="var(--error)" /><p style={{ color: 'var(--error)', margin: '12px 0' }}>{error}</p><button className="btn" onClick={home.reload}>Tentar Novamente</button></div>
