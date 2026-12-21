@@ -25,7 +25,6 @@ export const InfoCard = ({ b, catName }: { b: Business; catName?: string }) => {
       <div className="img">
         <Img src={cover} />
         {showLogo ? <span className="ic-logo"><Img src={b.logo} /></span> : null}
-        {b.recommended ? <Seal /> : null}
         {b.hasActivePromotions ? <span className="promo-badge">{promo && promo.pct > 0 ? `-${promo.pct}%` : 'Promoção'}</span> : null}
       </div>
       <div className="txt">
@@ -37,7 +36,12 @@ export const InfoCard = ({ b, catName }: { b: Business; catName?: string }) => {
         ) : null}
         <h3>{b.name || 'Nome não disponível'}</h3>
         <p>{catName || b.category || 'Serviços'}</p>
-        {Number(b.rating) > 0 ? <div className="rt">{ratingText(b.rating)}</div> : null}
+        {Number(b.rating) > 0 || b.recommended ? (
+          <div className="ic-foot">
+            {Number(b.rating) > 0 ? <div className="rt">{ratingText(b.rating)}</div> : <span />}
+            {b.recommended ? <Seal /> : null}
+          </div>
+        ) : null}
       </div>
     </Link>
   );
