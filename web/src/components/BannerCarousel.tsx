@@ -1,5 +1,5 @@
-// Carrossel de propaganda no topo da tela inicial (faixa deitada 2:1): passa sozinho,
-// e o cliente pode arrastar.
+// Carrossel de propaganda no topo da tela inicial (faixa deitada 2:1): passa sozinho deslizando
+// sempre para a esquerda (em loop), e o cliente pode arrastar.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Img } from './ui';
@@ -13,6 +13,8 @@ export interface Slide {
 }
 
 const INTERVAL = 4000;
+const SLIDE_MS = 600;
+const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 const SlideBody = ({ s }: { s: Slide }) => (
   <>
@@ -27,24 +29,15 @@ export const BannerCarousel = ({ slides, onCategory }: { slides: Slide[]; onCate
   const hover = useRef(false);
   // ultimo toque/arraste do cliente: o carrossel espera um intervalo antes de voltar a andar
   const touchedAt = useRef(0);
-  const snapTimer = useRef(0);
+  const anim = useRef(0);
+  const settle = useRef(0);
   const n = slides.length;
+  const loop = n > 1;
 
-  const go = useCallback((i: number) => {
-    const el = track.current;
-    const c = el?.children[i] as HTMLElement | undefined;
-    if (!el || !c) return;
-    const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    // No Safari do iPhone, rolar por codigo com o "snap" ligado as vezes nao sai do lugar:
-    // desliga o snap durante a animacao e religa depois.
-    el.style.scrollSnapType = 'none';
-    el.scrollTo({ left: c.offsetLeft, behavior: reduce ? 'auto' : 'smooth' });
-    window.clearTimeout(snapTimer.current);
-    snapTimer.current = window.setTimeout(() => { el.style.scrollSnapType = ''; }, 800);
-  }, []);
+  const leftOf = (i: number) => (track.current?.children[i] as HTMLElement | undefined)?.offsetLeft ?? 0;
 
-  // qual slide esta na tela (os slides ficam posicionados em relacao a faixa)
-  const current = useCallback(() => {
+  // slide mais perto do inicio da faixa (o ultimo, copia do primeiro, conta como o primeiro)
+  const nearest = useCallback(() => {
     const el = track.current;
     if (!el) return 0;
     let best = 0;
@@ -55,44 +48,88 @@ export const BannerCarousel = ({ slides, onCategory }: { slides: Slide[]; onCate
     });
     return best;
   }, []);
-  const onScroll = () => setIndex(current());
+
+  /**
+   * Desliza ate o slide i com animacao propria (o "smooth" do navegador nao anda no iPhone com
+   * "Reduzir movimento" ligado). Chegando na copia do primeiro, volta ao primeiro sem animacao:
+   * assim o carrossel sempre anda para a esquerda.
+   */
+  const slideTo = useCallback((i: number) => {
+    const el = track.current;
+    if (!el) return;
+    cancelAnimationFrame(anim.current);
+    const from = el.scrollLeft;
+    const to = leftOf(i);
+    el.style.scrollSnapType = 'none';
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / SLIDE_MS);
+      el.scrollLeft = from + (to - from) * ease(t);
+      if (t < 1) { anim.current = requestAnimationFrame(step); return; }
+      if (loop && i >= n) el.scrollLeft = 0;
+      el.style.scrollSnapType = '';
+    };
+    anim.current = requestAnimationFrame(step);
+  }, [n, loop]);
+
+  const onScroll = () => {
+    const i = nearest();
+    setIndex(i >= n ? 0 : i);
+    // o cliente arrastou ate a copia do primeiro: quando parar, volta ao primeiro de verdade
+    window.clearTimeout(settle.current);
+    if (loop && i >= n) {
+      settle.current = window.setTimeout(() => {
+        const el = track.current;
+        if (el && nearest() >= n && el.style.scrollSnapType !== 'none') el.scrollLeft = 0;
+      }, 200);
+    }
+  };
 
   useEffect(() => {
-    if (n < 2) return;
+    if (!loop) return;
     const t = window.setInterval(() => {
       if (hover.current || document.hidden || Date.now() - touchedAt.current < INTERVAL) return;
-      const cur = current();
-      go(cur >= n - 1 ? 0 : cur + 1);
+      slideTo(nearest() + 1);
     }, INTERVAL);
     return () => {
       window.clearInterval(t);
-      window.clearTimeout(snapTimer.current);
+      cancelAnimationFrame(anim.current);
+      window.clearTimeout(settle.current);
     };
-  }, [n, go, current]);
+  }, [loop, slideTo, nearest]);
 
   if (!n) return null;
-  const touched = () => { touchedAt.current = Date.now(); };
+  const touched = () => {
+    touchedAt.current = Date.now();
+    cancelAnimationFrame(anim.current);
+    if (track.current) track.current.style.scrollSnapType = '';
+  };
+
+  const render = (s: Slide, i: number, clone = false) => {
+    const label = `${i + 1} de ${n}${s.title ? `: ${s.title}` : ''}`;
+    const key = clone ? `${s.key}-copia` : s.key;
+    const extra = clone ? { 'aria-hidden': true, tabIndex: -1 } : {};
+    if (s.link && /^https?:\/\//i.test(s.link)) {
+      return <a key={key} className="carousel-slide" href={s.link} target="_blank" rel="noopener noreferrer" aria-label={label} {...extra}><SlideBody s={s} /></a>;
+    }
+    if (s.link?.startsWith('cat:')) {
+      const cat = s.link.slice(4);
+      return <button key={key} type="button" className="carousel-slide" aria-label={label} onClick={() => onCategory && onCategory(cat)} {...extra}><SlideBody s={s} /></button>;
+    }
+    if (s.link) return <Link key={key} className="carousel-slide" to={s.link} aria-label={label} {...extra}><SlideBody s={s} /></Link>;
+    return <div key={key} className="carousel-slide" aria-label={label} {...extra}><SlideBody s={s} /></div>;
+  };
 
   return (
     <div className="carousel" onMouseEnter={() => { hover.current = true; }} onMouseLeave={() => { hover.current = false; }} onTouchStart={touched} onTouchMove={touched} onTouchEnd={touched} onWheel={touched}>
       <div className="carousel-track" ref={track} onScroll={onScroll} aria-roledescription="carrossel" aria-label="Destaques">
-        {slides.map((s, i) => {
-          const label = `${i + 1} de ${n}${s.title ? `: ${s.title}` : ''}`;
-          if (s.link && /^https?:\/\//i.test(s.link)) {
-            return <a key={s.key} className="carousel-slide" href={s.link} target="_blank" rel="noopener noreferrer" aria-label={label}><SlideBody s={s} /></a>;
-          }
-          if (s.link?.startsWith('cat:')) {
-            const cat = s.link.slice(4);
-            return <button key={s.key} type="button" className="carousel-slide" aria-label={label} onClick={() => onCategory && onCategory(cat)}><SlideBody s={s} /></button>;
-          }
-          if (s.link) return <Link key={s.key} className="carousel-slide" to={s.link} aria-label={label}><SlideBody s={s} /></Link>;
-          return <div key={s.key} className="carousel-slide" aria-label={label}><SlideBody s={s} /></div>;
-        })}
+        {slides.map((s, i) => render(s, i))}
+        {loop ? render(slides[0], 0, true) : null}
       </div>
-      {n > 1 ? (
+      {loop ? (
         <div className="carousel-dots">
           {slides.map((s, i) => (
-            <button key={s.key} className={i === index ? 'on' : ''} aria-label={`Ir para o destaque ${i + 1}`} aria-current={i === index} onClick={() => { touched(); go(i); }} />
+            <button key={s.key} className={i === index ? 'on' : ''} aria-label={`Ir para o destaque ${i + 1}`} aria-current={i === index} onClick={() => { touched(); slideTo(i); }} />
           ))}
         </div>
       ) : null}
