@@ -14,7 +14,7 @@ import { CitySheet, FilterSheet } from '../components/HomeSheets';
 import { InstallBanner } from '../components/InstallBanner';
 import { BannerCarousel, type Slide } from '../components/BannerCarousel';
 import { watchActiveBanners, type Banner } from '../lib/banners';
-import { Avatar, Img, MI, Spinner } from '../components/ui';
+import { Avatar, MI, Spinner } from '../components/ui';
 import { Navigate, useNavigate } from 'react-router-dom';
 
 export const Home = () => {
@@ -95,13 +95,8 @@ export const Home = () => {
             {promos.length ? (
               <div style={{ marginTop: 16 }}>
                 <div className="section-title">Destaques</div>
-                <div className="banners">
-                  {promos.map((b) => (
-                    <Link key={b.id} to={`/e/${b.id}`} className="banner">
-                      <Img src={b.coverImage || b.logo} />
-                      <span>{b.name}</span>
-                    </Link>
-                  ))}
+                <div className="hlist" style={{ marginTop: 12 }}>
+                  {promos.map((b) => <InfoCard key={b.id} b={b} catName={catName(b.category)} />)}
                 </div>
               </div>
             ) : null}

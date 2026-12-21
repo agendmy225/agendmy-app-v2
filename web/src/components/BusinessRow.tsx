@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Business } from '../lib/types';
-import { ratingText } from '../lib/format';
+import { money, ratingText } from '../lib/format';
+import { usePromoInfo } from '../lib/promos';
 import { distanceKm } from '../lib/cityLocation';
 import { Img } from './ui';
 
@@ -10,12 +11,28 @@ export const distanceText = (b: Business, me?: { lat?: number; lon?: number }) =
   return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(km < 10 ? 1 : 0).replace('.', ',')} km`;
 };
 
-/** Card igual ao do app (imagem, nome, categoria, nota). */
+/**
+ * Card de estabelecimento (estilo das vitrines de app de entrega): imagem quadrada com a logo,
+ * selo verde de desconto e preco "a partir de" quando ha promocao, nome, categoria e nota.
+ */
 export const InfoCard = ({ b, catName }: { b: Business; catName?: string }) => {
+  const promo = usePromoInfo(b);
+  const cover = b.coverImage || b.imageUrl || b.logo;
+  const showLogo = !!b.logo && b.logo !== cover;
   return (
     <Link to={`/e/${b.id}`} className="info-card">
-      <div className="img"><Img src={b.coverImage || b.logo || b.imageUrl} /></div>
-      <div>
+      <div className="img">
+        <Img src={cover} />
+        {showLogo ? <span className="ic-logo"><Img src={b.logo} /></span> : null}
+        {b.hasActivePromotions ? <span className="promo-badge">{promo && promo.pct > 0 ? `-${promo.pct}%` : 'Promoção'}</span> : null}
+      </div>
+      <div className="txt">
+        {promo && promo.price > 0 ? (
+          <div className="promo-price">
+            <small>a partir de</small>
+            <span><b>{money(promo.price)}</b>{promo.old > promo.price ? <s>{money(promo.old)}</s> : null}</span>
+          </div>
+        ) : null}
         <h3>{b.name || 'Nome não disponível'}</h3>
         <p>{catName || b.category || 'Serviços'}</p>
         {Number(b.rating) > 0 ? <div className="rt">{ratingText(b.rating)}</div> : null}
