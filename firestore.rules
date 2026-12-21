@@ -78,7 +78,7 @@ service cloud.firestore {
         (signedIn() && resource.data.ownerId == request.auth.uid &&
          request.resource.data.ownerId == resource.data.ownerId &&
          // o dono nao mexe na propria assinatura nem no selo AgendMy recomenda
-         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['subscription', 'suspendedForPayment', 'recommended', 'recommendedMode', 'recommendedAt']) &&
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['subscription', 'suspendedForPayment', 'recommended', 'recommendedMode', 'recommendedAt', 'appointmentsCount']) &&
          // suspenso por falta de pagamento nao se reativa sozinho
          (resource.data.get('suspendedForPayment', false) != true ||
           request.resource.data.get('active', false) == resource.data.get('active', false)));

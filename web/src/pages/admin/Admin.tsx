@@ -521,7 +521,7 @@ export const AdminSeals = () => {
       .then(async (l) => {
         setRows(l);
         const n = await syncSeals(l);
-        if (n) toast(`Selo atualizado em ${n} estabelecimento(s).`);
+        if (n) toast(`Selo e agendamentos atualizados em ${n} estabelecimento(s).`);
       })
       .catch(() => { setErr(true); setRows([]); });
   }, []);
