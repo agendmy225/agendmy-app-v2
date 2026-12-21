@@ -4,7 +4,11 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { doc, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../auth';
-import { MI, Sheet, Spinner, toast } from '../../components/ui';
+import { Img, MI, Sheet, Spinner, toast } from '../../components/ui';
+import { pickFile } from '../../lib/upload';
+import {
+  deleteBanner, moveBanner, saveBanner, setBannerActive, uploadBannerImage, watchBanners, type Banner,
+} from '../../lib/banners';
 import { normalizeText } from '../../lib/cityLocation';
 import { recalcRatings } from '../../lib/reviews';
 import { fmtDate, subscriptionView, type SubView } from '../../lib/subscription';
@@ -69,6 +73,7 @@ const SECTIONS = [
   ['insights', 'Analytics', 'Por cidade e estado', '/admin/analytics'],
   ['star-rate', 'Avaliações', 'Moderação global', '/admin/avaliacoes'],
   ['category', 'Categorias', 'Gerenciar categorias de serviço', '/admin/categorias'],
+  ['view-carousel', 'Propagandas', 'Carrossel do topo da tela inicial', '/admin/propagandas'],
   ['campaign', 'Comunicados', 'Enviar notificações', '/admin/comunicados'],
 ];
 export const AdminPanel = () => (
@@ -492,6 +497,154 @@ export const AdminCategories = () => {
           <div className="actions">
             <button className="btn ghost" disabled={saving} onClick={() => setForm(null)}>Cancelar</button>
             <button className="btn" disabled={saving} onClick={save}>{saving ? 'Salvando…' : 'Salvar'}</button>
+          </div>
+        </Sheet>
+      ) : null}
+    </AdminGate>
+  );
+};
+
+// ---------------- Propagandas (carrossel da tela inicial) ----------------
+type LinkKind = 'none' | 'biz' | 'url';
+interface BannerForm { id?: string; imageUrl: string; title: string; kind: LinkKind; biz: string; url: string }
+const linkKind = (l: string): LinkKind => (l.startsWith('/e/') ? 'biz' : /^https?:\/\//i.test(l) ? 'url' : 'none');
+export const AdminBanners = () => {
+  const { user } = useAuth();
+  const [list, setList] = useState<Banner[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [bizs, setBizs] = useState<AdminBiz[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [form, setForm] = useState<BannerForm | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => watchBanners((l) => { setList(l); setFailed(false); }, () => { setList([]); setFailed(true); }), []);
+  useEffect(() => {
+    getAllBusinesses().then((l) => setBizs(l.filter((b) => b.active))).catch(() => undefined);
+  }, []);
+  const all = list || [];
+  const bizName = (l: string) => bizs.find((b) => `/e/${b.id}` === l)?.name;
+  const linkText = (l: string) => {
+    const k = linkKind(l);
+    if (k === 'biz') return `Abre: ${bizName(l) || 'estabelecimento'}`;
+    if (k === 'url') return `Abre: ${l}`;
+    return 'Sem link';
+  };
+  const act = async (id: string, fn: () => Promise<unknown>, msg: string) => {
+    setBusy(id);
+    try {
+      await fn();
+    } catch {
+      toast(msg);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const openNew = () => setForm({ imageUrl: '', title: '', kind: 'none', biz: '', url: '' });
+  const openEdit = (b: Banner) => {
+    const k = linkKind(b.link);
+    setForm({ id: b.id, imageUrl: b.imageUrl, title: b.title, kind: k, biz: k === 'biz' ? b.link.slice(3) : '', url: k === 'url' ? b.link : '' });
+  };
+  const chooseImage = async () => {
+    if (!form || !user) return;
+    const f = await pickFile('image/*');
+    if (!f) return;
+    setUploading(true);
+    try {
+      const url = await uploadBannerImage(f, user.uid);
+      setForm((cur) => (cur ? { ...cur, imageUrl: url } : cur));
+    } catch (e) {
+      toast(e instanceof Error && e.message ? e.message : 'Não foi possível enviar a imagem.');
+    } finally {
+      setUploading(false);
+    }
+  };
+  const save = async () => {
+    if (!form) return;
+    if (!form.imageUrl) return toast('Escolha a imagem da propaganda.');
+    let link = '';
+    if (form.kind === 'biz') {
+      if (!form.biz) return toast('Escolha o estabelecimento.');
+      link = `/e/${form.biz}`;
+    } else if (form.kind === 'url') {
+      link = form.url.trim();
+      if (link && !/^https?:\/\//i.test(link)) link = `https://${link}`;
+      if (!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(link)) return toast('Informe um link válido, ex: https://site.com.br');
+    }
+    setSaving(true);
+    try {
+      await saveBanner(all, { id: form.id, imageUrl: form.imageUrl, title: form.title, link });
+      setForm(null);
+    } catch {
+      toast('Não foi possível salvar a propaganda.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  const remove = (b: Banner) => {
+    if (!window.confirm(`Excluir a propaganda${b.title ? ` "${b.title}"` : ''}? Isso não pode ser desfeito.`)) return;
+    act(b.id, () => deleteBanner(b.id), 'Não foi possível excluir a propaganda.');
+  };
+  const activeCount = all.filter((b) => b.active).length;
+  return (
+    <AdminGate>
+      <Header icon="view-carousel" title="Propagandas" sub={`${activeCount} no ar de ${all.length}`} />
+      {list === null ? <Spinner /> : (
+        <div style={{ padding: '12px 16px 24px' }}>
+          {failed ? <div className="notice" style={{ margin: '0 0 12px' }}><MI n="info-outline" size={18} color="var(--warning)" /> Não foi possível ler as propagandas. Confira se as regras do banco (firestore.rules) com a coleção "banners" já foram publicadas.</div> : null}
+          <button className="btn" style={{ width: '100%', marginBottom: 12, gap: 6 }} onClick={openNew}><MI n="add" size={20} /> Nova propaganda</button>
+          {!all.length ? <p className="empty-text">Nenhuma propaganda cadastrada. Enquanto não houver nenhuma no ar, o carrossel mostra os estabelecimentos com promoção.</p> : null}
+          {all.map((b, i) => (
+            <div key={b.id} className="adm-card row">
+              <span className="banner-thumb"><Img src={b.imageUrl} /></span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <b className="ell">{b.title || 'Sem título'}</b>
+                <small className="ell">{linkText(b.link)}</small>
+                <small style={{ color: b.active ? 'var(--success)' : 'var(--light-text)', fontWeight: 600 }}>{b.active ? 'No ar' : 'Pausada'}</small>
+              </div>
+              {busy === b.id ? <Spinner /> : (
+                <>
+                  <div className="adm-move">
+                    <button aria-label="Subir" disabled={i === 0} onClick={() => act(b.id, () => moveBanner(all, b.id, 'up'), 'Não foi possível mudar a ordem.')}><MI n="keyboard-arrow-up" size={24} /></button>
+                    <button aria-label="Descer" disabled={i === all.length - 1} onClick={() => act(b.id, () => moveBanner(all, b.id, 'down'), 'Não foi possível mudar a ordem.')}><MI n="keyboard-arrow-down" size={24} /></button>
+                  </div>
+                  <button aria-label="Editar" onClick={() => openEdit(b)}><MI n="edit" size={20} color="var(--primary)" /></button>
+                  <button aria-label="Excluir" onClick={() => remove(b)}><MI n="delete-outline" size={20} color="var(--error)" /></button>
+                  <button className="switch" role="switch" aria-checked={b.active} aria-label="No ar" onClick={() => act(b.id, () => setBannerActive(b.id, !b.active), 'Não foi possível alterar a propaganda.')} />
+                </>
+              )}
+            </div>
+          ))}
+          <p className="sub-note">As propagandas passam sozinhas no topo da tela inicial, na ordem acima, a cada 4 segundos. Use imagens deitadas (largura o dobro da altura, ex: 1200 x 600). As mudanças aparecem para os clientes na hora.</p>
+        </div>
+      )}
+      {form ? (
+        <Sheet onClose={() => !saving && !uploading && setForm(null)} label="Propaganda">
+          <h2>{form.id ? 'Editar propaganda' : 'Nova propaganda'}</h2>
+          <button className="banner-preview" onClick={chooseImage} disabled={uploading} aria-label="Escolher imagem">
+            {uploading ? <Spinner text="Enviando imagem..." /> : form.imageUrl ? <Img src={form.imageUrl} /> : <span style={{ display: 'grid', placeItems: 'center', gap: 4 }}><MI n="add-photo-alternate" size={36} /> Escolher imagem (2:1)</span>}
+          </button>
+          {form.imageUrl && !uploading ? <button className="link-btn" style={{ marginBottom: 12 }} onClick={chooseImage}>Trocar imagem</button> : null}
+          <label className="field"><span>Título (opcional, aparece sobre a imagem)</span><input value={form.title} maxLength={60} placeholder="Ex: 20% off no corte" onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+          <span className="field-label">Ao tocar, abrir</span>
+          <div className="fchips" style={{ padding: '6px 0 12px' }}>
+            {([['none', 'Nada'], ['biz', 'Estabelecimento'], ['url', 'Link externo']] as [LinkKind, string][]).map(([k, l]) => (
+              <button key={k} className={`fchip${form.kind === k ? ' active' : ''}`} onClick={() => setForm({ ...form, kind: k })}>{l}</button>
+            ))}
+          </div>
+          {form.kind === 'biz' ? (
+            <label className="field"><span>Estabelecimento</span>
+              <select className="field-select" value={form.biz} onChange={(e) => setForm({ ...form, biz: e.target.value })}>
+                <option value="">Escolha...</option>
+                {bizs.map((b) => <option key={b.id} value={b.id}>{b.name}{b.city ? ` - ${b.city}` : ''}</option>)}
+              </select>
+            </label>
+          ) : null}
+          {form.kind === 'url' ? (
+            <label className="field"><span>Link</span><input type="url" inputMode="url" value={form.url} placeholder="https://site.com.br" onChange={(e) => setForm({ ...form, url: e.target.value })} /></label>
+          ) : null}
+          <div className="actions">
+            <button className="btn ghost" disabled={saving || uploading} onClick={() => setForm(null)}>Cancelar</button>
+            <button className="btn" disabled={saving || uploading} onClick={save}>{saving ? 'Salvando…' : 'Salvar'}</button>
           </div>
         </Sheet>
       ) : null}

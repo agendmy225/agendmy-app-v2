@@ -1,7 +1,7 @@
 // Inicio: igual ao HomeScreen do app.
 import { Bell } from '../lib/announcements';
 import { SubscriptionBanner } from '../lib/subscription';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { lastUserType, useAuth } from '../auth';
 import { activeFilterCount, useFiltered, useHome } from '../lib/home';
@@ -12,7 +12,9 @@ import { BusinessMap } from '../components/LazyMap';
 import { InfoCard } from '../components/BusinessRow';
 import { CitySheet, FilterSheet } from '../components/HomeSheets';
 import { InstallBanner } from '../components/InstallBanner';
-import { Avatar, Img, MI, Spinner } from '../components/ui';
+import { BannerCarousel, type Slide } from '../components/BannerCarousel';
+import { watchActiveBanners, type Banner } from '../lib/banners';
+import { Avatar, MI, Spinner } from '../components/ui';
 import { Navigate, useNavigate } from 'react-router-dom';
 
 export const Home = () => {
@@ -36,6 +38,12 @@ export const Home = () => {
   const top = useMemo(() => sortTopRated(list).slice(0, 10), [list]);
   const promos = useMemo(() => list.filter((b) => b.hasActivePromotions), [list]);
   const searching = !!search.trim() || !!category;
+  const [ads, setAds] = useState<Banner[]>([]);
+  useEffect(() => watchActiveBanners(setAds), []);
+  // propaganda cadastrada no Admin; sem nenhuma, passa os estabelecimentos com promocao
+  const slides = useMemo<Slide[]>(() => (ads.length
+    ? ads.map((a) => ({ key: a.id, image: a.imageUrl, title: a.title, link: a.link }))
+    : promos.map((b) => ({ key: b.id, image: b.coverImage || b.logo, title: b.name, link: `/e/${b.id}` }))), [ads, promos]);
 
   const locText = geo === 'asking' && !place.city ? 'Obtendo sua localização...'
     : !place.manual && place.addr ? place.addr : place.city ? [place.city, place.state].filter(Boolean).join(', ') : 'Localização não disponível';
@@ -72,6 +80,7 @@ export const Home = () => {
           <span className="t">{scopeLabel(filters, place.city)}</span>
           <b>Alterar</b>
         </button>
+        {!searching ? <BannerCarousel slides={slides} /> : null}
 
         {error ? (
           <div className="empty"><MI n="error-outline" size={48} color="var(--error)" /><p style={{ color: 'var(--error)', margin: '12px 0' }}>{error}</p><button className="btn" onClick={home.reload}>Tentar Novamente</button></div>
@@ -90,20 +99,6 @@ export const Home = () => {
           </>
         ) : (
           <>
-            {promos.length ? (
-              <div style={{ marginTop: 16 }}>
-                <div className="section-title">Destaques</div>
-                <div className="banners">
-                  {promos.map((b) => (
-                    <Link key={b.id} to={`/e/${b.id}`} className="banner">
-                      <Img src={b.coverImage || b.logo} />
-                      <span>{b.name}</span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
             <div className="map-box">
               <BusinessMap businesses={list} me={me} onSelect={setSelected} emptyText="Nenhum estabelecimento com endereço no mapa por aqui.">
                 {selected ? (
