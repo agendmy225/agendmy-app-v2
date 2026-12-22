@@ -10,7 +10,7 @@ import { Img, Sheet, Spinner, toast } from '../components/ui';
 import { PushCard } from '../components/PushCard';
 
 const TEXT: Record<AppointmentStatus, string> = {
-  scheduled: 'Aguardando confirmação', confirmed: 'Confirmado', completed: 'Concluído', cancelled: 'Cancelado', no_show: 'Não compareceu',
+  scheduled: 'Aguardando confirmação', confirmed: 'Confirmado', completed: 'Finalizado', cancelled: 'Cancelado', no_show: 'Não compareceu',
 };
 const COLOR: Record<AppointmentStatus, string> = {
   scheduled: 'var(--warning)', confirmed: 'var(--primary)', completed: 'var(--success)', cancelled: 'var(--error)', no_show: 'var(--error)',
@@ -19,6 +19,15 @@ const NOTICE: Record<string, string> = {
   confirmed: 'agendamento confirmado', rescheduled: 'horário alterado', cancelled: 'cancelado pelo estabelecimento',
   completed: 'atendimento concluído', no_show: 'falta registrada',
 };
+type Tab = 'scheduled' | 'confirmed' | 'completed' | 'cancelled';
+const TABS: { id: Tab; label: string; empty: string }[] = [
+  { id: 'scheduled', label: 'Aguardando confirmação', empty: 'Você não tem agendamentos aguardando confirmação.' },
+  { id: 'confirmed', label: 'Confirmado', empty: 'Você não tem agendamentos confirmados.' },
+  { id: 'completed', label: 'Finalizado', empty: 'Você não tem agendamentos finalizados.' },
+  { id: 'cancelled', label: 'Cancelado', empty: 'Você não tem agendamentos cancelados.' },
+];
+/** Falta (no_show) fica junto dos cancelados. */
+const tabOf = (s: AppointmentStatus): Tab => (s === 'no_show' ? 'cancelled' : s);
 const isOpen = (s: AppointmentStatus) => s === 'scheduled' || s === 'confirmed';
 const key = (a: Appointment) => a.date + ' ' + a.time;
 const fmt = (d: string) => parseDateKey(d).toLocaleDateString('pt-BR');
@@ -38,7 +47,7 @@ const Thumb = ({ businessId }: { businessId: string }) => {
   return <div className="appt-thumb" style={{ background: 'var(--light-gray)', overflow: 'hidden' }}><Img src={src} /></div>;
 };
 
-interface Group { id: string; items: Appointment[]; upcoming: boolean; sortKey: string }
+interface Group { id: string; items: Appointment[]; main: Appointment; tab: Tab; upcoming: boolean; sortKey: string }
 
 const hoursUntil = (a: Appointment) => {
   const d = parseDateKey(a.date);
@@ -51,7 +60,7 @@ export const Appointments = () => {
   const { user, ready, profile } = useAuth();
   const [list, setList] = useState<(Appointment & { clientNotice?: { type?: string }; reviewed?: boolean })[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
+  const [picked, setPicked] = useState<Tab | null>(null);
   const [cancel, setCancel] = useState<Appointment | null>(null);
   const [busy, setBusy] = useState(false);
   const notices = useRef<Map<string, string>>(new Map());
@@ -79,13 +88,15 @@ export const Appointments = () => {
     });
     const out: Group[] = [...map.entries()].map(([id, items]) => {
       items.sort((a, b) => key(a).localeCompare(key(b)));
+      // pacote: vale a próxima sessão em aberto; sem nenhuma, a última finalizada
       const next = items.find((a) => isOpen(a.status) && a.date >= today);
-      return { id, items, upcoming: !!next, sortKey: next ? key(next) : key(items[items.length - 1]) };
+      const last = [...items].reverse();
+      const main = next || last.find((a) => isOpen(a.status)) || last.find((a) => a.status === 'completed') || last[0];
+      return { id, items, main, tab: tabOf(main.status), upcoming: !!next, sortKey: key(main) };
     });
-    return {
-      upcoming: out.filter((g) => g.upcoming).sort((a, b) => a.sortKey.localeCompare(b.sortKey)),
-      past: out.filter((g) => !g.upcoming).sort((a, b) => b.sortKey.localeCompare(a.sortKey)),
-    };
+    // primeiro os próximos (do mais perto ao mais longe), depois os que já passaram (mais recentes antes)
+    return out.sort((a, b) => (a.upcoming !== b.upcoming ? (a.upcoming ? -1 : 1)
+      : a.upcoming ? a.sortKey.localeCompare(b.sortKey) : b.sortKey.localeCompare(a.sortKey)));
   }, [list]);
 
   if (!ready) return <Spinner />;
@@ -101,7 +112,12 @@ export const Appointments = () => {
     );
   }
 
-  const shown = groups[tab];
+  // ao abrir: a aba que tem novidade; senão a primeira com agendamento em aberto
+  const tab: Tab = picked
+    || groups.find((g) => notices.current.has(g.id))?.tab
+    || (['scheduled', 'confirmed'] as const).find((t) => groups.some((g) => g.tab === t && g.upcoming))
+    || 'scheduled';
+  const shown = groups.filter((g) => g.tab === tab);
   const today = todayKey();
   const doCancel = async () => {
     if (!cancel) return;
@@ -121,21 +137,22 @@ export const Appointments = () => {
     <>
       {header}
       <div className="tabs2" role="tablist">
-        <button role="tab" aria-selected={tab === 'upcoming'} onClick={() => setTab('upcoming')}>Próximos</button>
-        <button role="tab" aria-selected={tab === 'past'} onClick={() => setTab('past')}>Anteriores</button>
+        {TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setPicked(t.id)}>{t.label}</button>
+        ))}
       </div>
       {err ? <div className="notice err">{err}</div> : null}
       {list === null && !err ? <Spinner /> : null}
       {list !== null && !shown.length ? (
         <div className="empty-box">
-          <p>{tab === 'upcoming' ? 'Você não tem agendamentos próximos.' : 'Você não tem agendamentos anteriores.'}</p>
-          {tab === 'upcoming' ? <Link to="/" className="btn">Agendar Serviço</Link> : null}
+          <p>{TABS.find((t) => t.id === tab)!.empty}</p>
+          {tab === 'scheduled' || tab === 'confirmed' ? <Link to="/" className="btn">Agendar Serviço</Link> : null}
         </div>
       ) : null}
       <div className="appt-list">
-        {tab === 'upcoming' && shown.length ? <PushCard compact /> : null}
+        {(tab === 'scheduled' || tab === 'confirmed') && shown.length ? <PushCard compact /> : null}
         {shown.map((g) => {
-          const item = g.items.find((a) => isOpen(a.status) && a.date >= today) || g.items[0];
+          const item = g.main;
           const pkg = g.items.length > 1;
           const total = g.items.reduce((s, a) => s + (Number(a.price) || 0), 0);
           const notice = notices.current.get(g.id);
@@ -159,10 +176,10 @@ export const Appointments = () => {
                       ))}
                     </div>
                   ) : (
-                    <div className="dtl">
-                      <span className="dt">{fmt(item.date)} às {item.time}</span>
-                      <span className="stt" style={{ color: COLOR[item.status] }}>{TEXT[item.status]}</span>
-                    </div>
+                    <>
+                      <div className="dt">{fmt(item.date)} às {item.time}</div>
+                      <div className="stt" style={{ color: COLOR[item.status] }}>{TEXT[item.status]}</div>
+                    </>
                   )}
                   {(pkg ? total : item.price) ? <div className="pr">{brl(pkg ? total : item.price)}</div> : null}
                   <Link to={`/e/${item.businessId}`} className="hint">Ver estabelecimento</Link>

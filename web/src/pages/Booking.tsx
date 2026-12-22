@@ -269,15 +269,15 @@ export const Booking = () => {
         <Sheet onClose={() => !saving && setConfirm(false)} label="Confirmar agendamento">
           <h2>Confirmar agendamento</h2>
           <div className="white-box">
-            <div className="info-row"><span style={{ flex: 1 }}>Serviço</span><strong>{service.name}</strong></div>
-            <div className="info-row"><span style={{ flex: 1 }}>Profissional</span><strong>{pro.name}</strong></div>
-            <div className="info-row"><span style={{ flex: 1 }}>Local</span><strong style={{ textAlign: 'right' }}>{biz.name}</strong></div>
+            <div className="info-row"><span>Serviço</span><strong>{service.name}</strong></div>
+            <div className="info-row"><span>Profissional</span><strong>{pro.name}</strong></div>
+            <div className="info-row"><span>Local</span><strong>{biz.name}</strong></div>
             {picks.map((p, i) => (
               <div className="info-row" key={i}>
-                <span style={{ flex: 1 }}>{n > 1 ? `${i + 1}ª sessão` : 'Quando'}</span><strong>{shortDate(p.date)}, {p.time}</strong>
+                <span>{n > 1 ? `${i + 1}ª sessão` : 'Quando'}</span><strong>{shortDate(p.date)}, {p.time}</strong>
               </div>
             ))}
-            <div className="info-row"><span style={{ flex: 1 }}>Valor{n > 1 ? ' do pacote' : ''}</span><strong>{money(finalPrice(service))}</strong></div>
+            <div className="info-row"><span>Valor{n > 1 ? ' do pacote' : ''}</span><strong>{money(finalPrice(service))}</strong></div>
           </div>
           <p style={{ fontSize: 13, color: 'var(--light-text)', marginTop: 12 }}>
             Cancelamentos com menos de 24 horas de antecedência podem ser cobrados.
