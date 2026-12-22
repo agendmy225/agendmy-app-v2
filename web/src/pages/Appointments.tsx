@@ -3,8 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { isStaff, useAuth } from '../auth';
 import type { Appointment, AppointmentStatus } from '../lib/types';
-import { cancelAppointment, getBusiness, markRead, watchMyAppointments } from '../lib/data';
-import { friendlyError, longDate } from '../lib/format';
+import { cancelAppointment, getBusiness, getService, markRead, watchMyAppointments } from '../lib/data';
+import { finalPrice, friendlyError, longDate, promoPct } from '../lib/format';
 import { parseDateKey, todayKey } from '../lib/schedule';
 import { Img, Sheet, Spinner, toast } from '../components/ui';
 import { PushCard } from '../components/PushCard';
@@ -45,6 +45,31 @@ const Thumb = ({ businessId }: { businessId: string }) => {
     };
   }, [businessId]);
   return <div className="appt-thumb" style={{ background: 'var(--light-gray)', overflow: 'hidden' }}><Img src={src} /></div>;
+};
+
+/** Valor do card; em promoção mostra também o preço cheio e a % de desconto. */
+const Price = ({ item, total, sessions }: { item: Appointment; total: number; sessions: number }) => {
+  const saved = Number(item.discountPercentage) > 0 && Number(item.originalPrice) > 0;
+  const [promo, setPromo] = useState<{ pct: number; old: number } | null>(null);
+  const { businessId, serviceId } = item;
+  useEffect(() => {
+    let alive = true;
+    setPromo(null);
+    if (saved || !serviceId || !total) return;
+    // agendamentos antigos não guardam a promoção: só mostra se o valor pago bate com a promoção atual
+    getService(businessId, serviceId).then((s) => {
+      if (alive && s && promoPct(s) && Math.abs(finalPrice(s) - total) < 0.05) setPromo({ pct: promoPct(s), old: Number(s.price) });
+    }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [saved, businessId, serviceId, total]);
+  const p = saved ? { pct: Number(item.discountPercentage), old: Number(item.originalPrice) * sessions } : promo;
+  return (
+    <div className="pr">
+      {p ? <><span className="price-old">{brl(p.old)}</span> </> : null}
+      {brl(total)}
+      {p ? <span className="disc">-{p.pct}%</span> : null}
+    </div>
+  );
 };
 
 interface Group { id: string; items: Appointment[]; main: Appointment; tab: Tab; upcoming: boolean; sortKey: string }
@@ -181,7 +206,7 @@ export const Appointments = () => {
                       <div className="stt" style={{ color: COLOR[item.status] }}>{TEXT[item.status]}</div>
                     </>
                   )}
-                  {(pkg ? total : item.price) ? <div className="pr">{brl(pkg ? total : item.price)}</div> : null}
+                  {(pkg ? total : item.price) ? <Price item={item} total={pkg ? total : Number(item.price)} sessions={g.items.length} /> : null}
                   <Link to={`/e/${item.businessId}`} className="hint">Ver estabelecimento</Link>
                 </div>
               </div>

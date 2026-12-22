@@ -3,7 +3,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { isStaff, useAuth } from '../auth';
 import type { Business, Professional, Service } from '../lib/types';
 import { createBooking, getBusiness, getFreeSlots, getProfessionals, getService, isBookable } from '../lib/data';
-import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, professionalsForService, sessionsOf, shortDate } from '../lib/format';
+import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, professionalsForService, promoPct, sessionsOf, shortDate } from '../lib/format';
 import { bookingDays, formatDuration, parseDateKey, parseDurationMin, resolveDayWindow, toDateKey, todayKey } from '../lib/schedule';
 import { Avatar, BackButton, MI, Sheet, Spinner } from '../components/ui';
 import { PushCard } from '../components/PushCard';
@@ -259,7 +259,7 @@ export const Booking = () => {
 
       <div className="summary-bar">
         <div className="grow">
-          <strong>{money(finalPrice(service))}</strong>
+          <strong>{money(finalPrice(service))}{promoPct(service) ? <span className="disc">-{promoPct(service)}%</span> : null}</strong>
           {statusText}
         </div>
         <button className="btn" disabled={!full || !pro || !bookable || !user || staffUser} onClick={() => setConfirm(true)}>Continuar</button>
@@ -277,7 +277,11 @@ export const Booking = () => {
                 <span>{n > 1 ? `${i + 1}ª sessão` : 'Quando'}</span><strong>{shortDate(p.date)}, {p.time}</strong>
               </div>
             ))}
-            <div className="info-row"><span>Valor{n > 1 ? ' do pacote' : ''}</span><strong>{money(finalPrice(service))}</strong></div>
+            <div className="info-row"><span>Valor{n > 1 ? ' do pacote' : ''}</span><strong>
+              {promoPct(service) ? <><span className="price-old">{money(service.price)}</span> </> : null}
+              {money(finalPrice(service))}
+              {promoPct(service) ? <span className="disc">-{promoPct(service)}%</span> : null}
+            </strong></div>
           </div>
           <p style={{ fontSize: 13, color: 'var(--light-text)', marginTop: 12 }}>
             Cancelamentos com menos de 24 horas de antecedência podem ser cobrados.

@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Business, Professional, Review, Service } from '../lib/types';
 import { getBusiness, getProfessionals, getReviews, getServices, isBookable } from '../lib/data';
 import {
-  directionsUrl, finalPrice, fullAddress, instagramUrl, money, professionalsForService, promoActive, ratingText, sessionsOf, toMillis, whatsappUrl,
+  directionsUrl, finalPrice, fullAddress, instagramUrl, money, professionalsForService, promoActive, promoPct, ratingText, sessionsOf, toMillis, whatsappUrl,
 } from '../lib/format';
 import { formatDurationSafe } from '../lib/format';
 import { BusinessMap } from '../components/LazyMap';
@@ -195,7 +195,7 @@ export const BusinessPage = () => {
                     <span>
                       <span className="price-old">{money(s.price)}</span>
                       <span className="price-promo">{money(finalPrice(s))}</span>
-                      {s.discountPercentage ? <span className="disc">-{s.discountPercentage}%</span> : null}
+                      {promoPct(s) ? <span className="disc">-{promoPct(s)}%</span> : null}
                     </span>
                   ) : <span className="price">{money(s.price)}</span>}
                   {n > 1 ? <span className="pkg-tag">Pacote: {n} sessões</span> : null}
