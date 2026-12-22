@@ -62,6 +62,13 @@ export const Panel = () => {
   const [selDay, setSelDay] = useState(todayKey());
   const today = todayKey();
 
+  // re-renderiza a cada minuto para o atendimento passar sozinho para "Finalizar o agendamento"
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 60000);
+    return () => clearInterval(t);
+  }, []);
+
   useEffect(() => {
     setFilter(startFilter());
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -102,7 +109,7 @@ export const Panel = () => {
     out.sort((a, b) => (desc(filter) ? k(b.items[0]).localeCompare(k(a.items[0])) : k(a.items[0]).localeCompare(k(b.items[0]))));
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, filter, today]);
+  }, [all, filter, today, tick]);
 
   const calPro: Professional | null = isOwner ? (ctx.professionals.find((p) => p.id === proFilter) || null) : ctx.professional;
   const proOf = (a: StaffAppt): Professional | null =>
