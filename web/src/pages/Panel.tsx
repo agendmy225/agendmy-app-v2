@@ -12,9 +12,9 @@ import { SlotPicker } from '../components/SlotPicker';
 import { PushCard } from '../components/PushCard';
 import { normalizeText } from '../lib/cityLocation';
 
-type Filter = 'overdue' | 'pending' | 'today' | 'upcoming' | 'completed' | 'cancelled' | 'all' | 'history';
+type Filter = 'overdue' | 'pending' | 'confirmed' | 'today' | 'upcoming' | 'completed' | 'cancelled' | 'all' | 'history';
 const OWNER_FILTERS: [Filter, string][] = [
-  ['overdue', 'A finalizar'], ['pending', 'A confirmar'], ['today', 'Hoje'], ['upcoming', 'Próximos'], ['completed', 'Concluídos'], ['cancelled', 'Cancelados e faltas'], ['all', 'Todos'],
+  ['pending', 'Aguardando confirmação'], ['confirmed', 'Confirmados'], ['overdue', 'Finalizar o agendamento'], ['cancelled', 'Cancelados ou falta'], ['all', 'Todos'],
 ];
 const PRO_FILTERS: [Filter, string][] = [['today', 'Hoje'], ['upcoming', 'Próximos'], ['pending', 'A confirmar'], ['overdue', 'A finalizar'], ['history', 'Histórico']];
 const STATUS: Record<AppointmentStatus, { label: string; color: string }> = {
@@ -78,7 +78,8 @@ export const Panel = () => {
   const pick = (f: Filter, l: StaffAppt[]) => {
     switch (f) {
       case 'overdue': return l.filter((a) => isOverdue(a));
-      case 'pending': return l.filter((a) => a.status === 'scheduled' && a.date >= today);
+      case 'pending': return l.filter((a) => a.status === 'scheduled' && !isOverdue(a));
+      case 'confirmed': return l.filter((a) => a.status === 'confirmed' && !isOverdue(a));
       case 'today': return l.filter((a) => a.date === today && a.status !== 'cancelled');
       case 'upcoming': return l.filter((a) => isOpen(a.status) && a.date >= today);
       case 'completed': return l.filter((a) => a.status === 'completed');
@@ -295,7 +296,7 @@ export const Panel = () => {
           <div className={`fchips${isOwner ? '' : ' wrap'}`}>
             {filters.map(([f, label]) => (
               <button key={f} className={`fchip${isOwner ? '' : ' card-bg'}${filter === f ? ' active' : ''}`} onClick={() => setFilter(f)}>
-                {label}{!isOwner || f === 'overdue' || f === 'pending' || f === 'today' || f === 'upcoming' ? ` (${pick(f, all).length})` : ''}
+                {label}{!isOwner || f !== 'all' ? ` (${pick(f, all).length})` : ''}
               </button>
             ))}
           </div>
