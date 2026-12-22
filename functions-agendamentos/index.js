@@ -272,6 +272,9 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
   const promo = svc.isPromotionActive && Number(svc.promotionalPrice) > 0 ? Number(svc.promotionalPrice) : 0;
   const fullPrice = promo || Number(svc.price) || 0;
   const perSession = Math.round((fullPrice / sessions.length) * 100) / 100;
+  // promocao guardada no agendamento: o card continua mostrando a % depois que ela acaba
+  const tablePrice = Number(svc.price) || 0;
+  const hasDiscount = promo > 0 && promo < tablePrice;
 
   const user = userSnap.exists ? userSnap.data() || {} : {};
   const email = (req.auth.token && req.auth.token.email) || user.email || '';
@@ -332,6 +335,10 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
         createdAt: now,
         updatedAt: now,
       };
+      if (hasDiscount) {
+        appt.originalPrice = Math.round((tablePrice / sessions.length) * 100) / 100;
+        appt.discountPercentage = Math.round(Number(svc.discountPercentage)) || Math.round((1 - promo / tablePrice) * 100);
+      }
       if (packageId) {
         appt.packageId = packageId;
       }

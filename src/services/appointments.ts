@@ -35,6 +35,8 @@ export interface Appointment {
   professionalName: string;
   businessName: string;
   price: number;
+  originalPrice?: number;
+  discountPercentage?: number;
   duration: string;
   status: 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
   notes?: string;

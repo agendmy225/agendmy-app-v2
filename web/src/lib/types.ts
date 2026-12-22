@@ -92,6 +92,9 @@ export interface Appointment {
   date: string;
   time: string;
   price: number;
+  /** preço cheio e desconto, quando foi agendado em promoção */
+  originalPrice?: number;
+  discountPercentage?: number;
   duration: string;
   status: AppointmentStatus;
   packageId?: string;
