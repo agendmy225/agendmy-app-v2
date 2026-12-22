@@ -27,6 +27,8 @@ export interface Business {
   hasActivePromotions?: boolean;
   /** selo AgendMy recomenda (calculado pelo Admin) */
   recommended?: boolean;
+  /** destaque da tela inicial escolhido pelo Admin (sem valor: automatico, quem tem promocao) */
+  featuredMode?: 'on' | 'off' | 'auto';
   /** agendamentos validos (mantido pela funcao contarAgendamentos) */
   appointmentsCount?: number;
   gallery?: string[];

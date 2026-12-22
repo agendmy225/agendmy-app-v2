@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { lastUserType, useAuth } from '../auth';
 import { activeFilterCount, useFiltered, useHome } from '../lib/home';
 import { sortRecent, sortTopRated } from '../lib/cityLocation';
+import { isFeatured } from '../lib/featured';
 import type { Business } from '../lib/types';
 import { ratingText } from '../lib/format';
 import { BusinessMap } from '../components/LazyMap';
@@ -37,8 +38,10 @@ export const Home = () => {
   const recent = useMemo(() => sortRecent(list).slice(0, 20), [list]);
   const top = useMemo(() => sortTopRated(list).slice(0, 10), [list]);
   const promos = useMemo(() => list.filter((b) => b.hasActivePromotions), [list]);
-  // Mesma regra dos antigos Destaques (quem tem promoção ativa); quem tem o selo vem primeiro.
-  const recommended = useMemo(() => [...promos].sort((a, b) => Number(!!b.recommended) - Number(!!a.recommended)), [promos]);
+  // Destaques: quem tem promoção ativa, mais quem o Admin colocou e menos quem ele tirou.
+  // Primeiro os colocados pelo Admin, depois quem tem o selo.
+  const recommended = useMemo(() => list.filter(isFeatured).sort((a, b) =>
+    Number(b.featuredMode === 'on') - Number(a.featuredMode === 'on') || Number(!!b.recommended) - Number(!!a.recommended)), [list]);
   const searching = !!search.trim() || !!category;
   const [ads, setAds] = useState<Banner[]>([]);
   useEffect(() => watchActiveBanners(setAds), []);

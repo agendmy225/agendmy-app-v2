@@ -588,3 +588,87 @@ exports.contarAgendamentos = onDocumentWritten({ document: 'appointments/{id}', 
     }
   }
 });
+
+// ---------- contas (Painel Admin) ----------
+// Ajuda o cliente ou o dono com o login: ver o e-mail de acesso, trocar o e-mail e criar uma
+// senha nova. A senha atual nao pode ser vista por ninguem (o Firebase guarda so o hash dela).
+// So admin chama; cada alteracao fica registrada em adminLog, sem a senha.
+const isEmail = (s) => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+
+const AUTH_ERRORS = {
+  'auth/email-already-exists': ['already-exists', 'Esse e-mail já está em uso em outra conta.'],
+  'auth/invalid-email': ['invalid-argument', 'E-mail inválido.'],
+  'auth/invalid-password': ['invalid-argument', 'Senha inválida. Use pelo menos 8 caracteres.'],
+  'auth/user-not-found': ['not-found', 'Esta pessoa não tem mais uma conta de acesso.'],
+};
+const authFail = (err) => {
+  const known = AUTH_ERRORS[err && err.code];
+  if (known) {
+    return new HttpsError(known[0], known[1]);
+  }
+  console.error('adminConta', err);
+  return new HttpsError('internal', 'Não foi possível concluir. Tente de novo.');
+};
+
+exports.adminConta = onCall({ region: REGION }, async (req) => {
+  if (!req.auth) {
+    throw new HttpsError('unauthenticated', 'Faça login para continuar.');
+  }
+  const adminUid = req.auth.uid;
+  const me = await db.collection('users').doc(adminUid).get();
+  if (!me.exists || me.get('role') !== 'admin') {
+    throw new HttpsError('permission-denied', 'Só o administrador pode fazer isso.');
+  }
+  const { uid, action } = req.data || {};
+  if (!isId(uid) || !['ver', 'email', 'senha'].includes(action)) {
+    throw new HttpsError('invalid-argument', 'Pedido inválido.');
+  }
+
+  const userRef = db.collection('users').doc(uid);
+  const [account, userSnap] = await Promise.all([
+    admin.auth().getUser(uid).catch((e) => { throw authFail(e); }),
+    userRef.get(),
+  ]);
+
+  if (action === 'ver') {
+    return {
+      email: account.email || '',
+      disabled: account.disabled === true,
+      lastLogin: account.metadata.lastSignInTime || null,
+      createdAt: account.metadata.creationTime || null,
+    };
+  }
+
+  // a conta de um administrador so muda por ele mesmo, em Editar Perfil
+  if (userSnap.exists && userSnap.get('role') === 'admin') {
+    throw new HttpsError('failed-precondition', 'Contas de administrador só podem ser alteradas em Editar Perfil.');
+  }
+
+  const now = admin.firestore.FieldValue.serverTimestamp();
+  const log = { action, targetUid: uid, targetName: (userSnap.exists && userSnap.get('name')) || '', adminUid, at: now };
+
+  if (action === 'email') {
+    const email = String((req.data || {}).email || '').trim().toLowerCase();
+    if (!isEmail(email)) {
+      throw new HttpsError('invalid-argument', 'E-mail inválido.');
+    }
+    await admin.auth().updateUser(uid, { email, emailVerified: false }).catch((e) => { throw authFail(e); });
+    if (userSnap.exists) {
+      await userRef.update({ email });
+    }
+    await db.collection('adminLog').add({ ...log, oldEmail: account.email || '', newEmail: email });
+    await pushToUser(uid, 'Seu e-mail de acesso mudou', 'O suporte do AgendMy trocou o e-mail da sua conta. Se não foi você que pediu, fale com o suporte.', { type: 'account' });
+    return { email };
+  }
+
+  const password = (req.data || {}).password;
+  if (typeof password !== 'string' || password.length < 8 || password.length > 100) {
+    throw new HttpsError('invalid-argument', 'A senha precisa ter pelo menos 8 caracteres.');
+  }
+  await admin.auth().updateUser(uid, { password }).catch((e) => { throw authFail(e); });
+  // sai dos aparelhos que estavam conectados com a senha antiga
+  await admin.auth().revokeRefreshTokens(uid).catch((e) => console.warn('adminConta: revogar', uid, e && e.message));
+  await db.collection('adminLog').add(log);
+  await pushToUser(uid, 'Sua senha foi alterada', 'O suporte do AgendMy criou uma senha nova para a sua conta. Se não foi você que pediu, fale com o suporte.', { type: 'account' });
+  return { email: account.email || '' };
+});

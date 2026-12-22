@@ -1,6 +1,6 @@
 // Painel Admin: igual ao AdminPanelScreen e telas de admin do app.
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { doc, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../auth';
@@ -29,7 +29,7 @@ const money = (v: number) => {
 };
 const DAY = 864e5;
 
-const Header = ({ icon, title, sub, back = '/admin' }: { icon: string; title: string; sub?: ReactNode; back?: string }) => {
+export const Header = ({ icon, title, sub, back = '/admin' }: { icon: string; title: string; sub?: ReactNode; back?: string }) => {
   const nav = useNavigate();
   return (
     <header className="ann-header">
@@ -41,7 +41,7 @@ const Header = ({ icon, title, sub, back = '/admin' }: { icon: string; title: st
   );
 };
 
-const AdminGate = ({ children }: { children: ReactNode }) => {
+export const AdminGate = ({ children }: { children: ReactNode }) => {
   const { profile, ready } = useAuth();
   const loc = useLocation();
   if (!ready) return <Spinner />;
@@ -69,14 +69,15 @@ const SearchBox = ({ value, onChange, placeholder }: { value: string; onChange: 
 
 // ---------------- Painel ----------------
 const SECTIONS = [
-  ['store', 'Estabelecimentos', 'Listar, ativar e desativar', '/admin/estabelecimentos'],
+  ['store', 'Estabelecimentos', 'Editar, destacar, ativar e falar com o dono', '/admin/estabelecimentos'],
   ['money-off', 'Inadimplentes', 'Donos com pagamento pendente', '/admin/inadimplentes'],
-  ['people', 'Usuários', 'Clientes e proprietários', '/admin/usuarios'],
+  ['people', 'Usuários', 'Login, senha e mensagem', '/admin/usuarios'],
   ['insights', 'Analytics', 'Por cidade e estado', '/admin/analytics'],
-  ['star-rate', 'Avaliações', 'Moderação global', '/admin/avaliacoes'],
+  ['star-rate', 'Avaliações', 'Aprovar e tirar avaliações', '/admin/avaliacoes'],
   ['category', 'Categorias', 'Gerenciar categorias de serviço', '/admin/categorias'],
   ['view-carousel', 'Propagandas', 'Carrossel do topo da tela inicial', '/admin/propagandas'],
   ['verified', 'Selo AgendMy', 'Quem é recomendado e dar ou tirar o selo', '/admin/selo'],
+  ['support-agent', 'Suporte', 'Conversas com os donos', '/admin/suporte'],
   ['campaign', 'Comunicados', 'Enviar notificações', '/admin/comunicados'],
 ];
 export const AdminPanel = () => (
@@ -126,12 +127,12 @@ export const AdminEstablishments = () => {
         <div style={{ padding: '0 16px 24px' }}>
           {!shown.length ? <p className="empty-text">Nenhum estabelecimento encontrado.</p> : shown.map((b) => (
             <div key={b.id} className="adm-card row">
-              <div style={{ flex: 1, minWidth: 0 }}>
+              <Link to={`/admin/estabelecimentos/${b.id}`} style={{ flex: 1, minWidth: 0 }}>
                 <b className="ell">{b.name || 'Sem nome'}</b>
                 <small className="ell">{[b.city, b.state].filter(Boolean).join(' - ') || 'Sem cidade'}{b.rating ? ` - ${b.rating.toFixed(1)} estrelas` : ''}</small>
                 <span className="adm-status" style={{ color: b.active ? 'var(--success)' : 'var(--error)' }}><i style={{ background: b.active ? 'var(--success)' : 'var(--error)' }} />{b.active ? 'Ativo' : 'Inativo'}</span>
-              </div>
-              <Link to={`/e/${b.id}`} className="adm-link" aria-label="Ver página"><MI n="open-in-new" size={20} color="var(--primary)" /></Link>
+              </Link>
+              <Link to={`/admin/estabelecimentos/${b.id}`} className="adm-link" aria-label={`Gerenciar ${b.name}`}><MI n="edit" size={20} color="var(--primary)" /></Link>
               <button className="adm-toggle" style={{ background: b.active ? 'var(--error)' : 'var(--success)' }} disabled={busy === b.id} onClick={() => toggle(b)}>
                 {busy === b.id ? '…' : b.active ? 'Desativar' : 'Ativar'}
               </button>
@@ -251,7 +252,7 @@ export const AdminUsers = () => {
       {list === null ? <Spinner text="Carregando usuários..." /> : (
         <div style={{ padding: '0 16px 24px' }}>
           {!shown.length ? <p className="empty-text">Nenhum usuário encontrado.</p> : shown.map((u) => (
-            <div key={u.uid} className="adm-card row">
+            <Link key={u.uid} to={`/admin/usuarios/${u.uid}`} className="adm-card row">
               <span className="adm-ic"><MI n={u.userType === 'owner' ? 'store' : u.userType === 'professional' ? 'badge' : 'person'} size={22} color="var(--primary)" /></span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="adm-top"><b className="ell">{u.name || 'Sem nome'}</b>{u.role === 'admin' ? <span className="badge" style={{ background: 'var(--brand-red)' }}>Admin</span> : null}</div>
@@ -259,7 +260,8 @@ export const AdminUsers = () => {
                 <small>{typeLabel(u.userType)} - desde {u.createdAt ? u.createdAt.toLocaleDateString('pt-BR') : 'data desconhecida'}</small>
                 {u.userType === 'owner' ? <small style={{ color: u.businessId ? 'var(--success)' : 'var(--warning)', fontWeight: 600 }}>{u.businessId ? 'Negócio cadastrado' : 'Ainda sem negócio'}</small> : null}
               </div>
-            </div>
+              <MI n="chevron-right" color="var(--light-text)" />
+            </Link>
           ))}
         </div>
       )}
@@ -340,7 +342,7 @@ export const AdminAnalytics = () => {
 
 // ---------------- Avaliacoes ----------------
 type RF = 'pending' | 'approved' | 'rejected' | 'all';
-const RST: Record<string, [string, string]> = { pending: ['Pendente', 'var(--warning)'], approved: ['Aprovada', 'var(--success)'], rejected: ['Rejeitada', 'var(--error)'] };
+const RST: Record<string, [string, string]> = { pending: ['Pendente', 'var(--warning)'], approved: ['Aprovada', 'var(--success)'], rejected: ['Fora do ar', 'var(--error)'] };
 const stars = (v: number) => {
   const n = Math.max(0, Math.min(5, Math.round(v)));
   return '★'.repeat(n) + '☆'.repeat(5 - n);
@@ -348,7 +350,11 @@ const stars = (v: number) => {
 export const AdminReviews = () => {
   const [list, setList] = useState<AdminReview[] | null>(null);
   const [err, setErr] = useState(false);
-  const [f, setF] = useState<RF>('pending');
+  // aberto pela ficha de um estabelecimento: mostra todas as avaliacoes so dele
+  const [params, setParams] = useSearchParams();
+  const only = params.get('loja');
+  const [f, setF] = useState<RF>(only ? 'all' : 'pending');
+  const [star, setStar] = useState(0);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const load = useCallback(() => {
@@ -356,7 +362,9 @@ export const AdminReviews = () => {
   }, []);
   useEffect(load, [load]);
   const setStatus = async (r: AdminReview, status: 'approved' | 'rejected') => {
-    if (!window.confirm(`Deseja ${status === 'approved' ? 'aprovar' : 'rejeitar'} a avaliação de ${r.userName} em "${r.businessName}"?`)) return;
+    if (!window.confirm(status === 'approved'
+      ? `Colocar no ar a avaliação de ${r.userName} em "${r.businessName}"? As estrelas dela entram na nota.`
+      : `Tirar a avaliação de ${r.userName} de "${r.businessName}"? Ela some da página e as estrelas dela saem da nota. Você pode colocar de volta depois.`)) return;
     setBusy(r.path);
     try {
       if (!r.isLegacy && r.businessId) {
@@ -372,15 +380,17 @@ export const AdminReviews = () => {
       setBusy(null);
     }
   };
-  const all = list || [];
+  const all = (list || []).filter((r) => !only || r.businessId === only);
   const n = (k: RF) => (k === 'all' ? all.length : all.filter((r) => r.status === k).length);
   const t = normalizeText(q);
-  const shown = all.filter((r) => (f === 'all' || r.status === f) && (!t || normalizeText(`${r.businessName} ${r.userName} ${r.comment}`).includes(t)));
-  const FL: [RF, string][] = [['pending', 'Pendentes'], ['approved', 'Aprovadas'], ['rejected', 'Rejeitadas'], ['all', 'Todas']];
+  const shown = all.filter((r) => (f === 'all' || r.status === f) && (!star || Math.round(r.rating) === star) && (!t || normalizeText(`${r.businessName} ${r.userName} ${r.comment}`).includes(t)));
+  const FL: [RF, string][] = [['pending', 'Pendentes'], ['approved', 'Aprovadas'], ['rejected', 'Fora do ar'], ['all', 'Todas']];
   return (
     <AdminGate>
       <Header icon="star-rate" title="Avaliações" sub={`${all.length} no total - ${n('pending')} pendentes`} />
       <div className="fchips wrap">{FL.map(([k, l]) => <button key={k} className={`fchip${f === k ? ' active' : ''}`} onClick={() => setF(k)}>{l} ({n(k)})</button>)}</div>
+      <div className="fchips">{[0, 5, 4, 3, 2, 1].map((s) => <button key={s} className={`fchip${star === s ? ' active' : ''}`} onClick={() => setStar(s)}>{s ? `${s} ★` : 'Todas as notas'}</button>)}</div>
+      {only ? <div className="notice">Só as avaliações de {all[0]?.businessName || 'um estabelecimento'}. <button className="link-btn" onClick={() => setParams({}, { replace: true })}>Ver de todos</button></div> : null}
       <SearchBox value={q} onChange={setQ} placeholder="Buscar estabelecimento, cliente ou comentário" />
       {list === null ? <Spinner text="Carregando avaliações..." /> : err ? (
         <div className="empty"><MI n="error-outline" size={48} color="var(--error)" /><p>Não foi possível carregar as avaliações.</p><button className="btn" onClick={load}>Tentar de novo</button></div>
@@ -399,8 +409,8 @@ export const AdminReviews = () => {
                 <div className="ag-actions">
                   {busy === r.path ? <Spinner /> : (
                     <>
-                      {r.status !== 'approved' ? <button className="abtn ok" onClick={() => setStatus(r, 'approved')}><MI n="check" size={16} /> Aprovar</button> : null}
-                      {r.status !== 'rejected' ? <button className="abtn danger" onClick={() => setStatus(r, 'rejected')}><MI n="close" size={16} /> Rejeitar</button> : null}
+                      {r.status !== 'approved' ? <button className="abtn ok" onClick={() => setStatus(r, 'approved')}><MI n="check" size={16} /> {r.status === 'rejected' ? 'Colocar de volta' : 'Aprovar'}</button> : null}
+                      {r.status !== 'rejected' ? <button className="abtn danger" onClick={() => setStatus(r, 'rejected')}><MI n="close" size={16} /> {r.status === 'approved' ? 'Tirar avaliação' : 'Rejeitar'}</button> : null}
                     </>
                   )}
                 </div>
