@@ -507,7 +507,8 @@ p { margin: 0; }
 .info-row + .info-row { border-top: 1px solid var(--light-gray); }
 .info-row > span { flex: none; color: var(--light-text); }
 /* preço em promoção no card de agendamento e na confirmação */
-.pr .disc, .info-row .disc, .summary-bar .disc { margin-left: 8px; font-weight: 700; white-space: nowrap; }
+.promo-line { display: block; width: fit-content; margin-top: 6px; background: var(--promo); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 8px; }
+.info-row .promo-line { margin-left: auto; }
 .pr .price-old, .info-row .price-old { font-weight: 400; }
 .info-row > strong { min-width: 0; text-align: right; overflow-wrap: anywhere; }
 .white-box { background: #fff; border-radius: 12px; padding: 4px 14px; box-shadow: var(--shadow-sm); }

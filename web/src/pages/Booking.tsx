@@ -259,7 +259,7 @@ export const Booking = () => {
 
       <div className="summary-bar">
         <div className="grow">
-          <strong>{money(finalPrice(service))}{promoPct(service) ? <span className="disc">-{promoPct(service)}%</span> : null}</strong>
+          <strong>{money(finalPrice(service))}</strong>
           {statusText}
         </div>
         <button className="btn" disabled={!full || !pro || !bookable || !user || staffUser} onClick={() => setConfirm(true)}>Continuar</button>
@@ -280,7 +280,7 @@ export const Booking = () => {
             <div className="info-row"><span>Valor{n > 1 ? ' do pacote' : ''}</span><strong>
               {promoPct(service) ? <><span className="price-old">{money(service.price)}</span> </> : null}
               {money(finalPrice(service))}
-              {promoPct(service) ? <span className="disc">-{promoPct(service)}%</span> : null}
+              {promoPct(service) ? <span className="promo-line">Promoção {promoPct(service)}% de desconto</span> : null}
             </strong></div>
           </div>
           <p style={{ fontSize: 13, color: 'var(--light-text)', marginTop: 12 }}>
