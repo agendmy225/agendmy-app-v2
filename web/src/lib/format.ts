@@ -55,6 +55,12 @@ export const whatsappUrl = (phone?: string) => {
 
 export const promoActive = (s: Service) => !!(s.isPromotionActive && Number(s.promotionalPrice) > 0);
 export const finalPrice = (s: Service) => (promoActive(s) ? Number(s.promotionalPrice) : Number(s.price) || 0);
+/** Desconto da promoção em %, ou 0 quando não há desconto de verdade. */
+export const promoPct = (s: Service): number => {
+  const old = Number(s.price) || 0;
+  if (!promoActive(s) || finalPrice(s) >= old) return 0;
+  return Math.round(Number(s.discountPercentage)) || Math.round((1 - finalPrice(s) / old) * 100);
+};
 export const sessionsOf = (s: Service) => Math.max(1, Math.floor(Number(s.numSessions) || 1));
 
 /** Profissionais que fazem o servico (mesma regra do app). */

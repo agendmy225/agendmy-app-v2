@@ -25,8 +25,18 @@ import { formatLocalDate, toLocalDateString } from '../../utils/localDate';
 // Usar o tipo Appointment importado, que é mais completo
 type AppointmentType = Appointment & { image?: string }; // Adicionar image opcional se necessário para UI
 
+type StatusTab = 'scheduled' | 'confirmed' | 'completed' | 'cancelled';
+const TABS: { id: StatusTab; label: string; empty: string }[] = [
+  { id: 'scheduled', label: 'Aguardando confirmação', empty: 'Você não tem agendamentos aguardando confirmação.' },
+  { id: 'confirmed', label: 'Confirmado', empty: 'Você não tem agendamentos confirmados.' },
+  { id: 'completed', label: 'Finalizado', empty: 'Você não tem agendamentos finalizados.' },
+  { id: 'cancelled', label: 'Cancelado', empty: 'Você não tem agendamentos cancelados.' },
+];
+// falta (no_show) fica junto dos cancelados
+const tabOf = (s: AppointmentType['status']): StatusTab => (s === 'no_show' ? 'cancelled' : s);
+
 const AppointmentsScreen: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'upcoming' | 'past'>('upcoming');
+  const [pickedTab, setPickedTab] = useState<StatusTab | null>(null);
   const [appointments, setAppointments] = useState<AppointmentType[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -164,18 +174,9 @@ const AppointmentsScreen: React.FC = () => {
     loadAppointments();
   };
 
-  // Filtrar agendamentos por status
-  // proximos: abertos e de hoje em diante, do mais perto para o mais longe
   const todayStr = toLocalDateString(new Date());
   const isOpenStatus = (s: AppointmentType['status']) => s === 'scheduled' || s === 'confirmed';
-  const upcomingAppointments = appointments
-    .filter((a: AppointmentType) => isOpenStatus(a.status) && a.date >= todayStr)
-    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-
-  // anteriores: concluidos, cancelados, faltas e os abertos cuja data ja passou
-  const pastAppointments = appointments
-    .filter((a: AppointmentType) => !isOpenStatus(a.status) || a.date < todayStr)
-    .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  const isUpcoming = (a: AppointmentType) => isOpenStatus(a.status) && a.date >= todayStr;
 
   const handleCancel = (item: AppointmentType) => {
     const start = new Date(`${item.date}T${item.time}:00`);
@@ -211,7 +212,7 @@ const AppointmentsScreen: React.FC = () => {
       case 'confirmed':
         return 'Confirmado';
       case 'completed':
-        return 'Concluído';
+        return 'Finalizado';
       case 'cancelled':
         return 'Cancelado';
       case 'no_show':
@@ -254,11 +255,28 @@ const AppointmentsScreen: React.FC = () => {
         out.push({ key: a.id, main: a, sessions: [a] });
       }
     });
-    out.forEach((g) => g.sessions.sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time)));
+    out.forEach((g) => {
+      g.sessions.sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
+      // pacote: vale a proxima sessao em aberto; sem nenhuma, a ultima finalizada
+      const last = [...g.sessions].reverse();
+      g.main = g.sessions.find(isUpcoming)
+        || last.find((a) => isOpenStatus(a.status))
+        || last.find((a) => a.status === 'completed')
+        || last[0];
+    });
+    // primeiro os proximos (do mais perto ao mais longe), depois os que ja passaram (mais recentes antes)
+    out.sort((a, b) => {
+      const ua = isUpcoming(a.main);
+      if (ua !== isUpcoming(b.main)) {
+        return ua ? -1 : 1;
+      }
+      const ka = a.main.date + a.main.time;
+      const kb = b.main.date + b.main.time;
+      return ua ? ka.localeCompare(kb) : kb.localeCompare(ka);
+    });
     return out;
   };
-  const upcomingGroups = groupByPackage(upcomingAppointments);
-  const pastGroups = groupByPackage(pastAppointments);
+  const groups = groupByPackage(appointments);
 
   const openDetails = (item: AppointmentType) => navigation.navigate('AppointmentDetails', { appointmentId: item.id });
 
@@ -281,6 +299,14 @@ const AppointmentsScreen: React.FC = () => {
     const t = (s as any).clientNotice && (s as any).clientNotice.type;
     return NOTICE_LABELS[t] || 'atualização';
   };
+
+  // ao abrir: a aba que tem novidade; senao a primeira com agendamento em aberto
+  const withNotice = groups.find((g) => unreadNotice(g) !== null);
+  const activeTab: StatusTab = pickedTab
+    || (withNotice && tabOf(withNotice.main.status))
+    || (['scheduled', 'confirmed'] as const).find((t) => groups.some((g) => g.main.status === t && isUpcoming(g.main)))
+    || 'scheduled';
+  const shownGroups = groups.filter((g) => tabOf(g.main.status) === activeTab);
 
   const renderAppointmentItem = ({ item: group }: { item: AppointmentGroup }) => {
     const item = group.main;
@@ -324,7 +350,7 @@ const AppointmentsScreen: React.FC = () => {
               </Text>
             </View>
           )}
-          {(isPackage ? packageTotal : item.price) ? <Text style={styles.price}>{`R$ ${(isPackage ? packageTotal : item.price).toFixed(2).replace('.', ',')}`}</Text> : null}
+          {(isPackage ? packageTotal : item.price) ? <Text style={styles.price}>{`R$ ${(isPackage ? packageTotal : item.price).toFixed(2).replace('.', ',')}`}{Number(item.discountPercentage) > 0 ? <Text style={styles.discount}>{`   -${item.discountPercentage}%`}</Text> : null}</Text> : null}
           <Text style={styles.detailsHint}>Toque para ver os detalhes</Text>
         </View>
       </TouchableOpacity>
@@ -378,83 +404,40 @@ const AppointmentsScreen: React.FC = () => {
       </View>
 
       <View style={styles.tabContainer}>
-        <TouchableOpacity
-          style={[
-            styles.tabButton,
-            activeTab === 'upcoming' && styles.activeTabButton,
-          ]}
-          onPress={() => setActiveTab('upcoming')}
-        >
-          <Text
-            style={[
-              styles.tabButtonText,
-              activeTab === 'upcoming' && styles.activeTabButtonText,
-            ]}
+        {TABS.map((t) => (
+          <TouchableOpacity
+            key={t.id}
+            style={[styles.tabButton, activeTab === t.id && styles.activeTabButton]}
+            onPress={() => setPickedTab(t.id)}
           >
-            Próximos
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.tabButton,
-            activeTab === 'past' && styles.activeTabButton,
-          ]}
-          onPress={() => setActiveTab('past')}
-        >
-          <Text
-            style={[
-              styles.tabButtonText,
-              activeTab === 'past' && styles.activeTabButtonText,
-            ]}
-          >
-            Anteriores
-          </Text>
-        </TouchableOpacity>
+            <Text style={[styles.tabButtonText, activeTab === t.id && styles.activeTabButtonText]}>{t.label}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
 
-      {activeTab === 'upcoming' ? (
-        upcomingAppointments.length > 0 ? (
-          <FlatList
-            data={upcomingGroups}
-            renderItem={renderAppointmentItem}
-            keyExtractor={(g) => g.key}
-            contentContainerStyle={styles.appointmentsList}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={handleRefresh}
-                colors={[colors.primary]}
-              />
-            }
-          />
-        ) : (
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>Você não tem agendamentos próximos.</Text>
+      {shownGroups.length > 0 ? (
+        <FlatList
+          data={shownGroups}
+          renderItem={renderAppointmentItem}
+          keyExtractor={(g) => g.key}
+          contentContainerStyle={styles.appointmentsList}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              colors={[colors.primary]}
+            />
+          }
+        />
+      ) : (
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyText}>{TABS.find((t) => t.id === activeTab)?.empty}</Text>
+          {activeTab === 'scheduled' || activeTab === 'confirmed' ? (
             <TouchableOpacity style={styles.bookButton} onPress={() => navigation.navigate('HomeStack', { screen: 'Home' })}>
               <Text style={styles.bookButtonText}>Agendar Serviço</Text>
             </TouchableOpacity>
-          </View>
-        )
-      ) : (
-        pastAppointments.length > 0 ? (
-          <FlatList
-            data={pastGroups}
-            renderItem={renderAppointmentItem}
-            keyExtractor={(g) => g.key}
-            contentContainerStyle={styles.appointmentsList}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={handleRefresh}
-                colors={[colors.primary]}
-              />
-            }
-          />
-        ) : (
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>Você não tem agendamentos anteriores.</Text>
-          </View>
-        )
+          ) : null}
+        </View>
       )}
     </View>
   );
@@ -484,14 +467,17 @@ const styles = StyleSheet.create({
   tabButton: {
     flex: 1,
     paddingVertical: 12,
+    paddingHorizontal: 4,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   activeTabButton: {
     borderBottomWidth: 2,
     borderBottomColor: colors.primary,
   },
   tabButtonText: {
-    fontSize: 16,
+    fontSize: 13,
+    textAlign: 'center',
     color: colors.lightText,
   },
   activeTabButtonText: {
@@ -544,23 +530,25 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   appointmentDetails: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
+    marginTop: 2,
+    marginBottom: 10,
   },
   dateTime: {
-    fontSize: 12,
+    fontSize: 13,
     color: colors.lightText,
+    marginBottom: 4,
   },
   status: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: 'bold',
   },
   price: {
     fontSize: 14,
     fontWeight: 'bold',
     color: colors.primary,
+  },
+  discount: {
+    color: colors.success,
   },
   reviewButton: {
     backgroundColor: colors.primary,
