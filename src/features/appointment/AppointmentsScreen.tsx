@@ -350,8 +350,7 @@ const AppointmentsScreen: React.FC = () => {
               </Text>
             </View>
           )}
-          {(isPackage ? packageTotal : item.price) ? <Text style={styles.price}>{`R$ ${(isPackage ? packageTotal : item.price).toFixed(2).replace('.', ',')}`}</Text> : null}
-          {Number(item.discountPercentage) > 0 ? <Text style={styles.discount}>{`Promoção ${item.discountPercentage}% de desconto`}</Text> : null}
+          {(isPackage ? packageTotal : item.price) ? <Text style={styles.price}>{`R$ ${(isPackage ? packageTotal : item.price).toFixed(2).replace('.', ',')}`}{Number(item.discountPercentage) > 0 ? <Text style={styles.discount}>{`   -${item.discountPercentage}%`}</Text> : null}</Text> : null}
           <Text style={styles.detailsHint}>Toque para ver os detalhes</Text>
         </View>
       </TouchableOpacity>
@@ -549,10 +548,7 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   discount: {
-    fontSize: 13,
-    fontWeight: 'bold',
     color: colors.success,
-    marginTop: 4,
   },
   reviewButton: {
     backgroundColor: colors.primary,

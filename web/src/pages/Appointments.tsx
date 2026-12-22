@@ -67,7 +67,7 @@ const Price = ({ item, total, sessions }: { item: Appointment; total: number; se
     <div className="pr">
       {p ? <><span className="price-old">{brl(p.old)}</span> </> : null}
       {brl(total)}
-      {p ? <span className="promo-line">Promoção {p.pct}% de desconto</span> : null}
+      {p ? <span className="disc">-{p.pct}%</span> : null}
     </div>
   );
 };

@@ -280,7 +280,7 @@ export const Booking = () => {
             <div className="info-row"><span>Valor{n > 1 ? ' do pacote' : ''}</span><strong>
               {promoPct(service) ? <><span className="price-old">{money(service.price)}</span> </> : null}
               {money(finalPrice(service))}
-              {promoPct(service) ? <span className="promo-line">Promoção {promoPct(service)}% de desconto</span> : null}
+              {promoPct(service) ? <span className="disc">-{promoPct(service)}%</span> : null}
             </strong></div>
           </div>
           <p style={{ fontSize: 13, color: 'var(--light-text)', marginTop: 12 }}>
