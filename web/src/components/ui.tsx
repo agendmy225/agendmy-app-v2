@@ -27,7 +27,7 @@ export const Img = ({ src, alt = '', className }: { src?: string | null; alt?: s
 };
 
 /**
- * Capa do estabelecimento: tamanho fixo (16 por 9) com a foto inteira. Se a foto tiver
+ * Capa do estabelecimento: tamanho fixo (4 por 3, como a foto do celular deitado) com a foto inteira. Se a foto tiver
  * outro formato, a sobra e preenchida com a propria foto desfocada.
  */
 export const CoverPhoto = ({ src }: { src?: string | null }) => {
