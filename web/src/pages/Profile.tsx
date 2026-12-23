@@ -6,6 +6,8 @@ import { doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { useAuth } from '../auth';
 import { MI, Spinner, toast } from '../components/ui';
+import { openSupportChat } from '../lib/chat';
+import { friendlyError } from '../lib/format';
 import { useImage } from '../lib/images';
 import { pickFile, prepareImage, uploadBlob } from '../lib/upload';
 
@@ -132,6 +134,21 @@ const SUPPORT_EMAIL = 'agendmy@gmail.com';
 
 export const Support = () => {
   const { profile } = useAuth();
+  const nav = useNavigate();
+  const [opening, setOpening] = useState(false);
+  const canChat = profile?.userType === 'owner' && profile.role !== 'admin';
+  const chat = async () => {
+    if (!profile) return;
+    setOpening(true);
+    try {
+      const biz = profile.businessId ? await getDoc(doc(db, 'businesses', profile.businessId)).catch(() => null) : null;
+      nav(`/mensagens/${await openSupportChat({ target: profile.uid, businessId: profile.businessId, businessName: biz?.get('name') as string | undefined })}`);
+    } catch (e) {
+      toast(friendlyError(e));
+    } finally {
+      setOpening(false);
+    }
+  };
   const [topic, setTopic] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   const back = profile?.userType === 'owner' ? '/negocio' : profile?.userType === 'professional' ? '/meu-perfil' : '/conta';
@@ -147,6 +164,9 @@ export const Support = () => {
     <>
       <div className="screen-header" style={{ background: '#fff' }}><Back to={back} /><h1>Suporte</h1></div>
       <div className="form-page">
+        {canChat ? (
+          <button className="btn block" style={{ gap: 8, marginBottom: 20 }} disabled={opening} onClick={chat}><MI n="support-agent" size={20} /> {opening ? 'Abrindo…' : 'Conversar com o suporte'}</button>
+        ) : null}
         <h2 className="form-title" style={{ marginTop: 0 }}>Como podemos ajudar?</h2>
         <p className="hint" style={{ marginBottom: 12, fontSize: 14 }}>Selecione um tópico abaixo ou entre em contato diretamente conosco.</p>
         <div className="topics">

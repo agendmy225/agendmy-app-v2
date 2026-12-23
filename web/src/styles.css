@@ -682,6 +682,11 @@ p { margin: 0; }
 .adm-link { padding: 6px; flex: none; }
 .adm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .adm-actions button { border: 1px solid var(--primary); color: var(--primary); border-radius: 8px; padding: 7px 10px; font-size: 13px; font-weight: 600; background: #fff; }
+/* admin dentro do negocio de um dono */
+.manage-bar { position: sticky; top: 0; z-index: 950; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; background: #7a1f2b; color: #fff; font-size: 13px; }
+.manage-bar span.ell { flex: 1; min-width: 0; }
+.manage-bar button { flex: none; border: 1px solid #fff; border-radius: 8px; color: #fff; font-weight: 700; padding: 5px 14px; }
+.app.managing { --safe-top: 0px; }
 .adm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .adm-stat { background: #fff; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
 .adm-stat b { font-size: 22px; margin-top: 4px; }

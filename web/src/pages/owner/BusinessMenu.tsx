@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { StaffGate } from '../../components/StaffGate';
 import { MI, Sheet } from '../../components/ui';
 import { useAuth } from '../../auth';
+import { useManaged } from '../../lib/adminView';
 import { PushCard } from '../../components/PushCard';
 import { InstallSteps } from '../Account';
 import { OverdueNotice } from '../../components/OverdueNotice';
@@ -27,6 +28,8 @@ export const BusinessMenu = () => {
   const [params] = useSearchParams();
   const { logout, user, profile } = useAuth();
   const [unread, setUnread] = useState(0);
+  // admin dentro do negocio de um dono: as conversas e a conta continuam sendo as do proprio admin
+  const managing = !!useManaged() && profile?.role === 'admin';
   useEffect(() => (user ? watchChats(user.uid, (l) => setUnread(l.reduce((n, c) => n + (Number((c.unread || {})[user.uid]) > 0 ? 1 : 0), 0))) : undefined), [user]);
   const [sheet, setSheet] = useState<'push' | 'install' | null>(null);
   return (
@@ -46,14 +49,17 @@ export const BusinessMenu = () => {
               <Item icon="content-cut" label="Gerenciar Serviços" to="/negocio/servicos" />
               <Item icon="group" label="Gerenciar Profissionais" to="/negocio/profissionais" />
               <Item icon="local-offer" label="Gerenciar Promoções" sub="Desconto em % em cada serviço" to="/negocio/servicos?promo=1" />
-              <Item icon="chat" label="Mensagens" sub={unread ? `${unread} não lida${unread > 1 ? 's' : ''}` : 'Conversas com clientes'} to="/mensagens" badge={unread} />
+              {managing ? null : <Item icon="chat" label="Mensagens" sub={unread ? `${unread} não lida${unread > 1 ? 's' : ''}` : 'Conversas com clientes'} to="/mensagens" badge={unread} />}
               <Item icon="assessment" label="Relatórios Financeiros" sub="Receita, comissões e serviços" to="/negocio/relatorios" />
               <Item icon="star-rate" label="Gerenciar Avaliações" sub="Aprovar e responder" to="/negocio/avaliacoes" />
               <Item icon="settings" label="Configurações do Negócio" to="/negocio/config" />
               <Item icon="card-membership" label="Minha Assinatura" sub={subscriptionView(business as unknown as Record<string, unknown>).label} to="/negocio/assinatura" />
+              {managing ? null : <>
+              <Item icon="support-agent" label="Suporte AgendMy" sub="Fale direto com a nossa equipe" to="/suporte" />
               <Item icon="notifications" label="Notificações" sub="Avisos de novos agendamentos neste celular" onClick={() => setSheet('push')} />
               <Item icon="install-mobile" label="Instalar o AgendMy" sub="Ícone na tela do celular" onClick={() => setSheet('install')} />
               <Item icon="exit-to-app" label="Sair" onClick={logout} out />
+              </>}
             </div>
             {sheet === 'push' ? <Sheet onClose={() => setSheet(null)} label="Notificações"><h2>Notificações</h2><div style={{ margin: '0 -16px' }}><PushCard /></div></Sheet> : null}
             {sheet === 'install' ? <Sheet onClose={() => setSheet(null)} label="Instalar"><h2>Instalar o AgendMy</h2><InstallSteps /></Sheet> : null}

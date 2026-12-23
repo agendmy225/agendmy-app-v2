@@ -6,6 +6,8 @@ import { HomeProvider } from './lib/home';
 import { Home } from './pages/Home';
 import { BusinessPage } from './pages/BusinessPage';
 import { TabBar } from './components/TabBar';
+import { ManageBar } from './components/ManageBar';
+import { useManaged } from './lib/adminView';
 
 // Telas carregadas so quando abertas (o site abre mais rapido).
 const named = (load: () => Promise<unknown>, name: string) =>
@@ -47,6 +49,9 @@ const AdminCategories = named(() => import('./pages/admin/Admin'), 'AdminCategor
 const AdminNotices = named(() => import('./pages/admin/Admin'), 'AdminNotices');
 const AdminBanners = named(() => import('./pages/admin/Admin'), 'AdminBanners');
 const AdminSeals = named(() => import('./pages/admin/Admin'), 'AdminSeals');
+const AdminBusiness = named(() => import('./pages/admin/AdminAccess'), 'AdminBusiness');
+const AdminUser = named(() => import('./pages/admin/AdminAccess'), 'AdminUserPage');
+const AdminSupport = named(() => import('./pages/admin/AdminAccess'), 'AdminSupport');
 const EditProfile = named(() => import('./pages/Profile'), 'EditProfile');
 const Support = named(() => import('./pages/Profile'), 'Support');
 const Favorites = named(() => import('./pages/Favorites'), 'Favorites');
@@ -62,12 +67,15 @@ const Notices = () => {
 
 const Shell = () => {
   const loc = useLocation();
+  const { profile } = useAuth();
+  const managing = !!useManaged() && profile?.role === 'admin';
   const bare = /^\/(entrar|cadastro|auth)/.test(loc.pathname) || /\/agendar\//.test(loc.pathname) || /^\/mensagens\/./.test(loc.pathname);
   useEffect(() => {
     if (!/^\/e\//.test(loc.pathname)) window.scrollTo(0, 0);
   }, [loc.pathname]);
   return (
-    <div className="app" style={bare ? { paddingBottom: 0 } : undefined}>
+    <div className={`app${managing ? ' managing' : ''}`} style={bare ? { paddingBottom: 0 } : undefined}>
+      {managing ? <ManageBar /> : null}
       <Suspense fallback={<Spinner />}>
       <Routes>
         <Route path="/" element={<Home />} />
@@ -101,6 +109,9 @@ const Shell = () => {
         <Route path="/avaliar/:businessId" element={<ReviewPage />} />
         <Route path="/admin" element={<AdminPanel />} />
         <Route path="/admin/estabelecimentos" element={<AdminEstablishments />} />
+        <Route path="/admin/estabelecimentos/:id" element={<AdminBusiness />} />
+        <Route path="/admin/usuarios/:uid" element={<AdminUser />} />
+        <Route path="/admin/suporte" element={<AdminSupport />} />
         <Route path="/admin/inadimplentes" element={<AdminOverdue />} />
         <Route path="/admin/usuarios" element={<AdminUsers />} />
         <Route path="/admin/analytics" element={<AdminAnalytics />} />

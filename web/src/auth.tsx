@@ -1,11 +1,12 @@
 // Login do cliente: mesma conta do aplicativo (Firebase Auth + users/{uid}).
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail,
   setPersistence, signInWithEmailAndPassword, signOut, updateProfile, type User,
 } from 'firebase/auth';
 import { addDoc, collection, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
+import { stopManaging, useManaged } from './lib/adminView';
 
 export type UserType = 'client' | 'owner' | 'professional';
 export interface Profile {
@@ -166,13 +167,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setProfile(p);
   };
 
+  // admin cuidando do negocio de um dono: as telas do estabelecimento abrem com o negocio escolhido
+  const managed = useManaged();
+  const viewProfile = useMemo<Profile | null>(
+    () => (profile && profile.role === 'admin' && managed ? { ...profile, userType: 'owner', businessId: managed.id, professionalId: undefined } : profile),
+    [profile, managed],
+  );
+
   const value: AuthValue = {
-    user, profile, ready, login, signup,
+    user, profile: viewProfile, ready, login, signup,
     resetPassword: (email) => sendPasswordResetEmail(auth, email.trim()),
     refreshProfile: async () => {
       if (auth.currentUser) setProfile(await loadProfile(auth.currentUser));
     },
     logout: async () => {
+      stopManaging();
       if (auth.currentUser) {
         const m = await import('./lib/push').catch(() => null);
         if (m) await m.disablePush(auth.currentUser.uid);
