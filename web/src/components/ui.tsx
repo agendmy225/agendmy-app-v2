@@ -27,17 +27,23 @@ export const Img = ({ src, alt = '', className }: { src?: string | null; alt?: s
 };
 
 /**
- * Capa do estabelecimento: tamanho fixo (4 por 3, como a foto do celular deitado) com a foto inteira. Se a foto tiver
- * outro formato, a sobra e preenchida com a propria foto desfocada.
+ * Capa do estabelecimento: altura fixa, 16 por 9. Foto deitada (a do celular e 4 por 3)
+ * preenche a capa, cortando so um pouco em cima e embaixo. Foto em pe, quadrada ou em
+ * faixa aparece inteira, e a sobra e preenchida com a propria foto desfocada.
  */
 export const CoverPhoto = ({ src }: { src?: string | null }) => {
   const url = useImage(src);
+  const [fill, setFill] = useState(true);
+  useEffect(() => setFill(true), [url]);
   return (
     <div className="cover-photo">
       {url ? (
         <>
-          <img className="bg" src={url} alt="" aria-hidden="true" />
-          <img src={url} alt="" />
+          {fill ? null : <img className="bg" src={url} alt="" aria-hidden="true" />}
+          <img key="foto" className={fill ? 'fill' : ''} src={url} alt="" onLoad={(e) => {
+            const ratio = e.currentTarget.naturalWidth / e.currentTarget.naturalHeight;
+            setFill(ratio >= 1.3 && ratio <= 2.4);
+          }} />
         </>
       ) : null}
     </div>
