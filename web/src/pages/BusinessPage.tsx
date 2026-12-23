@@ -10,7 +10,7 @@ import {
 } from '../lib/format';
 import { formatDurationSafe } from '../lib/format';
 import { BusinessMap } from '../components/LazyMap';
-import { Avatar, BackButton, Img, MI, Sheet, Spinner, Stars, toast } from '../components/ui';
+import { Avatar, BackButton, CoverPhoto, Img, MI, Sheet, Spinner, Stars, toast } from '../components/ui';
 import { useAuth } from '../auth';
 import { hasCompletedHere, toggleFavorite, useFavorites } from '../lib/client';
 import { openChatWith } from '../lib/chat';
@@ -133,7 +133,7 @@ export const BusinessPage = () => {
   return (
     <div style={{ paddingBottom: 8 }}>
       <div className="biz-cover">
-        <Img src={biz.coverImage || biz.imageUrl} />
+        <CoverPhoto src={biz.coverImage || biz.imageUrl} />
         <div className="ov">
           <BackButton />
           <span style={{ display: 'flex', gap: 10 }}>

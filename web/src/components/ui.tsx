@@ -26,6 +26,29 @@ export const Img = ({ src, alt = '', className }: { src?: string | null; alt?: s
   return <img src={url} alt={alt} className={className} loading="lazy" />;
 };
 
+/**
+ * Capa do estabelecimento: mostra a foto inteira. A altura acompanha a foto, de
+ * 3 por 1 (deitada) ate quadrada; fora disso, a sobra e preenchida com a foto desfocada.
+ */
+export const CoverPhoto = ({ src }: { src?: string | null }) => {
+  const url = useImage(src);
+  const [ratio, setRatio] = useState(3);
+  useEffect(() => setRatio(3), [url]);
+  return (
+    <div className="cover-photo" style={{ aspectRatio: Math.min(3, Math.max(1, ratio)) }}>
+      {url ? (
+        <>
+          {ratio < 1 || ratio > 3 ? <img className="bg" src={url} alt="" aria-hidden="true" /> : null}
+          <img src={url} alt="" onLoad={(e) => {
+            const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+            if (w && h) setRatio(w / h);
+          }} />
+        </>
+      ) : null}
+    </div>
+  );
+};
+
 export const Stars = ({ value }: { value: number }) => {
   const v = Math.round(Number(value) || 0);
   return (
