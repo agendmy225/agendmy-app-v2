@@ -26,6 +26,30 @@ export const Img = ({ src, alt = '', className }: { src?: string | null; alt?: s
   return <img src={url} alt={alt} className={className} loading="lazy" />;
 };
 
+/**
+ * Capa do estabelecimento: altura fixa, 16 por 9. Foto deitada (a do celular e 4 por 3)
+ * preenche a capa, cortando so um pouco em cima e embaixo. Foto em pe, quadrada ou em
+ * faixa aparece inteira, e a sobra e preenchida com a propria foto desfocada.
+ */
+export const CoverPhoto = ({ src }: { src?: string | null }) => {
+  const url = useImage(src);
+  const [fill, setFill] = useState(true);
+  useEffect(() => setFill(true), [url]);
+  return (
+    <div className="cover-photo">
+      {url ? (
+        <>
+          {fill ? null : <img className="bg" src={url} alt="" aria-hidden="true" />}
+          <img key="foto" className={fill ? 'fill' : ''} src={url} alt="" onLoad={(e) => {
+            const ratio = e.currentTarget.naturalWidth / e.currentTarget.naturalHeight;
+            setFill(ratio >= 1.3 && ratio <= 2.4);
+          }} />
+        </>
+      ) : null}
+    </div>
+  );
+};
+
 export const Stars = ({ value }: { value: number }) => {
   const v = Math.round(Number(value) || 0);
   return (

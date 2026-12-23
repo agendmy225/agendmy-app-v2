@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Page, StaffGate } from '../../components/StaffGate';
-import { Avatar, Img, toast } from '../../components/ui';
+import { Avatar, CoverPhoto, Img, toast } from '../../components/ui';
 import { checkVideo, pickFile, prepareImage, removeFile, uploadBlob } from '../../lib/upload';
 import { saveBusiness } from '../../lib/owner';
 import { friendlyError } from '../../lib/format';
@@ -37,7 +37,7 @@ const Editor = ({ business }: { business: Business }) => {
     await run(field, async () => {
       const blob = field === 'logo'
         ? await prepareImage(file, { maxW: 512, maxH: 512, crop: 1 })
-        : await prepareImage(file, { maxW: 1200, maxH: 400, crop: 3 });
+        : await prepareImage(file, { maxW: 1600, maxH: 1600 });
       const path = `businesses/${id}/${field === 'logo' ? 'logo' : 'cover'}_${Date.now()}.jpg`;
       await uploadBlob(path, blob, 'image/jpeg');
       const old = business[field];
@@ -92,11 +92,11 @@ const Editor = ({ business }: { business: Business }) => {
       <p style={{ fontSize: 13, color: 'var(--cafe-2)', marginTop: 6 }}>Recortamos no meio, em formato quadrado.</p>
 
       <h2 className="form-title">Capa</h2>
-      <div className="cover-edit"><Img src={business.coverImage} /></div>
+      <p style={{ fontSize: 13, color: 'var(--cafe-2)', margin: '0 0 10px' }}><b>Use uma foto tirada com o celular deitado.</b> Ela preenche a capa toda. O app ajusta sozinho e corta só um pouco em cima e embaixo.</p>
+      <div className="cover-edit"><CoverPhoto src={business.coverImage} /></div>
       <button className="btn small ghost" style={{ marginTop: 10 }} disabled={!!busy} onClick={changeImage('coverImage')}>
         {busy === 'coverImage' ? 'Enviando…' : 'Trocar capa'}
       </button>
-      <p style={{ fontSize: 13, color: 'var(--cafe-2)', marginTop: 6 }}>Use uma foto na horizontal. Recortamos no formato da capa (3 por 1).</p>
 
       <h2 className="form-title">Galeria ({gallery.length} de {MAX_PHOTOS})</h2>
       <div className="thumbs">
