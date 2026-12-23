@@ -15,6 +15,7 @@ import { subscriptionView } from '../../lib/subscription';
 import type { Business } from '../../lib/types';
 import { ChatRow } from '../Chat';
 import { AdminGate, Header } from './Admin';
+import { AgendmyRatingCard } from './AgendmyRatingCard';
 
 const when = (s: string | null) => (s ? new Date(s).toLocaleDateString('pt-BR') : 'nunca');
 
@@ -242,10 +243,13 @@ const BusinessBody = ({ id }: { id: string }) => {
           <p className="hint" style={{ marginTop: 8 }}>No automático, ele aparece enquanto tiver promoção ativa. {!active ? 'Estabelecimento desativado não aparece na tela inicial.' : ''}</p>
         </div>
 
+        <h3 className="sub-h">Nota AgendMy</h3>
+        <AgendmyRatingCard b={b} />
+
         <h3 className="sub-h">Avaliações e selo</h3>
         <Link to={`/admin/avaliacoes?loja=${b.id}`} className="adm-item">
           <span className="adm-ic"><MI n="star-rate" size={22} color="var(--primary)" /></span>
-          <span className="tx"><b>Avaliações</b><small>{b.reviewCount ? `Nota ${ratingText(b.rating)} em ${b.reviewCount} avaliação(ões)` : 'Nenhuma avaliação no ar'}</small></span>
+          <span className="tx"><b>Avaliações dos clientes</b><small>{b.reviewCount ? `Nota ${ratingText(b.rating)} em ${b.reviewCount} avaliação(ões)` : 'Nenhuma avaliação no ar'}</small></span>
           <MI n="chevron-right" color="var(--light-text)" />
         </Link>
         <Link to="/admin/selo" className="adm-item">
