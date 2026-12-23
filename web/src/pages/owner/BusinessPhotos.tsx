@@ -96,7 +96,7 @@ const Editor = ({ business }: { business: Business }) => {
       <button className="btn small ghost" style={{ marginTop: 10 }} disabled={!!busy} onClick={changeImage('coverImage')}>
         {busy === 'coverImage' ? 'Enviando…' : 'Trocar capa'}
       </button>
-      <p style={{ fontSize: 13, color: 'var(--cafe-2)', marginTop: 6 }}>A foto aparece inteira, sem cortes. As deitadas ficam melhores.</p>
+      <p style={{ fontSize: 13, color: 'var(--cafe-2)', marginTop: 6 }}>A foto aparece inteira, sem cortes. Fotos deitadas (1600 x 900) preenchem a capa toda.</p>
 
       <h2 className="form-title">Galeria ({gallery.length} de {MAX_PHOTOS})</h2>
       <div className="thumbs">

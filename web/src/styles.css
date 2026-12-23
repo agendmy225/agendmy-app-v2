@@ -189,7 +189,7 @@ p { margin: 0; }
 /* ---------- pagina do estabelecimento ---------- */
 /* a foto comeca abaixo da barra do celular (hora/bateria), que fica sobre uma faixa colorida */
 .biz-cover { position: relative; width: 100%; padding-top: var(--safe-top); background: linear-gradient(90deg, var(--logo-start), var(--auth-bg)); }
-.cover-photo { position: relative; width: 100%; overflow: hidden; background: linear-gradient(160deg, var(--logo-start), var(--brand-red)); }
+.cover-photo { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: linear-gradient(160deg, var(--logo-start), var(--brand-red)); }
 .cover-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .cover-photo img.bg { object-fit: cover; filter: blur(18px) brightness(0.8); transform: scale(1.15); }
 .biz-cover .ov { position: absolute; inset: 0; display: flex; justify-content: space-between; padding: calc(var(--safe-top) + 16px) 16px 16px; align-items: flex-start; }
