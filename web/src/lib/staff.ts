@@ -7,6 +7,7 @@ import { db } from '../firebase';
 import type { Profile } from '../auth';
 import { mapBusiness } from './data';
 import type { AppointmentStatus, Business, Professional } from './types';
+import { parseDateKey, parseDurationMin } from './schedule';
 
 export interface StaffAppt {
   id: string;
@@ -122,6 +123,24 @@ export const useStaffAppointments = (role: 'owner' | 'professional', key: string
   }, [role, key]);
   return { list, error };
 };
+
+/**
+ * Atendimento que ja passou (horario + duracao) e continua "a confirmar" ou "confirmado":
+ * o dono esqueceu de dar baixa, entao ele nao entra na receita (so "concluido" soma).
+ */
+export const isOverdue = (a: Pick<StaffAppt, 'date' | 'time' | 'duration' | 'status'>, now = new Date()) => {
+  if (a.status !== 'scheduled' && a.status !== 'confirmed') return false;
+  if (!a.date) return false;
+  const end = parseDateKey(a.date);
+  const [h, m] = String(a.time || '23:59').split(':').map((n) => parseInt(n, 10) || 0);
+  end.setHours(h, m + parseDurationMin(a.duration), 0, 0);
+  return end.getTime() <= now.getTime();
+};
+
+/** Banner padrao: "voce esqueceu de finalizar N atendimentos". */
+export const overdueText = (n: number, value: number) =>
+  `${n > 1 ? `${n} atendimentos já passaram e não foram finalizados` : '1 atendimento já passou e não foi finalizado'}` +
+  `${value ? ` (R$ ${value.toFixed(2).replace('.', ',')})` : ''}. Enquanto não marcar como concluído ou falta, esse valor não entra na soma da semana e do mês.`;
 
 export const setStatus = (id: string, status: AppointmentStatus) =>
   updateDoc(doc(db, 'appointments', id), { status, updatedAt: serverTimestamp() });

@@ -744,3 +744,4 @@ p { margin: 0; }
 .rev-add { border: 1px solid var(--primary); color: var(--primary); border-radius: 8px; padding: 6px 14px; font-weight: 700; font-size: 14px; }
 .rev-add.off { opacity: 0.45; }
 .appt-review { display: block; width: calc(100% - 24px); margin: 0 12px 12px; padding: 10px; border-radius: 8px; background: var(--primary); color: #fff; font-weight: 700; text-align: center; }
+.notice.overdue { background: #fff3e0; border-color: #ffb74d; color: #8a4b00; }
