@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   resendButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     borderRadius: 5,
     height: 50,
     justifyContent: 'center',

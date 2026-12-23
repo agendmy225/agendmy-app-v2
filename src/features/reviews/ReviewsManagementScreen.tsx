@@ -565,7 +565,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   activeFilterButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   filterText: {
     fontSize: 14,
@@ -676,13 +676,13 @@ const styles = StyleSheet.create({
     marginHorizontal: 5,
   },
   approveButton: {
-    backgroundColor: colors.success,
+    backgroundColor: colors.action,
   },
   rejectButton: {
-    backgroundColor: colors.error,
+    backgroundColor: colors.brandRed,
   },
   respondButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   actionButtonText: {
     color: colors.white,
@@ -802,7 +802,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
     borderRadius: 5,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   submitButtonText: {
     fontSize: 16,

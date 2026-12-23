@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   activeFilterButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   filterText: {
     fontSize: 14,
@@ -659,16 +659,16 @@ const styles = StyleSheet.create({
     marginHorizontal: 5,
   },
   editButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   activateButton: {
-    backgroundColor: colors.success,
+    backgroundColor: colors.action,
   },
   deactivateButton: {
-    backgroundColor: colors.warning,
+    backgroundColor: colors.primary,
   },
   deleteButton: {
-    backgroundColor: colors.error,
+    backgroundColor: colors.brandRed,
   },
   actionButtonText: {
     color: colors.white,
@@ -684,7 +684,7 @@ const styles = StyleSheet.create({
     color: colors.lightText,
   },
   addButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     padding: 15,
     borderRadius: 8,
     margin: 20,
@@ -696,7 +696,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   logoutButton: {
-    backgroundColor: colors.error,
+    backgroundColor: colors.brandRed,
     padding: 15,
     borderRadius: 8,
     margin: 20,
@@ -763,7 +763,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -5,
     right: -5,
-    backgroundColor: colors.error,
+    backgroundColor: colors.brandRed,
     borderRadius: 12,
     width: 24,
     height: 24,
@@ -777,7 +777,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   saveButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     padding: 15,
     borderRadius: 5,
     alignItems: 'center',

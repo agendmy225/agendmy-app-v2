@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
   },
   selectedProfessionalCard: {
     borderWidth: 2,
-    borderColor: colors.primary,
+    borderColor: colors.action,
   },
   professionalImage: {
     width: 60,
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   modalFooter: {
     padding: 16,
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.lightGray,
   },
   scheduleButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',

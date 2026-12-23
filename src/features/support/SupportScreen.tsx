@@ -224,7 +224,7 @@ const SupportScreen: React.FC = () => {
               <Icon
                 name={topic.icon}
                 size={32}
-                color={selectedTopic === topic.id ? colors.white : colors.primary}
+                color={selectedTopic === topic.id ? colors.white : colors.action}
               />
               <Text
                 style={[
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   topicCardSelected: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   topicTitle: {
     fontSize: 16,
@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   sendButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     paddingVertical: 15,
     borderRadius: 8,
     alignItems: 'center',
@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
   },
   faqButtonText: {
     fontSize: 16,
-    color: colors.primary,
+    color: colors.action,
     fontWeight: '500',
   },
 });

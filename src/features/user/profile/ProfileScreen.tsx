@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   logoutButton: {
     marginTop: 30,
     marginHorizontal: 16,
-    backgroundColor: colors.error,
+    backgroundColor: colors.brandRed,
     paddingVertical: 14,
     borderRadius: 8,
     alignItems: 'center',

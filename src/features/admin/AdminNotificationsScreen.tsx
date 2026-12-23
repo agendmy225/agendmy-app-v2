@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
     marginBottom: 8,
   },
-  chipActive: { backgroundColor: colors.primary },
+  chipActive: { backgroundColor: colors.action },
   chipText: { fontSize: 13, color: colors.text },
   chipTextActive: { color: colors.white, fontWeight: '600' },
   preview: {
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     borderRadius: 10,
     paddingVertical: 12,
     marginTop: 14,
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
   deniedTitle: { fontSize: 20, fontWeight: 'bold', color: colors.text, marginTop: 16 },
   primaryButton: {
     marginTop: 20,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     paddingHorizontal: 28,
     paddingVertical: 12,
     borderRadius: 10,

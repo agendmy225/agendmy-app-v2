@@ -133,7 +133,7 @@ export const AdminEstablishments = () => {
                 <span className="adm-status" style={{ color: b.active ? 'var(--success)' : 'var(--error)' }}><i style={{ background: b.active ? 'var(--success)' : 'var(--error)' }} />{b.active ? 'Ativo' : 'Inativo'}</span>
               </Link>
               <Link to={`/admin/estabelecimentos/${b.id}`} className="adm-link" aria-label={`Gerenciar ${b.name}`}><MI n="edit" size={20} color="var(--primary)" /></Link>
-              <button className="adm-toggle" style={{ background: b.active ? 'var(--error)' : 'var(--success)' }} disabled={busy === b.id} onClick={() => toggle(b)}>
+              <button className="adm-toggle" style={{ background: b.active ? 'var(--brand-red)' : 'var(--action)' }} disabled={busy === b.id} onClick={() => toggle(b)}>
                 {busy === b.id ? '…' : b.active ? 'Desativar' : 'Ativar'}
               </button>
             </div>
@@ -490,7 +490,7 @@ export const AdminCategories = () => {
                     <button aria-label="Subir" disabled={i === 0} onClick={() => act(c.id, () => moveCategory(list, fromDb, c.id, 'up'), 'Não foi possível mudar a ordem.')}><MI n="keyboard-arrow-up" size={24} /></button>
                     <button aria-label="Descer" disabled={i === list.length - 1} onClick={() => act(c.id, () => moveCategory(list, fromDb, c.id, 'down'), 'Não foi possível mudar a ordem.')}><MI n="keyboard-arrow-down" size={24} /></button>
                   </div>
-                  <button aria-label="Editar" onClick={() => setForm({ id: c.id, name: c.name, icon: c.icon || 'category' })}><MI n="edit" size={20} color="var(--primary)" /></button>
+                  <button aria-label="Editar" onClick={() => setForm({ id: c.id, name: c.name, icon: c.icon || 'category' })}><MI n="edit" size={20} color="var(--action)" /></button>
                   <button className="switch" role="switch" aria-checked={c.active} aria-label={`Ativar ${c.name}`} onClick={() => toggle(c)} />
                 </>
               )}
@@ -699,7 +699,7 @@ export const AdminBanners = () => {
                     <button aria-label="Subir" disabled={i === 0} onClick={() => act(b.id, () => moveBanner(all, b.id, 'up'), 'Não foi possível mudar a ordem.')}><MI n="keyboard-arrow-up" size={24} /></button>
                     <button aria-label="Descer" disabled={i === all.length - 1} onClick={() => act(b.id, () => moveBanner(all, b.id, 'down'), 'Não foi possível mudar a ordem.')}><MI n="keyboard-arrow-down" size={24} /></button>
                   </div>
-                  <button aria-label="Editar" onClick={() => openEdit(b)}><MI n="edit" size={20} color="var(--primary)" /></button>
+                  <button aria-label="Editar" onClick={() => openEdit(b)}><MI n="edit" size={20} color="var(--action)" /></button>
                   <button aria-label="Excluir" onClick={() => remove(b)}><MI n="delete-outline" size={20} color="var(--error)" /></button>
                   <button className="switch" role="switch" aria-checked={b.active} aria-label="No ar" onClick={() => act(b.id, () => setBannerActive(b.id, !b.active), 'Não foi possível alterar a propaganda.')} />
                 </>

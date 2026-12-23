@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   cardBody: { fontSize: 14, color: colors.text, marginTop: 6, lineHeight: 20 },
   cardBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   cardDate: { fontSize: 11, color: colors.lightText },
-  readMore: { fontSize: 12, color: colors.primary, fontWeight: '600' },
+  readMore: { fontSize: 12, color: colors.action, fontWeight: '600' },
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.55)',
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   modalBody: { fontSize: 15, color: colors.text, lineHeight: 22 },
   closeButton: {
     marginTop: 16,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: 'center',

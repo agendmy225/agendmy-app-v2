@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     paddingVertical: 10, borderRadius: 8, gap: 6,
   },
-  tabActive: { backgroundColor: colors.primary },
+  tabActive: { backgroundColor: colors.action },
   tabText: { fontSize: 13, color: colors.lightText, fontWeight: '500' },
   tabTextActive: { color: colors.white },
   formContainer: { paddingHorizontal: 16, paddingBottom: 24 },
@@ -428,7 +428,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8,
     borderWidth: 1, borderColor: colors.lightGray, backgroundColor: colors.white,
   },
-  installmentBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  installmentBtnActive: { backgroundColor: colors.action, borderColor: colors.action },
   installmentText: { fontSize: 13, color: colors.text },
   installmentTextActive: { color: colors.white, fontWeight: '600' },
   footer: {
@@ -437,7 +437,7 @@ const styles = StyleSheet.create({
   },
   payButton: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.primary, borderRadius: 12,
+    backgroundColor: colors.action, borderRadius: 12,
     paddingVertical: 16, gap: 8,
   },
   payButtonDisabled: { opacity: 0.6 },
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
   pixQrImage: { width: 200, height: 200, marginBottom: 16 },
   pixCopyButton: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: colors.primary, borderRadius: 10, paddingHorizontal: 20, paddingVertical: 12,
+    backgroundColor: colors.action, borderRadius: 10, paddingHorizontal: 20, paddingVertical: 12,
     marginBottom: 12,
   },
   pixCopyText: { color: colors.white, fontWeight: '600', fontSize: 14 },
@@ -469,7 +469,7 @@ const styles = StyleSheet.create({
     marginBottom: 24, lineHeight: 22,
   },
   doneButton: {
-    backgroundColor: colors.primary, borderRadius: 12,
+    backgroundColor: colors.action, borderRadius: 12,
     paddingHorizontal: 32, paddingVertical: 16, marginTop: 8,
   },
   doneButtonText: { color: colors.white, fontSize: 16, fontWeight: 'bold' },

@@ -111,11 +111,11 @@ const AgendaCalendar: React.FC<Props> = ({
     <View style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.arrow} onPress={() => go(-1)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Icon name="chevron-left" size={28} color={colors.primary} />
+          <Icon name="chevron-left" size={28} color={colors.action} />
         </TouchableOpacity>
         <Text style={styles.monthTitle}>{MONTH_NAMES[month]} {year}</Text>
         <TouchableOpacity style={styles.arrow} onPress={() => go(1)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Icon name="chevron-right" size={28} color={colors.primary} />
+          <Icon name="chevron-right" size={28} color={colors.action} />
         </TouchableOpacity>
       </View>
 
@@ -224,23 +224,23 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   arrow: { padding: 4 },
   monthTitle: { fontSize: 18, fontWeight: 'bold', color: colors.text },
-  todayButton: { alignSelf: 'center', marginTop: 4, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: colors.primary },
-  todayButtonText: { fontSize: 12, color: colors.primary, fontWeight: '600' },
+  todayButton: { alignSelf: 'center', marginTop: 4, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: colors.action },
+  todayButtonText: { fontSize: 12, color: colors.action, fontWeight: '600' },
   row: { flexDirection: 'row' },
   weekHeader: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600', color: colors.lightText, marginTop: 10, marginBottom: 4 },
   cell: { flex: 1, alignItems: 'center', paddingVertical: 4, minHeight: 54 },
   dayCircle: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  todayCircle: { borderWidth: 2, borderColor: colors.primary },
-  selectedCircle: { backgroundColor: colors.primary, borderColor: colors.primary },
+  todayCircle: { borderWidth: 2, borderColor: colors.action },
+  selectedCircle: { backgroundColor: colors.action, borderColor: colors.action },
   dayText: { fontSize: 15, color: colors.text, fontWeight: '500' },
   pastText: { color: colors.lightText },
   offText: { color: colors.lightText, opacity: 0.45 },
   blockedText: { color: colors.lightText, textDecorationLine: 'line-through' },
   selectedText: { color: colors.white, fontWeight: 'bold' },
   countBadge: { position: 'absolute', top: -4, right: -6, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  countBadgeSelected: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.primary },
+  countBadgeSelected: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.action },
   countText: { fontSize: 10, color: colors.white, fontWeight: 'bold' },
-  countTextSelected: { color: colors.primary },
+  countTextSelected: { color: colors.action },
   dotsRow: { flexDirection: 'row', marginTop: 3, height: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, marginHorizontal: 1 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 8 },

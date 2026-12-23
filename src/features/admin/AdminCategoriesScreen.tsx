@@ -226,7 +226,7 @@ const AdminCategoriesScreen: React.FC = () => {
                     </TouchableOpacity>
                   </View>
                   <TouchableOpacity onPress={() => openEdit(c)} style={styles.editButton}>
-                    <Icon name="edit" size={20} color={colors.primary} />
+                    <Icon name="edit" size={20} color={colors.action} />
                   </TouchableOpacity>
                   <Switch
                     value={c.active}
@@ -270,7 +270,7 @@ const AdminCategoriesScreen: React.FC = () => {
                   style={[styles.iconOption, formIcon === name && styles.iconOptionActive]}
                   onPress={() => setFormIcon(name)}
                 >
-                  <Icon name={name} size={22} color={formIcon === name ? colors.white : colors.primary} />
+                  <Icon name={name} size={22} color={formIcon === name ? colors.white : colors.action} />
                 </TouchableOpacity>
               ))}
             </View>
@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     borderRadius: 10,
     paddingVertical: 12,
     marginBottom: 14,
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
     marginBottom: 8,
   },
-  iconOptionActive: { backgroundColor: colors.primary },
+  iconOptionActive: { backgroundColor: colors.action },
   preview: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
   previewText: { fontSize: 15, fontWeight: '600', color: colors.text },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 18 },
@@ -405,12 +405,12 @@ const styles = StyleSheet.create({
   },
   modalCancel: { backgroundColor: colors.card },
   modalCancelText: { color: colors.text, fontWeight: '600' },
-  modalSave: { backgroundColor: colors.primary },
+  modalSave: { backgroundColor: colors.action },
   modalSaveText: { color: colors.white, fontWeight: '600' },
   deniedTitle: { fontSize: 20, fontWeight: 'bold', color: colors.text, marginTop: 16 },
   primaryButton: {
     marginTop: 20,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     paddingHorizontal: 28,
     paddingVertical: 12,
     borderRadius: 10,

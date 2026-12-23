@@ -252,9 +252,9 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 18, fontWeight: 'bold', color: colors.text },
   filterBar: { backgroundColor: colors.white, paddingHorizontal: 12, paddingBottom: 10, paddingTop: 8, borderBottomWidth: 1, borderBottomColor: colors.lightGray },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap' },
-  chip: { borderWidth: 1, borderColor: colors.primary, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, marginRight: 8, marginBottom: 6 },
-  chipActive: { backgroundColor: colors.primary },
-  chipText: { fontSize: 13, color: colors.primary, fontWeight: '600' },
+  chip: { borderWidth: 1, borderColor: colors.action, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, marginRight: 8, marginBottom: 6 },
+  chipActive: { backgroundColor: colors.action },
+  chipText: { fontSize: 13, color: colors.action, fontWeight: '600' },
   chipTextActive: { color: colors.white },
   scopeText: { fontSize: 12, color: colors.lightText, marginTop: 2 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -273,8 +273,8 @@ const styles = StyleSheet.create({
   promoText: { color: colors.white, fontSize: 11, fontWeight: 'bold' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 60, paddingHorizontal: 30 },
   emptyTitle: { fontSize: 16, fontWeight: 'bold', color: colors.text, marginTop: 14, textAlign: 'center' },
-  emptyButton: { marginTop: 16, borderWidth: 1, borderColor: colors.primary, borderRadius: 10, paddingHorizontal: 18, paddingVertical: 10 },
-  emptyButtonText: { color: colors.primary, fontWeight: 'bold' },
+  emptyButton: { marginTop: 16, borderWidth: 1, borderColor: colors.action, borderRadius: 10, paddingHorizontal: 18, paddingVertical: 10 },
+  emptyButtonText: { color: colors.action, fontWeight: 'bold' },
 });
 
 export default AllBusinessesScreen;

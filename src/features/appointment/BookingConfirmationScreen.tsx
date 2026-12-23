@@ -667,7 +667,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.lightGray,
   },
   confirmButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',
@@ -731,7 +731,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   retryButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     borderRadius: 10,
     paddingVertical: 12,
     paddingHorizontal: 24,

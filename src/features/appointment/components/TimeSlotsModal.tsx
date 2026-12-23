@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   selectedDateButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   dateButtonText: {
     fontSize: 14,

@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
     opacity: 0.35,
   },
   selectedDayCard: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   weekdayText: {
     fontSize: 14,
@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   selectedTimeSlot: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   timeText: {
     fontSize: 16,
@@ -558,7 +558,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.lightGray,
   },
   continueButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',
@@ -621,7 +621,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: colors.error,
+    backgroundColor: colors.brandRed,
     justifyContent: 'center',
     alignItems: 'center',
   },

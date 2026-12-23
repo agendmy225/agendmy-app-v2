@@ -173,7 +173,7 @@ const AdminEstablishmentsScreen: React.FC = () => {
                 <TouchableOpacity
                   style={[
                     styles.toggleButton,
-                    { backgroundColor: item.active ? colors.error : colors.success },
+                    { backgroundColor: item.active ? colors.brandRed : colors.action },
                   ]}
                   onPress={() => handleToggleActive(item)}
                   disabled={togglingId === item.id}
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
   },
   backButton: {
     marginTop: 24,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     paddingHorizontal: 32,
     paddingVertical: 12,
     borderRadius: 10,

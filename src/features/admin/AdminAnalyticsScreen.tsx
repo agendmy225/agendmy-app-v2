@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     marginTop: 20,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     paddingHorizontal: 28,
     paddingVertical: 12,
     borderRadius: 10,
