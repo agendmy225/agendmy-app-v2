@@ -139,7 +139,7 @@ export const isOverdue = (a: Pick<StaffAppt, 'date' | 'time' | 'duration' | 'sta
 
 /** Banner padrao: "voce esqueceu de finalizar N atendimentos". */
 export const overdueText = (n: number, value: number) =>
-  `${n} atendimento${n > 1 ? 's' : ''} já passou${n > 1 ? 'ram' : ''} e não foi${n > 1 ? 'ram' : ''} finalizado${n > 1 ? 's' : ''}` +
+  `${n > 1 ? `${n} atendimentos já passaram e não foram finalizados` : '1 atendimento já passou e não foi finalizado'}` +
   `${value ? ` (R$ ${value.toFixed(2).replace('.', ',')})` : ''}. Enquanto não marcar como concluído ou falta, esse valor não entra na soma da semana e do mês.`;
 
 export const setStatus = (id: string, status: AppointmentStatus) =>
