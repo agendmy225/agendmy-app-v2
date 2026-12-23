@@ -92,11 +92,11 @@ const Editor = ({ business }: { business: Business }) => {
       <p style={{ fontSize: 13, color: 'var(--cafe-2)', marginTop: 6 }}>Recortamos no meio, em formato quadrado.</p>
 
       <h2 className="form-title">Capa</h2>
+      <p style={{ fontSize: 13, color: 'var(--cafe-2)', margin: '0 0 10px' }}><b>Use uma foto tirada com o celular deitado.</b> Ela preenche a capa toda e aparece inteira, sem cortes.</p>
       <div className="cover-edit"><CoverPhoto src={business.coverImage} /></div>
       <button className="btn small ghost" style={{ marginTop: 10 }} disabled={!!busy} onClick={changeImage('coverImage')}>
         {busy === 'coverImage' ? 'Enviando…' : 'Trocar capa'}
       </button>
-      <p style={{ fontSize: 13, color: 'var(--cafe-2)', marginTop: 6 }}>A foto aparece inteira, sem cortes. Fotos deitadas (1600 x 900) preenchem a capa toda.</p>
 
       <h2 className="form-title">Galeria ({gallery.length} de {MAX_PHOTOS})</h2>
       <div className="thumbs">
