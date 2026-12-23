@@ -135,6 +135,9 @@ p { margin: 0; }
 .am-seal.full { font-size: 13px; padding: 4px 10px 4px 6px; box-shadow: none; border: 1px solid var(--light-gray); }
 .info-card .ic-appts { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--light-text); margin: 3px 0 0; white-space: nowrap; }
 .info-card .ic-appts .mi { color: var(--primary); }
+.info-card .ic-ours { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--text); margin-top: 4px; white-space: nowrap; }
+.info-card .ic-ours .mi { color: var(--brand-red); }
+.ours-det { display: block; font-size: 12px; color: var(--light-text); margin-top: 2px; }
 .info-card .ic-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 4px; }
 .info-card .ic-foot .rt { margin: 0; white-space: nowrap; flex: none; }
 .info-card .ic-foot .am-seal { box-shadow: none; border: 1px solid #eee; padding: 1px 6px 1px 3px; }
@@ -687,6 +690,11 @@ p { margin: 0; }
 .manage-bar span.ell { flex: 1; min-width: 0; }
 .manage-bar button { flex: none; border: 1px solid #fff; border-radius: 8px; color: #fff; font-weight: 700; padding: 5px 14px; }
 .app.managing { --safe-top: 0px; }
+.star-pick { display: inline-flex; }
+.star-pick button { padding: 4px; color: var(--light-gray); line-height: 0; }
+.star-pick button.on { color: #FFC107; }
+.rep-line .star-pick .mi { color: inherit; }
+.adm-actions button:disabled { opacity: 0.45; }
 .adm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .adm-stat { background: #fff; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
 .adm-stat b { font-size: 22px; margin-top: 4px; }

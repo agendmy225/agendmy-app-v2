@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { Business } from '../lib/types';
 import { money, ratingText } from '../lib/format';
 import { usePromoInfo } from '../lib/promos';
+import { agendmyRatingOf } from '../lib/agendmyRating';
 import { Seal } from './Seal';
 import { distanceKm } from '../lib/cityLocation';
 import { Img, MI } from './ui';
@@ -20,6 +21,7 @@ const apptsText = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'agen
 
 export const InfoCard = ({ b, catName }: { b: Business; catName?: string }) => {
   const promo = usePromoInfo(b);
+  const ours = agendmyRatingOf(b);
   const cover = b.coverImage || b.imageUrl || b.logo;
   const showLogo = !!b.logo && b.logo !== cover;
   return (
@@ -45,6 +47,7 @@ export const InfoCard = ({ b, catName }: { b: Business; catName?: string }) => {
             {b.recommended ? <Seal /> : null}
           </div>
         ) : null}
+        {ours ? <div className="ic-ours"><MI n="workspace-premium" size={14} />Nota AgendMy <b>{ratingText(ours.score)}</b></div> : null}
       </div>
     </Link>
   );

@@ -69,7 +69,7 @@ const SearchBox = ({ value, onChange, placeholder }: { value: string; onChange: 
 
 // ---------------- Painel ----------------
 const SECTIONS = [
-  ['store', 'Estabelecimentos', 'Editar, destacar, ativar e falar com o dono', '/admin/estabelecimentos'],
+  ['store', 'Estabelecimentos', 'Editar, dar nota, destacar e falar com o dono', '/admin/estabelecimentos'],
   ['money-off', 'Inadimplentes', 'Donos com pagamento pendente', '/admin/inadimplentes'],
   ['people', 'Usuários', 'Login, senha e mensagem', '/admin/usuarios'],
   ['insights', 'Analytics', 'Por cidade e estado', '/admin/analytics'],

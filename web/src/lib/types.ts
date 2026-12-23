@@ -1,5 +1,8 @@
 export interface DayHours { open?: boolean; start?: string; end?: string }
 
+/** Nota dada pelo AgendMy (1 a 5 em cada item); score e a media */
+export interface AgendmyRating { service: number; place: number; punctuality: number; score: number; at?: unknown }
+
 export interface Business {
   id: string;
   name: string;
@@ -27,6 +30,7 @@ export interface Business {
   hasActivePromotions?: boolean;
   /** selo AgendMy recomenda (calculado pelo Admin) */
   recommended?: boolean;
+  agendmyRating?: AgendmyRating;
   /** destaque da tela inicial escolhido pelo Admin (sem valor: automatico, quem tem promocao) */
   featuredMode?: 'on' | 'off' | 'auto';
   /** agendamentos validos (mantido pela funcao contarAgendamentos) */

@@ -73,12 +73,14 @@ service cloud.firestore {
     // ---------- estabelecimentos ----------
     match /businesses/{businessId} {
       allow read: if true;
-      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
+      // o negocio novo tambem nao pode nascer com assinatura, selo, destaque ou Nota AgendMy
+      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid &&
+        !request.resource.data.keys().hasAny(['subscription', 'recommended', 'recommendedMode', 'recommendedAt', 'appointmentsCount', 'featuredMode', 'agendmyRating']);
       allow update: if isAdmin() ||
         (signedIn() && resource.data.ownerId == request.auth.uid &&
          request.resource.data.ownerId == resource.data.ownerId &&
-         // o dono nao mexe na propria assinatura, no selo AgendMy recomenda nem nos destaques
-         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['subscription', 'suspendedForPayment', 'recommended', 'recommendedMode', 'recommendedAt', 'appointmentsCount', 'featuredMode']) &&
+         // o dono nao mexe na propria assinatura, no selo, nos destaques nem na Nota AgendMy
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['subscription', 'suspendedForPayment', 'recommended', 'recommendedMode', 'recommendedAt', 'appointmentsCount', 'featuredMode', 'agendmyRating']) &&
          // suspenso por falta de pagamento nao se reativa sozinho
          (resource.data.get('suspendedForPayment', false) != true ||
           request.resource.data.get('active', false) == resource.data.get('active', false)));

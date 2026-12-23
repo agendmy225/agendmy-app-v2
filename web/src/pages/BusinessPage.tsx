@@ -1,4 +1,5 @@
 // Pagina do estabelecimento: igual ao BusinessDetailsScreen do app.
+import { agendmyRatingOf, CRITERIA } from '../lib/agendmyRating';
 import { Seal } from '../components/Seal';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -121,6 +122,7 @@ export const BusinessPage = () => {
   const today = biz.workingHours?.[DAY_KEYS[new Date().getDay()]];
   const openToday = today && today.open !== false && today.start && today.end;
   const email = (biz as Business & { email?: string }).email;
+  const ours = agendmyRatingOf(biz);
   const go = (s: Service) => nav(`/e/${biz.id}/agendar/${s.id}`);
   const bookNow = () => {
     if (!bookable) return;
@@ -148,8 +150,14 @@ export const BusinessPage = () => {
         <div className="row-ic">
           <MI n="star" color="#FFC107" />
           <b>{Number(biz.rating) > 0 ? ratingText(biz.rating) : 'N/A'}</b>
-          <span className="muted">({biz.reviewCount || 0} avaliações)</span>
+          <span className="muted">({biz.reviewCount || 0} avaliações de clientes)</span>
         </div>
+        {ours ? (
+          <div className="row-ic">
+            <MI n="workspace-premium" color="var(--brand-red)" />
+            <span><b>Nota AgendMy: {ratingText(ours.score)}</b><small className="ours-det">Dada pela equipe do AgendMy: {CRITERIA.map(([k, l]) => `${l.toLowerCase()} ${ours[k]}`).join(', ')}</small></span>
+          </div>
+        ) : null}
         <div className="row-ic"><MI n="location-on" /><span>{address || 'Endereço não disponível'}</span></div>
         <div className="row-ic"><MI n="schedule" /><span>{openToday ? `Aberto hoje · ${today!.start} - ${today!.end}` : 'Fechado hoje'}</span></div>
         {gallery.length || biz.galleryVideo ? <button className="soft-btn" onClick={() => setPhotos(true)}>Ver todas as fotos</button> : null}
