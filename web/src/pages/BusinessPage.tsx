@@ -1,5 +1,5 @@
-// Pagina do estabelecimento: igual ao BusinessDetailsScreen do app.
-import { agendmyRatingOf, CRITERIA } from '../lib/agendmyRating';
+// Pagina do estabelecimento: servicos logo depois do cartao com nome, nota e contatos.
+import { agendmyRatingOf } from '../lib/agendmyRating';
 import { Seal } from '../components/Seal';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -123,6 +123,19 @@ export const BusinessPage = () => {
   const openToday = today && today.open !== false && today.start && today.end;
   const email = (biz as Business & { email?: string }).email;
   const ours = agendmyRatingOf(biz);
+  const quick: { icon: string; label: string; href?: string }[] = [
+    ...(whats ? [{ icon: 'forum', label: 'WhatsApp', href: whats }] : []),
+    ...(isClient ? [{ icon: 'chat', label: 'Mensagem' }] : []),
+    ...(biz.phone ? [{ icon: 'phone', label: 'Ligar', href: `tel:${biz.phone.replace(/[^\d+]/g, '')}` }] : []),
+    ...(insta ? [{ icon: 'camera-alt', label: 'Instagram', href: insta }] : []),
+    ...(route ? [{ icon: 'directions', label: 'Rota', href: route }] : []),
+  ];
+  // Menor preco entre os servicos que da para agendar.
+  const prices = services.filter((s) => professionalsForService(pros, s).length).map(finalPrice).filter((p) => p > 0);
+  const minPrice = prices.length ? Math.min(...prices) : 0;
+  // Barras das avaliacoes: sobre as carregadas (as 50 mais recentes).
+  const score = Number(biz.rating) > 0 ? Number(biz.rating) : reviews.reduce((t, r) => t + (Number(r.rating) || 0), 0) / (reviews.length || 1);
+  const pctOf = (n: number) => Math.round((reviews.filter((r) => Math.round(Number(r.rating) || 0) === n).length / (reviews.length || 1)) * 100);
   const go = (s: Service) => nav(`/e/${biz.id}/agendar/${s.id}`);
   const bookNow = () => {
     if (!bookable) return;
@@ -131,7 +144,7 @@ export const BusinessPage = () => {
   };
 
   return (
-    <div style={{ paddingBottom: 8 }}>
+    <div className="biz-page">
       <div className="biz-cover">
         <CoverPhoto src={biz.coverImage || biz.imageUrl} />
         <div className="ov">
@@ -147,47 +160,41 @@ export const BusinessPage = () => {
       <div className="biz-info">
         <h1>{biz.name || 'Nome não disponível'}</h1>
         {biz.recommended ? <div style={{ margin: '6px 0' }}><Seal full /></div> : null}
-        <div className="row-ic">
-          <MI n="star" color="#FFC107" />
-          <b>{Number(biz.rating) > 0 ? ratingText(biz.rating) : 'N/A'}</b>
-          <span className="muted">({biz.reviewCount || 0} avaliações de clientes)</span>
+        <div className="biz-meta">
+          <span className="row-ic">
+            <MI n="star" color="#FFC107" />
+            {Number(biz.rating) > 0 ? <><b>{ratingText(biz.rating)}</b><span className="muted">({biz.reviewCount || 0} avaliações)</span></> : <span className="muted">Ainda sem avaliações</span>}
+          </span>
+          <span className={`open-tag${openToday ? '' : ' off'}`}>{openToday ? `Aberto hoje · ${today!.start} - ${today!.end}` : 'Fechado hoje'}</span>
         </div>
         {ours ? (
           <div className="row-ic">
             <MI n="workspace-premium" color="var(--brand-red)" />
-            <span><b>Nota AgendMy: {ratingText(ours.score)}</b><small className="ours-det">Dada pela equipe do AgendMy: {CRITERIA.map(([k, l]) => `${l.toLowerCase()} ${ours[k]}`).join(', ')}</small></span>
+            <span><b>Nota AgendMy: {ratingText(ours.score)}</b></span>
           </div>
         ) : null}
         <div className="row-ic"><MI n="location-on" /><span>{address || 'Endereço não disponível'}</span></div>
-        <div className="row-ic"><MI n="schedule" /><span>{openToday ? `Aberto hoje · ${today!.start} - ${today!.end}` : 'Fechado hoje'}</span></div>
-        {gallery.length || biz.galleryVideo ? <button className="soft-btn" onClick={() => setPhotos(true)}>Ver todas as fotos</button> : null}
+        {quick.length ? (
+          <div className="quick">
+            {quick.map((q) => {
+              const body = <><span className="ic"><MI n={q.icon} /></span>{q.label}</>;
+              return q.href
+                ? <a key={q.label} href={q.href} {...(q.href.startsWith('tel:') ? {} : { target: '_blank', rel: 'noreferrer' })}>{body}</a>
+                : <button key={q.label} onClick={onMessage}>{body}</button>;
+            })}
+          </div>
+        ) : null}
       </div>
 
       {!bookable ? <div className="notice">Este estabelecimento não está recebendo agendamentos no momento.</div> : null}
 
-      {biz.description ? (
-        <div className="sec"><h2>Sobre o estabelecimento</h2><p className="desc">{biz.description}</p></div>
-      ) : null}
-
-      <div className="sec">
-        <h2>Contato</h2>
-        {biz.phone ? (
-          <a className="row-ic" href={`tel:${biz.phone.replace(/[^\d+]/g, '')}`}><MI n="phone" /><span>{biz.phone}</span></a>
-        ) : <div className="row-ic"><MI n="phone" /><span>Telefone não informado</span></div>}
-        {insta ? <a className="row-ic" href={insta} target="_blank" rel="noreferrer"><MI n="camera-alt" /><span style={{ color: '#d31027' }}>{biz.instagram}</span></a> : null}
-        <div className="row-ic"><MI n="email" /><span>{email || 'Email não informado'}</span></div>
-        {whats ? <a className="row-ic" href={whats} target="_blank" rel="noreferrer"><MI n="forum" /><span>WhatsApp</span></a> : null}
-        {isClient ? <button className="primary-btn" onClick={onMessage}><MI n="chat" />Enviar Mensagem</button> : null}
-      </div>
-
-      {cats.length > 2 ? (
-        <div className="chip-row">
-          {cats.map((c) => <button key={c} className={`cat-btn${cat === c ? ' active' : ''}`} onClick={() => setCat(c)}>{c}</button>)}
-        </div>
-      ) : null}
-
       <div className="sec" id="servicos">
         <h2>Serviços</h2>
+        {cats.length > 2 ? (
+          <div className="chip-row">
+            {cats.map((c) => <button key={c} className={`cat-btn${cat === c ? ' active' : ''}`} onClick={() => setCat(c)}>{c}</button>)}
+          </div>
+        ) : null}
         {shownServices.length ? shownServices.map((s) => {
           const promo = promoActive(s);
           const n = sessionsOf(s);
@@ -209,11 +216,20 @@ export const BusinessPage = () => {
                   {n > 1 ? <span className="pkg-tag">Pacote: {n} sessões</span> : null}
                 </div>
               </div>
-              <button className="add-btn" aria-label={`Agendar ${s.name}`} disabled={!can} onClick={() => go(s)}>+</button>
+              <button className="add-btn" aria-label={`Agendar ${s.name}`} disabled={!can} onClick={() => go(s)}>Agendar</button>
             </div>
           );
         }) : <p className="empty-text">Nenhum serviço encontrado para esta categoria.</p>}
       </div>
+
+      {gallery.length || biz.galleryVideo ? (
+        <div className="sec">
+          <div className="sec-head"><h2>Fotos</h2><button onClick={() => setPhotos(true)}>Ver todas</button></div>
+          {gallery.length
+            ? <div className="strip">{gallery.slice(0, 8).map((g) => <GalleryImage key={g} path={g} onOpen={setViewer} />)}</div>
+            : <button className="cat-btn" onClick={() => setPhotos(true)}>Ver o vídeo</button>}
+        </div>
+      ) : null}
 
       {pros.length ? (
         <div className="sec">
@@ -241,6 +257,14 @@ export const BusinessPage = () => {
         </div>
         {reviews.length ? (
           <>
+            <div className="rev-sum">
+              <div className="n"><b>{ratingText(score)}</b><Stars value={score} /></div>
+              <div className="bars">
+                {[5, 4, 3, 2, 1].map((n) => (
+                  <div key={n} aria-label={`${n} estrelas: ${pctOf(n)}%`}>{n}<i><u style={{ width: `${pctOf(n)}%` }} /></i></div>
+                ))}
+              </div>
+            </div>
             {(allReviews ? reviews : reviews.slice(0, 4)).map((r) => (
               <div className="rev-card" key={r.id}>
                 <div className="top">
@@ -263,6 +287,15 @@ export const BusinessPage = () => {
         ) : <p className="empty-text">Ainda não há avaliações para este estabelecimento.</p>}
       </div>
 
+      {biz.description || biz.phone || email ? (
+        <div className="sec">
+          <h2>Sobre o estabelecimento</h2>
+          {biz.description ? <p className="desc">{biz.description}</p> : null}
+          {biz.phone ? <div className="row-ic"><MI n="phone" /><span>{biz.phone}</span></div> : null}
+          {email ? <div className="row-ic"><MI n="email" /><span>{email}</span></div> : null}
+        </div>
+      ) : null}
+
       <div className="sec">
         <h2>Localização</h2>
         {biz.location ? <div className="biz-map"><BusinessMap businesses={mapList} zoom={16} /></div> : null}
@@ -271,6 +304,7 @@ export const BusinessPage = () => {
       </div>
 
       <div className="book-bar">
+        {bookable && minPrice ? <div className="from"><small>a partir de</small><b>{money(minPrice)}</b></div> : null}
         <button className="book-btn" disabled={!bookable} onClick={bookNow}>{bookable ? 'Reservar' : 'Indisponível no momento'}</button>
       </div>
 
