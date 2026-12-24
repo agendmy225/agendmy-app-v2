@@ -207,7 +207,7 @@ export const PortfolioEditor = ({ pro, uploaderUid, hidePhoto }: { pro: Professi
         </div>
       </div>}
       <h2 className="form-title">Fotos ({photos.length} de {MAX_PHOTOS})</h2>
-      <p className="hint"><MI n="storefront" size={16} />Aparecem no mural de fotos da página do estabelecimento.</p>
+      <p className="hint"><MI n="storefront" size={16} />Aparecem na galeria do profissional, na página do estabelecimento.</p>
       <div className="thumbs">
         {photos.map((u) => (
           <div className="thumb" key={u}>
@@ -227,7 +227,7 @@ export const PortfolioEditor = ({ pro, uploaderUid, hidePhoto }: { pro: Professi
         <Sheet onClose={() => setAsk(null)} label="Remover foto">
           <h2>Remover esta foto?</h2>
           <div className="ask-photo"><Img src={ask} /></div>
-          <p style={{ textAlign: 'center', fontSize: 14 }}>Ela sai do seu portfólio e da página do estabelecimento.</p>
+          <p style={{ textAlign: 'center', fontSize: 14 }}>Ela sai da galeria do profissional na página do estabelecimento.</p>
           <div className="actions">
             <button className="btn ghost" onClick={() => setAsk(null)}>Voltar</button>
             <button className="btn warn" onClick={() => { const u = ask; setAsk(null); removePhoto(u); }}>Remover</button>

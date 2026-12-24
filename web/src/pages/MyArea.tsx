@@ -62,8 +62,8 @@ const PortfolioCard = ({ pro, onEdit, onView }: { pro: Professional; onEdit: () 
     <section className="pf-card">
       <h2>Minhas fotos</h2>
       <p>{photos.length || pro.portfolioVideo
-        ? 'Aparecem no mural de fotos da página do estabelecimento.'
-        : 'Mostre seus trabalhos: as fotos aparecem na página do estabelecimento.'}</p>
+        ? 'Os clientes veem na sua galeria, na página do estabelecimento.'
+        : 'Mostre seus trabalhos: os clientes veem na sua galeria, na página do estabelecimento.'}</p>
       {photos.length ? (
         <div className="strip">{photos.map((u) => <button key={u} onClick={onEdit} aria-label="Editar fotos"><Img src={u} /></button>)}</div>
       ) : null}

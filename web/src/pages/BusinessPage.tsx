@@ -4,7 +4,7 @@ import { Seal } from '../components/Seal';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { Business, Professional, Review, Service } from '../lib/types';
-import { getBusiness, getProfessionals, getReviews, getServices, isBookable } from '../lib/data';
+import { getBusiness, getReviews, getServices, isBookable, watchProfessionals } from '../lib/data';
 import {
   directionsUrl, finalPrice, fullAddress, instagramUrl, money, professionalsForService, promoActive, ratingText, sessionsOf, toMillis, whatsappUrl,
 } from '../lib/format';
@@ -43,7 +43,8 @@ export const BusinessPage = () => {
   const [allReviews, setAllReviews] = useState(false);
   const [viewer, setViewer] = useState<string | null>(null);
   const [photos, setPhotos] = useState(false);
-  const [pro, setPro] = useState<Professional | null>(null);
+  const [proId, setProId] = useState<string | null>(null);
+  const pro = pros.find((p) => p.id === proId) || null;
   const [pick, setPick] = useState(false);
   const { user, profile } = useAuth();
   const favs = useFavorites(user?.uid);
@@ -61,17 +62,17 @@ export const BusinessPage = () => {
     setBiz(undefined);
     getBusiness(id).then((b) => alive && setBiz(b)).catch(() => alive && setBiz(null));
     getServices(id).then((s) => alive && setServices(s)).catch(() => undefined);
-    getProfessionals(id).then((p) => alive && setPros(p)).catch(() => undefined);
+    const stopPros = watchProfessionals(id, setPros);
     getReviews(id, 50).then((r) => alive && setReviews(r)).catch(() => undefined);
     return () => {
       alive = false;
+      stopPros();
     };
   }, [id]);
 
   useEffect(() => {
-    const pid = params.get('prof');
-    if (pid && pros.length) setPro(pros.find((p) => p.id === pid) || null);
-  }, [params, pros]);
+    setProId(params.get('prof'));
+  }, [params]);
 
   useEffect(() => {
     if (biz) document.title = `${biz.name} | AgendMy`;
@@ -95,12 +96,6 @@ export const BusinessPage = () => {
   const insta = instagramUrl(biz.instagram);
   const whats = whatsappUrl(biz.phone);
   const gallery = (biz.gallery || []).filter(Boolean);
-  // Mural: fotos do estabelecimento e do portfolio de cada profissional ativo, alternadas.
-  const team = pros
-    .map((p) => ({ pro: p, first: p.name.trim().split(' ')[0], photos: (p.portfolioImages || []).filter(Boolean) }))
-    .filter((t) => t.photos.length || t.pro.portfolioVideo);
-  const sources = [gallery.map((path) => ({ path, by: undefined as string | undefined })), ...team.map((t) => t.photos.map((path) => ({ path, by: t.first })))];
-  const wall = Array.from({ length: Math.max(...sources.map((l) => l.length)) }, (_, i) => sources.flatMap((l) => (l[i] ? [l[i]] : []))).flat();
   const isFav = !!favs?.some((f) => f.businessId === biz.id);
   const here = `/e/${biz.id}`;
   const onFav = async () => {
@@ -228,11 +223,11 @@ export const BusinessPage = () => {
         }) : <p className="empty-text">Nenhum serviço encontrado para esta categoria.</p>}
       </div>
 
-      {wall.length || biz.galleryVideo || team.length ? (
+      {gallery.length || biz.galleryVideo ? (
         <div className="sec">
           <div className="sec-head"><h2>Fotos</h2><button onClick={() => setPhotos(true)}>Ver todas</button></div>
-          {wall.length
-            ? <div className="strip">{wall.slice(0, 12).map((g) => <GalleryImage key={g.path} path={g.path} by={g.by} onOpen={setViewer} />)}</div>
+          {gallery.length
+            ? <div className="strip">{gallery.slice(0, 8).map((g) => <GalleryImage key={g} path={g} onOpen={setViewer} />)}</div>
             : <button className="cat-btn" onClick={() => setPhotos(true)}>Ver o vídeo</button>}
         </div>
       ) : null}
@@ -242,7 +237,7 @@ export const BusinessPage = () => {
           <h2>Nossos Especialistas</h2>
           <div className="pros">
             {pros.map((p) => (
-              <button key={p.id} className="pro-card" onClick={() => setPro(p)}>
+              <button key={p.id} className="pro-card" onClick={() => setProId(p.id)}>
                 <span className="ph">
                   <Avatar src={p.image} name={p.name} className="round" />
                   {(p.portfolioImages || []).length || p.portfolioVideo || p.instagram ? <span className="cam"><MI n="photo-camera" /></span> : null}
@@ -250,6 +245,7 @@ export const BusinessPage = () => {
                 <h3>{p.name}</h3>
                 {p.specialty ? <p>{p.specialty}</p> : null}
                 {Number(p.rating) > 0 ? <span className="rt">{ratingText(p.rating)}</span> : null}
+                {(p.portfolioImages || []).some(Boolean) ? <span className="see">Ver fotos</span> : p.portfolioVideo ? <span className="see">Ver vídeo</span> : null}
               </button>
             ))}
           </div>
@@ -331,18 +327,11 @@ export const BusinessPage = () => {
           <h2>{biz.name}</h2>
           {gallery.length ? <div className="gallery">{gallery.map((g) => <GalleryImage key={g} path={g} onOpen={setViewer} />)}</div> : null}
           {biz.galleryVideo ? <Video src={biz.galleryVideo} /> : null}
-          {team.map((t) => (
-            <div key={t.pro.id} className="team-photos">
-              <h3><Avatar src={t.pro.image} name={t.pro.name} className="round" />Trabalhos de {t.pro.name}</h3>
-              {t.photos.length ? <div className="gallery">{t.photos.map((g) => <GalleryImage key={g} path={g} onOpen={setViewer} />)}</div> : null}
-              {t.pro.portfolioVideo ? <Video src={t.pro.portfolioVideo} /> : null}
-            </div>
-          ))}
         </Sheet>
       ) : null}
 
       {pro ? (
-        <Sheet onClose={() => setPro(null)} label={pro.name}>
+        <Sheet onClose={() => setProId(null)} label={pro.name}>
           <ProPortfolio pro={pro}>
           {bookable ? (
             <>

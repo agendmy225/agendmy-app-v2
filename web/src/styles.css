@@ -846,12 +846,8 @@ p { margin: 0; }
 .book-bar .from b { font-size: 17px; white-space: nowrap; }
 .biz-page .book-btn { flex: 1; }
 
-/* mural com fotos da equipe */
-.strip button { position: relative; }
-.strip .by { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 5px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.65)); color: #fff; font-size: 12px; font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.team-photos { margin-top: 20px; }
-.sheet .team-photos h3 { display: flex; align-items: center; gap: 8px; font-size: 15px; }
-.team-photos h3 .avatar { width: 32px; height: 32px; border-radius: 16px; font-size: 14px; }
+/* galeria do profissional */
+.pro-card .see { margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--brand-red); }
 .sheet .svc-row .add-btn { width: auto; height: 36px; padding: 0 14px; border-radius: 10px; font-size: 14px; }
 .hint { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--light-text); margin-bottom: 10px; }
 .ask-photo { width: 160px; height: 160px; margin: 0 auto 12px; border-radius: 14px; overflow: hidden; }

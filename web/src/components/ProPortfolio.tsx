@@ -6,14 +6,9 @@ import { instagramUrl, ratingText } from '../lib/format';
 import { useImage } from '../lib/images';
 import { Avatar, MI } from './ui';
 
-export const GalleryImage = ({ path, onOpen, by }: { path: string; onOpen: (url: string) => void; by?: string }) => {
+export const GalleryImage = ({ path, onOpen }: { path: string; onOpen: (url: string) => void }) => {
   const url = useImage(path);
-  return (
-    <button onClick={() => url && onOpen(url)} aria-label={by ? `Ampliar foto de ${by}` : 'Ampliar foto'}>
-      {url ? <img src={url} alt="" loading="lazy" /> : null}
-      {by ? <span className="by">{by}</span> : null}
-    </button>
-  );
+  return <button onClick={() => url && onOpen(url)} aria-label="Ampliar foto">{url ? <img src={url} alt="" loading="lazy" /> : null}</button>;
 };
 
 export const Video = ({ src }: { src: string }) => {

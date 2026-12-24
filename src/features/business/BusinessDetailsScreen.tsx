@@ -894,11 +894,6 @@ const BusinessDetailsScreen: React.FC = () => {
                 ...((business as any).galleryVideo
                   ? [{ type: 'video', storagePath: (business as any).galleryVideo } as GalleryItem]
                   : []),
-                // portfolio da equipe entra no mural do estabelecimento
-                ...professionals.flatMap((p) => [
-                  ...(p.portfolioImages || []).map((path) => ({ type: 'photo', storagePath: path } as GalleryItem)),
-                  ...(p.portfolioVideo ? [{ type: 'video', storagePath: p.portfolioVideo } as GalleryItem] : []),
-                ]),
               ]}
             />
           )}
