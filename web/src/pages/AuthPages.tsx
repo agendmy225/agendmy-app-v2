@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { friendlyError } from '../lib/format';
-import { BackButton } from '../components/ui';
+import { BackButton, MI } from '../components/ui';
 
 const useBack = () => {
   const [params] = useSearchParams();
@@ -27,24 +27,33 @@ const KIND_PARAM: Record<LoginKind, string> = { owner: 'proprietario', client: '
 const fromParam = (v: string | null): LoginKind | null =>
   v === 'proprietario' || v === 'estabelecimento' ? 'owner' : v === 'cliente' ? 'client' : v === 'profissional' ? 'professional' : null;
 
-/** Tela "BEM-VINDO / Escolha o tipo de conta" (igual ao WelcomeScreen do app). A seta sai para uma tela que abre sem login. */
-const Welcome = ({ onPick, exit }: { onPick: (k: LoginKind) => void; exit: string }) => (
+const WELCOME_OPTS: [LoginKind, string, string, string][] = [
+  ['client', 'event', 'Sou cliente', 'Quero agendar um horário'],
+  ['owner', 'storefront', 'Sou proprietário', 'Tenho um estabelecimento'],
+  ['professional', 'work', 'Sou profissional', 'Atendo em um estabelecimento'],
+];
+
+/** Tela de escolha do tipo de conta. A seta sai para uma tela que abre sem login. */
+const Welcome = ({ onPick, exit, back }: { onPick: (k: LoginKind) => void; exit: string; back: string }) => (
   <div className="auth welcome">
-    <Link className="top-back" to={exit} replace aria-label="Voltar"><span className="mi">arrow_back</span></Link>
-    <div className="auth-head" style={{ marginTop: 40 }}>
-      <div className="auth-logo" style={{ fontSize: 56 }}>Agend<b>My</b></div>
-      <div className="logo-divider" />
+    <Link className="top-back" to={exit} replace aria-label="Voltar"><MI n="arrow-back" /></Link>
+    <div className="auth-head">
+      <div className="auth-logo">Agend<b>My</b></div>
+      <p>Agende seu horário em poucos toques</p>
     </div>
-    <div className="welcome-mid">
-      <div className="auth-welcome" style={{ letterSpacing: 4 }}>BEM-VINDO</div>
-      <div className="auth-sub" style={{ fontSize: 16 }}>Escolha o tipo de conta</div>
+    <h1>Como você quer entrar?</h1>
+    <div className="welcome-opts">
+      {WELCOME_OPTS.map(([k, icon, title, sub]) => (
+        <button key={k} className={`welcome-opt${k === 'client' ? ' main' : ''}`} onClick={() => onPick(k)}>
+          <span className="ic"><MI n={icon} /></span>
+          <span className="tx"><b>{title}</b><small>{sub}</small></span>
+          <MI n="chevron-right" />
+        </button>
+      ))}
     </div>
-    <div className="welcome-btns">
-      <button className="type-btn" onClick={() => onPick('owner')}>PROPRIETÁRIO</button>
-      <span>OU</span>
-      <button className="type-btn" onClick={() => onPick('client')}>CLIENTE</button>
-      <span>OU</span>
-      <button className="type-btn" onClick={() => onPick('professional')}>PROFISSIONAL</button>
+    <div className="welcome-foot">
+      <Link to={`/cadastro?volta=${encodeURIComponent(back)}`}>Ainda não tem conta? <b>Cadastre-se</b></Link>
+      <Link className="see" to="/" replace>Ver estabelecimentos sem entrar</Link>
     </div>
   </div>
 );
@@ -63,7 +72,7 @@ export const Login = () => {
   const [busy, setBusy] = useState(false);
 
   if (!kind) {
-    return <Welcome exit={/^\/(e\/|explorar|conta|agendamentos)/.test(back) ? back : '/'} onPick={(k) => { const p = new URLSearchParams(params); p.set('tipo', KIND_PARAM[k]); setParams(p); }} />;
+    return <Welcome exit={/^\/(e\/|explorar|conta|agendamentos)/.test(back) ? back : '/'} back={back} onPick={(k) => { const p = new URLSearchParams(params); p.set('tipo', KIND_PARAM[k]); setParams(p); }} />;
   }
 
   const submit = async (e: FormEvent) => {
