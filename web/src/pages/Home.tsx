@@ -45,15 +45,12 @@ export const Home = () => {
   // Primeiro os colocados pelo Admin, depois quem tem o selo.
   const recommended = useMemo(() => list.filter(isFeatured).sort((a, b) =>
     Number(b.featuredMode === 'on') - Number(a.featuredMode === 'on') || Number(!!b.recommended) - Number(!!a.recommended)), [list]);
-  // Com poucos cadastros as secoes repetiam os mesmos cards: uma secao com menos de 3 itens,
-  // todos ja mostrados acima, nao aparece. Com mais cadastros ela volta sozinha.
-  const { showTop, showPromos } = useMemo(() => {
+  // Com poucos cadastros o top 10 repetia os mesmos cards: com menos de 3 itens, todos ja
+  // mostrados acima, ele nao aparece. A secao de promocoes aparece sempre (pedido do dono do app).
+  const showTop = useMemo(() => {
     const seen = new Set([...recommended, ...recent].map((b) => b.id));
-    const worth = (l: Business[]) => l.length >= 3 || l.some((b) => !seen.has(b.id));
-    const topOk = worth(top);
-    if (topOk) top.forEach((b) => seen.add(b.id));
-    return { showTop: topOk, showPromos: worth(promos) };
-  }, [recommended, recent, top, promos]);
+    return top.length >= 3 || top.some((b) => !seen.has(b.id));
+  }, [recommended, recent, top]);
   const searching = !!search.trim() || !!category;
   const [ads, setAds] = useState<Banner[]>([]);
   useEffect(() => watchActiveBanners(setAds), []);
@@ -168,17 +165,13 @@ export const Home = () => {
               </>
             ) : null}
 
-            {showPromos ? (
-              <>
-                <div className="section-header">
-                  <div className="section-title">Estabelecimentos com promoções</div>
-                  <Link to="/explorar?lista=promo" className="see-all">Ver todas</Link>
-                </div>
-                <div className={hlist(promos)}>
-                  {promos.map((b) => <InfoCard key={b.id} b={b} catName={catName(b.category)} />)}
-                </div>
-              </>
-            ) : null}
+            <div className="section-header">
+              <div className="section-title">Estabelecimentos com promoções</div>
+              <Link to="/explorar?lista=promo" className="see-all">Ver todas</Link>
+            </div>
+            <div className={hlist(promos)}>
+              {promos.length ? promos.map((b) => <InfoCard key={b.id} b={b} catName={catName(b.category)} />) : <p className="empty-text">Nenhuma promoção encontrada.</p>}
+            </div>
           </>
         )}
       </div>
