@@ -132,7 +132,7 @@ export const Appointments = () => {
     return (
       <>
         {header}
-        <div className="empty-box"><p>Entre na sua conta para ver seus agendamentos.</p><Link to="/entrar?tipo=cliente&volta=%2Fagendamentos" className="btn">Entrar</Link></div>
+        <div className="empty-box"><p>Entre na sua conta para ver seus agendamentos.</p><Link to="/entrar?volta=%2Fagendamentos" className="btn">Entrar</Link></div>
       </>
     );
   }

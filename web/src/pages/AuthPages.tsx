@@ -27,10 +27,10 @@ const KIND_PARAM: Record<LoginKind, string> = { owner: 'proprietario', client: '
 const fromParam = (v: string | null): LoginKind | null =>
   v === 'proprietario' || v === 'estabelecimento' ? 'owner' : v === 'cliente' ? 'client' : v === 'profissional' ? 'professional' : null;
 
-/** Tela "BEM-VINDO / Escolha o tipo de conta" (igual ao WelcomeScreen do app). */
-const Welcome = ({ onPick }: { onPick: (k: LoginKind) => void }) => (
+/** Tela "BEM-VINDO / Escolha o tipo de conta" (igual ao WelcomeScreen do app). A seta sai para uma tela que abre sem login. */
+const Welcome = ({ onPick, exit }: { onPick: (k: LoginKind) => void; exit: string }) => (
   <div className="auth welcome">
-    <BackButton className="top-back" />
+    <Link className="top-back" to={exit} replace aria-label="Voltar"><span className="mi">arrow_back</span></Link>
     <div className="auth-head" style={{ marginTop: 40 }}>
       <div className="auth-logo" style={{ fontSize: 56 }}>Agend<b>My</b></div>
       <div className="logo-divider" />
@@ -63,7 +63,7 @@ export const Login = () => {
   const [busy, setBusy] = useState(false);
 
   if (!kind) {
-    return <Welcome onPick={(k) => { const p = new URLSearchParams(params); p.set('tipo', KIND_PARAM[k]); setParams(p); }} />;
+    return <Welcome exit={/^\/(e\/|explorar|conta|agendamentos)/.test(back) ? back : '/'} onPick={(k) => { const p = new URLSearchParams(params); p.set('tipo', KIND_PARAM[k]); setParams(p); }} />;
   }
 
   const submit = async (e: FormEvent) => {
@@ -74,7 +74,7 @@ export const Login = () => {
     try {
       const p = await login(email, password, { remember, type: kind });
       const staff = p.userType === 'owner' || p.userType === 'professional';
-      nav(staff && (back === '/' || back === '/agendamentos') ? (p.userType === 'owner' ? '/' : '/painel') : back, { replace: true });
+      nav(staff && (back === '/' || back === '/agendamentos' || back === '/conta') ? (p.userType === 'owner' ? '/' : '/painel') : back, { replace: true });
     } catch (x) {
       setErr(friendlyError(x));
     } finally {

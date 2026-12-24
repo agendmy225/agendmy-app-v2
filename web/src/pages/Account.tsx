@@ -4,6 +4,7 @@ import { watchChats } from '../lib/chat';
 import { useImage } from '../lib/images';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth';
+import { useLeave } from '../lib/leave';
 import { useInstall } from '../components/InstallBanner';
 import { PushCard } from '../components/PushCard';
 import { MI, Sheet } from '../components/ui';
@@ -83,7 +84,8 @@ export const CommonMenu = () => {
 export const Footer = () => <div className="app-footer"><b>AGENDMY</b><span>Versão web 1.0</span></div>;
 
 export const Account = () => {
-  const { profile, logout, user } = useAuth();
+  const { profile, user } = useAuth();
+  const leave = useLeave();
   const [unread, setUnread] = useState(0);
   useEffect(() => (user ? watchChats(user.uid, (l) => setUnread(l.reduce((n, c) => n + (Number((c.unread || {})[user.uid]) > 0 ? 1 : 0), 0))) : undefined), [user]);
   if (!profile) {
@@ -93,7 +95,7 @@ export const Account = () => {
         <div className="empty-box">
           <p>Entre para agendar e acompanhar seus horários. A conta é a mesma do aplicativo.</p>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-            <Link to="/entrar?tipo=cliente&volta=%2Fconta" className="btn">Entrar</Link>
+            <Link to="/entrar?volta=%2Fconta" className="btn">Entrar</Link>
             <Link to="/cadastro?volta=%2Fconta" className="btn ghost">Cadastrar</Link>
           </div>
         </div>
@@ -113,7 +115,7 @@ export const Account = () => {
         <MenuItem icon="help-outline" label="Suporte" to="/suporte" />
         <CommonMenu />
       </div>
-      <button className="logout-btn" onClick={logout}>Sair da Conta</button>
+      <button className="logout-btn" onClick={leave}>Sair da Conta</button>
       <Footer />
     </>
   );
