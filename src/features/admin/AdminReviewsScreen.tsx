@@ -265,7 +265,7 @@ const AdminReviewsScreen: React.FC = () => {
                       <>
                         {r.status !== 'approved' && (
                           <TouchableOpacity
-                            style={[styles.actionButton, { backgroundColor: colors.success }]}
+                            style={[styles.actionButton, { backgroundColor: colors.action }]}
                             onPress={() => handleSetStatus(r, 'approved')}
                           >
                             <Icon name="check" size={16} color={colors.white} />
@@ -274,7 +274,7 @@ const AdminReviewsScreen: React.FC = () => {
                         )}
                         {r.status !== 'rejected' && (
                           <TouchableOpacity
-                            style={[styles.actionButton, { backgroundColor: colors.error }]}
+                            style={[styles.actionButton, { backgroundColor: colors.brandRed }]}
                             onPress={() => handleSetStatus(r, 'rejected')}
                           >
                             <Icon name="close" size={16} color={colors.white} />
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   filterChipActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   filterText: {
     fontSize: 13,
@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     marginTop: 20,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     paddingHorizontal: 28,
     paddingVertical: 12,
     borderRadius: 10,

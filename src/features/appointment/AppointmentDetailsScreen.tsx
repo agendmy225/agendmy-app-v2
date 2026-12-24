@@ -263,7 +263,7 @@ const AppointmentDetailsScreen: React.FC = () => {
             <View style={styles.actionsRow}>
               {canDirections ? (
                 <TouchableOpacity style={styles.actionButton} onPress={openDirections}>
-                  <Icon name="directions" size={18} color={colors.primary} />
+                  <Icon name="directions" size={18} color={colors.action} />
                   <Text style={styles.actionText}>Como chegar</Text>
                 </TouchableOpacity>
               ) : null}
@@ -341,12 +341,12 @@ const styles = StyleSheet.create({
   addressRow: { flexDirection: 'row', alignItems: 'flex-start' },
   addressText: { flex: 1, fontSize: 14, color: colors.text, marginLeft: 8 },
   actionsRow: { flexDirection: 'row', marginTop: 12 },
-  actionButton: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, marginRight: 10 },
-  actionText: { color: colors.primary, fontWeight: '600', marginLeft: 6 },
-  primaryButton: { backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 14, alignItems: 'center', marginBottom: 10 },
+  actionButton: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.action, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, marginRight: 10 },
+  actionText: { color: colors.action, fontWeight: '600', marginLeft: 6 },
+  primaryButton: { backgroundColor: colors.action, borderRadius: 10, paddingVertical: 14, alignItems: 'center', marginBottom: 10 },
   primaryButtonText: { color: colors.white, fontWeight: 'bold', fontSize: 15 },
-  secondaryButton: { borderWidth: 1, borderColor: colors.primary, borderRadius: 10, paddingVertical: 13, alignItems: 'center', marginBottom: 10 },
-  secondaryButtonText: { color: colors.primary, fontWeight: 'bold', fontSize: 15 },
+  secondaryButton: { borderWidth: 1, borderColor: colors.action, borderRadius: 10, paddingVertical: 13, alignItems: 'center', marginBottom: 10 },
+  secondaryButtonText: { color: colors.action, fontWeight: 'bold', fontSize: 15 },
   policy: { fontSize: 12, color: colors.lightText, textAlign: 'center', marginTop: 6 },
   emptyTitle: { fontSize: 16, fontWeight: 'bold', color: colors.text, marginTop: 12, marginBottom: 16 },
 });

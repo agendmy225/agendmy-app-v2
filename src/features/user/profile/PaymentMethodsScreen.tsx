@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
   },
   actionButtonText: {
     fontSize: 14,
-    color: colors.primary,
+    color: colors.action,
     fontWeight: '500',
   },
   deleteButton: {},
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
     color: colors.error,
   },
   addButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

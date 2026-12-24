@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   filterChipActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   filterText: {
     fontSize: 13,
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
   },
   backButton: {
     marginTop: 24,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     paddingHorizontal: 32,
     paddingVertical: 12,
     borderRadius: 10,

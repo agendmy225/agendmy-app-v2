@@ -487,7 +487,7 @@ const OwnerHomeScreen: React.FC = () => {
                 <TouchableOpacity
                   key={key}
                   onPress={() => setFilterSortBy(key)}
-                  style={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: filterSortBy === key ? colors.primary : colors.lightGray }}
+                  style={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: filterSortBy === key ? colors.action : colors.lightGray }}
                 >
                   <Text style={{ fontSize: 13, color: filterSortBy === key ? colors.white : colors.text, fontWeight: filterSortBy === key ? '600' : '400' }}>{label}</Text>
                 </TouchableOpacity>
@@ -500,7 +500,7 @@ const OwnerHomeScreen: React.FC = () => {
                 <TouchableOpacity
                   key={r}
                   onPress={() => setFilterMinRating(r)}
-                  style={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: filterMinRating === r ? colors.primary : colors.lightGray }}
+                  style={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: filterMinRating === r ? colors.action : colors.lightGray }}
                 >
                   <Text style={{ fontSize: 13, color: filterMinRating === r ? colors.white : colors.text, fontWeight: filterMinRating === r ? '600' : '400' }}>
                     {r === 0 ? 'Todas' : `${r}+★`}
@@ -511,13 +511,13 @@ const OwnerHomeScreen: React.FC = () => {
 
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TouchableOpacity
-                style={{ flex: 1, paddingVertical: 12, borderRadius: 8, alignItems: 'center', borderWidth: 1, borderColor: colors.primary }}
+                style={{ flex: 1, paddingVertical: 12, borderRadius: 8, alignItems: 'center', borderWidth: 1, borderColor: colors.action }}
                 onPress={() => { setFilterSortBy('rating'); setFilterMinRating(0); setActiveFilters({ sortBy: 'rating', minRating: 0 }); setIsFilterModalVisible(false); }}
               >
-                <Text style={{ color: colors.primary, fontWeight: '600' }}>Limpar</Text>
+                <Text style={{ color: colors.action, fontWeight: '600' }}>Limpar</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={{ flex: 1, paddingVertical: 12, borderRadius: 8, alignItems: 'center', backgroundColor: colors.primary }}
+                style={{ flex: 1, paddingVertical: 12, borderRadius: 8, alignItems: 'center', backgroundColor: colors.action }}
                 onPress={() => { setActiveFilters({ sortBy: filterSortBy, minRating: filterMinRating }); setIsFilterModalVisible(false); }}
               >
                 <Text style={{ color: colors.white, fontWeight: '600' }}>Aplicar</Text>
@@ -536,7 +536,7 @@ const OwnerHomeScreen: React.FC = () => {
         <View style={styles.errorContainer}>
           <Icon name="error-outline" size={48} color={colors.error} />
           <Text style={styles.errorText}>{initialLoadError}</Text>
-          <Button title="Tentar Novamente" onPress={loadInitialData} color={colors.primary} />
+          <Button title="Tentar Novamente" onPress={loadInitialData} color={colors.action} />
         </View>
       ) : (
         <ScrollView style={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -718,7 +718,7 @@ const styles = StyleSheet.create({
   headerLocationInfo: { marginLeft: 5, flexShrink: 1 },
   headerLocationText: { fontSize: 10, color: colors.lightText },
   headerLocationAddress: { fontSize: 12, color: colors.text },
-  headerChangeLocationText: { fontSize: 12, color: colors.primary, marginLeft: 10, fontWeight: 'bold' },
+  headerChangeLocationText: { fontSize: 12, color: colors.action, marginLeft: 10, fontWeight: 'bold' },
   scrollContent: { flex: 1, paddingHorizontal: 16, paddingTop: 16 },
   searchBarContainer: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: colors.lightGray,
@@ -735,7 +735,7 @@ const styles = StyleSheet.create({
   activeCategoryName: { fontWeight: 'bold', color: colors.primary },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   sectionTitle: { fontSize: 18, fontWeight: 'bold', color: colors.text },
-  seeAllText: { fontSize: 14, color: colors.primary },
+  seeAllText: { fontSize: 14, color: colors.action },
   horizontalList: { marginBottom: 24 },
   horizontalListContent: { paddingRight: 16 },
   verticalListContent: { paddingBottom: 24 },

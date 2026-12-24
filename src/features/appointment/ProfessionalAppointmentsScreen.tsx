@@ -507,7 +507,7 @@ const ProfessionalAppointmentsScreen: React.FC = () => {
                         style={styles.newAppointmentButton}
                         onPress={() => openCreateModal(item)}
                     >
-                        <Icon name="add" size={20} color={colors.primary} />
+                        <Icon name="add" size={20} color={colors.action} />
                         <Text style={styles.newAppointmentText}>Novo</Text>
                     </TouchableOpacity>
                     <Icon
@@ -960,16 +960,16 @@ const styles = StyleSheet.create({
         marginLeft: 4,
     },
     editButton: {
-        backgroundColor: colors.primary,
+        backgroundColor: colors.action,
     },
     confirmButton: {
-        backgroundColor: colors.success,
+        backgroundColor: colors.action,
     },
     completeButton: {
-        backgroundColor: '#4CAF50',
+        backgroundColor: colors.action,
     },
     deleteButton: {
-        backgroundColor: colors.error,
+        backgroundColor: colors.brandRed,
     },
     noAppointmentsText: {
         textAlign: 'center',
@@ -1060,7 +1060,7 @@ const styles = StyleSheet.create({
         minWidth: 100,
     },
     selectedServiceButton: {
-        backgroundColor: colors.primary,
+        backgroundColor: colors.action,
     },
     serviceButtonText: {
         fontSize: 14,
@@ -1121,7 +1121,7 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
         alignItems: 'center',
         borderRadius: 8,
-        backgroundColor: colors.primary,
+        backgroundColor: colors.action,
     },
     saveButtonText: {
         fontSize: 16,

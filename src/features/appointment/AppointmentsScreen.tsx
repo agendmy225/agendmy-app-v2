@@ -551,7 +551,7 @@ const styles = StyleSheet.create({
     color: colors.success,
   },
   reviewButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     paddingVertical: 10,
     alignItems: 'center',
     borderBottomLeftRadius: 12,
@@ -620,7 +620,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   bookButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 8,

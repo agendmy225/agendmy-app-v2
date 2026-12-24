@@ -294,7 +294,7 @@ const PromotionManagementScreen: React.FC = () => {
                         : 'Definir desconto'
                       }
                     </Text>
-                    <Icon name="chevron-right" size={20} color={colors.primary} />
+                    <Icon name="chevron-right" size={20} color={colors.action} />
                   </TouchableOpacity>
                 )}
               </View>
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
   saveButton: {
     paddingHorizontal: 15,
     paddingVertical: 8,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     borderRadius: 20,
   },
   saveButtonText: {
@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
   addServiceButton: {
     paddingHorizontal: 20,
     paddingVertical: 12,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     borderRadius: 25,
   },
   addServiceButtonText: {
@@ -512,7 +512,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: 10,
     fontSize: 14,
-    color: colors.primary,
+    color: colors.action,
     fontWeight: '500',
   },
   modalOverlay: {
@@ -594,7 +594,7 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   confirmButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     marginLeft: 10,
   },
   cancelButtonText: {

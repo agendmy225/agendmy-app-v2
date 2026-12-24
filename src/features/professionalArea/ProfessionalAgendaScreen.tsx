@@ -318,7 +318,7 @@ const ProfessionalAgendaScreen: React.FC = () => {
             setManualOpen(true);
           }}
         >
-          <Icon name="add" size={18} color={colors.primary} />
+          <Icon name="add" size={18} color={colors.action} />
           <Text style={styles.addButtonText}>Encaixe</Text>
         </TouchableOpacity>
       </View>
@@ -328,14 +328,14 @@ const ProfessionalAgendaScreen: React.FC = () => {
           style={[styles.toggleBtn, viewMode === 'list' && styles.toggleBtnActive]}
           onPress={() => setViewMode('list')}
         >
-          <Icon name="view-list" size={18} color={viewMode === 'list' ? colors.white : colors.primary} />
+          <Icon name="view-list" size={18} color={viewMode === 'list' ? colors.white : colors.action} />
           <Text style={[styles.toggleText, viewMode === 'list' && styles.toggleTextActive]}>Lista</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.toggleBtn, viewMode === 'calendar' && styles.toggleBtnActive]}
           onPress={() => setViewMode('calendar')}
         >
-          <Icon name="date-range" size={18} color={viewMode === 'calendar' ? colors.white : colors.primary} />
+          <Icon name="date-range" size={18} color={viewMode === 'calendar' ? colors.white : colors.action} />
           <Text style={[styles.toggleText, viewMode === 'calendar' && styles.toggleTextActive]}>Calendário</Text>
         </TouchableOpacity>
       </View>
@@ -452,15 +452,15 @@ const styles = StyleSheet.create({
   headerTitle: { color: colors.white, fontSize: 20, fontWeight: 'bold' },
   headerSubtitle: { color: colors.offWhite, fontSize: 13, marginTop: 2 },
   addButton: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, marginTop: 10 },
-  addButtonText: { color: colors.primary, fontWeight: 'bold', fontSize: 13, marginLeft: 4 },
+  addButtonText: { color: colors.action, fontWeight: 'bold', fontSize: 13, marginLeft: 4 },
   toggleRow: { flexDirection: 'row', marginHorizontal: 16, marginTop: 14, backgroundColor: colors.card, borderRadius: 10, padding: 4 },
   toggleBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, borderRadius: 8 },
-  toggleBtnActive: { backgroundColor: colors.primary },
-  toggleText: { fontSize: 14, color: colors.primary, fontWeight: '600', marginLeft: 6 },
+  toggleBtnActive: { backgroundColor: colors.action },
+  toggleText: { fontSize: 14, color: colors.action, fontWeight: '600', marginLeft: 6 },
   toggleTextActive: { color: colors.white },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, paddingTop: 14 },
   chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: colors.card, marginRight: 8, marginBottom: 8 },
-  chipActive: { backgroundColor: colors.primary },
+  chipActive: { backgroundColor: colors.action },
   chipText: { fontSize: 13, color: colors.text },
   chipTextActive: { color: colors.white, fontWeight: '600' },
   list: { flex: 1 },
@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
   dayTitle: { fontSize: 17, fontWeight: 'bold', color: colors.text },
   daySubtitle: { fontSize: 13, color: colors.lightText, marginTop: 2 },
   blockedNote: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 8, padding: 10, marginBottom: 10 },
-  dayEncaixe: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 10, marginBottom: 12 },
+  dayEncaixe: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.action, borderRadius: 10, paddingVertical: 10, marginBottom: 12 },
   dayEncaixeText: { color: colors.white, fontWeight: 'bold', fontSize: 14, marginLeft: 4 },
   blockedNoteText: { fontSize: 13, color: colors.lightText, marginLeft: 6 },
   card: { backgroundColor: colors.card, borderRadius: 12, padding: 14, marginBottom: 10 },
@@ -483,15 +483,15 @@ const styles = StyleSheet.create({
   cardService: { fontSize: 13, color: colors.text, marginTop: 2 },
   phone: { fontSize: 13, color: colors.primary, marginTop: 4, fontWeight: '600' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10, minHeight: 34, alignItems: 'center' },
-  btn: { borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7, marginRight: 8, marginBottom: 6 },
-  btnOk: { backgroundColor: colors.success, borderColor: colors.success },
-  btnDanger: { backgroundColor: colors.error, borderColor: colors.error },
-  btnText: { fontSize: 13, color: colors.primary, fontWeight: '600' },
+  btn: { borderWidth: 1, borderColor: colors.action, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7, marginRight: 8, marginBottom: 6 },
+  btnOk: { backgroundColor: colors.action, borderColor: colors.action },
+  btnDanger: { backgroundColor: colors.brandRed, borderColor: colors.brandRed },
+  btnText: { fontSize: 13, color: colors.action, fontWeight: '600' },
   btnTextLight: { fontSize: 13, color: colors.white, fontWeight: '600' },
   emptyText: { textAlign: 'center', color: colors.lightText, marginTop: 30 },
   deniedTitle: { fontSize: 18, fontWeight: 'bold', color: colors.text, marginTop: 12 },
   deniedText: { fontSize: 14, color: colors.lightText, textAlign: 'center', marginTop: 6 },
-  primaryButton: { marginTop: 20, backgroundColor: colors.primary, paddingHorizontal: 28, paddingVertical: 12, borderRadius: 10 },
+  primaryButton: { marginTop: 20, backgroundColor: colors.action, paddingHorizontal: 28, paddingVertical: 12, borderRadius: 10 },
   primaryButtonText: { color: colors.white, fontWeight: '600', fontSize: 15 },
 });
 

@@ -114,7 +114,7 @@ const EditProfileScreen: React.FC = () => {
           <TouchableOpacity style={styles.selectPhotoButton} onPress={handleSelectProfileImage}>
             <Text style={styles.saveButtonText}>Escolher foto da galeria</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.selectPhotoButton, { backgroundColor: colors.error }]} onPress={() => setIsProfileModalVisible(false)}>
+          <TouchableOpacity style={[styles.selectPhotoButton, { backgroundColor: colors.brandRed }]} onPress={() => setIsProfileModalVisible(false)}>
             <Text style={styles.saveButtonText}>Cancelar</Text>
           </TouchableOpacity>
         </View>
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.lightGray,
   },
   editPhotoText: {
-    color: colors.primary,
+    color: colors.action,
     textAlign: 'center',
     marginBottom: 8,
   },
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     width: 300,
   },
   selectPhotoButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     padding: 12,
     borderRadius: 8,
     marginVertical: 8,
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   saveButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     padding: 15,
     borderRadius: 5,
     alignItems: 'center',

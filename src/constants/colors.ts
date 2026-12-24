@@ -1,6 +1,7 @@
 // Paleta de cores do aplicativo AgendMy
 const colors = {  // Paleta Principal do App AGENDMY
   primary: '#3D312A',      // Cor primária do app
+  action: '#5A0025',       // Botões de ação (vinho do topo e do login)
   background: '#FFEFEF',   // Cor de fundo principal (MUDOU PARA PRETO)
   accent: '#000000',       // Cor de destaque (preto)
 

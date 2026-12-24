@@ -160,8 +160,8 @@ const styles = StyleSheet.create({
   avatar: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   avatarImage: { width: 96, height: 96, borderRadius: 48, marginBottom: 12, backgroundColor: colors.lightGray },
   avatarText: { color: colors.white, fontSize: 36, fontWeight: 'bold' },
-  cameraBadge: { position: 'absolute', right: 0, bottom: 12, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.white },
-  changePhoto: { color: colors.primary, fontWeight: '600', fontSize: 14, marginBottom: 6 },
+  cameraBadge: { position: 'absolute', right: 0, bottom: 12, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.action, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.white },
+  changePhoto: { color: colors.action, fontWeight: '600', fontSize: 14, marginBottom: 6 },
   name: { fontSize: 19, fontWeight: 'bold', color: colors.text },
   specialty: { fontSize: 14, color: colors.text, marginTop: 2 },
   email: { fontSize: 13, color: colors.lightText, marginTop: 2 },
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: 12, color: colors.lightText, textAlign: 'center', marginTop: 10 },
   menuItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.lightGray },
   menuText: { flex: 1, fontSize: 16, color: colors.text, marginLeft: 14 },
-  logout: { marginTop: 30, marginHorizontal: 16, backgroundColor: colors.error, paddingVertical: 14, borderRadius: 8, alignItems: 'center' },
+  logout: { marginTop: 30, marginHorizontal: 16, backgroundColor: colors.brandRed, paddingVertical: 14, borderRadius: 8, alignItems: 'center' },
   logoutText: { color: colors.white, fontSize: 16, fontWeight: 'bold' },
 });
 

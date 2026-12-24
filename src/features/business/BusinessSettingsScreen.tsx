@@ -1431,10 +1431,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 5,
   },
   uploadButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   removeButton: {
-    backgroundColor: colors.error,
+    backgroundColor: colors.brandRed,
   },
   imageButtonText: {
     color: colors.white,
@@ -1527,7 +1527,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.lightGray,
   },
   saveButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     padding: 15,
     borderRadius: 8,
     alignItems: 'center',
@@ -1541,7 +1541,7 @@ const styles = StyleSheet.create({
     margin: 20,
     padding: 15,
     borderRadius: 8,
-    backgroundColor: colors.error,
+    backgroundColor: colors.brandRed,
     alignItems: 'center',
   },
   logoutButtonText: {

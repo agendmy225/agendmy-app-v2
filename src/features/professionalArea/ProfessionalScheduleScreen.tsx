@@ -247,7 +247,7 @@ const ProfessionalScheduleScreen: React.FC = () => {
           ))
         )}
         <TouchableOpacity style={styles.blockButton} onPress={() => setShowPicker(true)} disabled={saving}>
-          <Icon name="add" size={20} color={colors.primary} />
+          <Icon name="add" size={20} color={colors.action} />
           <Text style={styles.blockButtonText}>Bloquear uma data</Text>
         </TouchableOpacity>
 
@@ -287,14 +287,14 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   rowLabel: { fontSize: 13, color: colors.text, marginHorizontal: 6, minWidth: 22 },
   time: { backgroundColor: colors.white, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, width: 70, textAlign: 'center', color: colors.text, fontSize: 15 },
-  saveButton: { backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
+  saveButton: { backgroundColor: colors.action, borderRadius: 10, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
   saveText: { color: colors.white, fontWeight: 'bold', fontSize: 15 },
   empty: { fontSize: 13, color: colors.lightText, marginBottom: 6 },
   blockedRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 10, padding: 12, marginBottom: 6 },
   blockedText: { flex: 1, fontSize: 14, color: colors.text, marginLeft: 8 },
-  removeText: { fontSize: 13, color: colors.primary, fontWeight: 'bold' },
-  blockButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.primary, borderRadius: 10, paddingVertical: 12, marginTop: 6 },
-  blockButtonText: { color: colors.primary, fontWeight: 'bold', marginLeft: 6 },
+  removeText: { fontSize: 13, color: colors.action, fontWeight: 'bold' },
+  blockButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.action, borderRadius: 10, paddingVertical: 12, marginTop: 6 },
+  blockButtonText: { color: colors.action, fontWeight: 'bold', marginLeft: 6 },
 });
 
 export default ProfessionalScheduleScreen;

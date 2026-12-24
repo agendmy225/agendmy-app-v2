@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, fontSize: 13, color: colors.text, marginLeft: 6 },
   code: { fontWeight: 'bold', letterSpacing: 2 },
-  link: { fontSize: 13, color: colors.primary, fontWeight: 'bold', marginLeft: 12 },
+  link: { fontSize: 13, color: colors.action, fontWeight: 'bold', marginLeft: 12 },
   spacer: { marginLeft: 8 },
 });
 

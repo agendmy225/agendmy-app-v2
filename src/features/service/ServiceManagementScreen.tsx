@@ -754,7 +754,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   activeFilterButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   filterText: {
     fontSize: 14,
@@ -838,16 +838,16 @@ const styles = StyleSheet.create({
     marginHorizontal: 5,
   },
   editButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   activateButton: {
-    backgroundColor: colors.success,
+    backgroundColor: colors.action,
   },
   deactivateButton: {
-    backgroundColor: colors.warning,
+    backgroundColor: colors.primary,
   },
   deleteButton: {
-    backgroundColor: colors.error,
+    backgroundColor: colors.brandRed,
   },
   actionButtonText: {
     color: colors.white,
@@ -869,7 +869,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 5,
@@ -945,8 +945,8 @@ const styles = StyleSheet.create({
     borderColor: colors.gray,
   },
   serviceBaseItemSelected: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
+    backgroundColor: colors.action,
+    borderColor: colors.action,
   },
   serviceBaseItemText: {
     fontSize: 16,
@@ -984,7 +984,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   professionalChipSelected: { // Added for selected state in modal
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     // Inherits other properties like borderRadius, padding, margin from professionalChip
     // Or define them explicitly if they need to be different for selected state
   },
@@ -1018,7 +1018,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     marginLeft: 5,
   },
   saveButtonText: {

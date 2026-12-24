@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   button: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,

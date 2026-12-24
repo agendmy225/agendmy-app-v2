@@ -1069,7 +1069,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.lightGray,
   },
   activeCategoryButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   categoryButtonText: {
     fontSize: 14,
@@ -1171,7 +1171,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1237,7 +1237,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   addReviewButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 20,
@@ -1360,7 +1360,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   bookingButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',
@@ -1435,7 +1435,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   messageButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     borderRadius: 8,
     paddingVertical: 12,
     paddingHorizontal: 16,

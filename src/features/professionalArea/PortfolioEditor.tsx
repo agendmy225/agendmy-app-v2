@@ -136,7 +136,7 @@ const PortfolioEditor: React.FC<Props> = ({ visible, onClose, professionalId, ui
                   <ActivityIndicator size="small" color={colors.primary} />
                 ) : (
                   <>
-                    <Icon name="add-a-photo" size={28} color={colors.primary} />
+                    <Icon name="add-a-photo" size={28} color={colors.action} />
                     <Text style={styles.addText}>Adicionar</Text>
                   </>
                 )}
@@ -192,15 +192,15 @@ const styles = StyleSheet.create({
   thumb: { width: '100%', height: '100%', backgroundColor: colors.lightGray },
   thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
   remove: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
-  add: { borderWidth: 2, borderStyle: 'dashed', borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  addText: { fontSize: 12, color: colors.primary, marginTop: 4 },
+  add: { borderWidth: 2, borderStyle: 'dashed', borderColor: colors.action, alignItems: 'center', justifyContent: 'center' },
+  addText: { fontSize: 12, color: colors.action, marginTop: 4 },
   videoRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white, borderRadius: 10, padding: 12 },
   videoText: { flex: 1, fontSize: 14, color: colors.text, marginLeft: 8, fontWeight: '600' },
-  smallButton: { borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, marginLeft: 6 },
-  smallButtonText: { color: colors.primary, fontWeight: '600', fontSize: 13 },
-  dangerButton: { backgroundColor: colors.error, borderColor: colors.error },
+  smallButton: { borderWidth: 1, borderColor: colors.action, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, marginLeft: 6 },
+  smallButtonText: { color: colors.action, fontWeight: '600', fontSize: 13 },
+  dangerButton: { backgroundColor: colors.brandRed, borderColor: colors.brandRed },
   smallButtonTextLight: { color: colors.white, fontWeight: '600', fontSize: 13 },
-  videoAdd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 14 },
+  videoAdd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.action, borderRadius: 10, paddingVertical: 14 },
   videoAddText: { color: colors.white, fontWeight: 'bold', fontSize: 15, marginLeft: 8 },
 });
 

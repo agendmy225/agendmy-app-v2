@@ -505,7 +505,7 @@ const HomeScreen: React.FC = () => {
               <TextInput style={styles.modalInput} placeholder="Ex: Bauru, SP" placeholderTextColor={colors.lightText}
                 value={draftCity} onChangeText={setDraftCity} />
               <TouchableOpacity onPress={switchToGps} style={filterStyles.gpsButton}>
-                <Icon name="my-location" size={16} color={colors.primary} />
+                <Icon name="my-location" size={16} color={colors.action} />
                 <Text style={filterStyles.gpsText}>Usar minha localização atual</Text>
               </TouchableOpacity>
               <Text style={filterStyles.label}>Avaliação mínima</Text>
@@ -521,7 +521,7 @@ const HomeScreen: React.FC = () => {
               </View>
               <TouchableOpacity style={filterStyles.toggleRow}
                 onPress={() => setDraftFilters((f) => ({ ...f, onlyPromotions: !f.onlyPromotions }))}>
-                <Icon name={draftFilters.onlyPromotions ? 'check-box' : 'check-box-outline-blank'} size={22} color={colors.primary} />
+                <Icon name={draftFilters.onlyPromotions ? 'check-box' : 'check-box-outline-blank'} size={22} color={colors.action} />
                 <Text style={filterStyles.toggleText}>Só estabelecimentos com promoção</Text>
               </TouchableOpacity>
               <View style={styles.modalButtonContainer}>
@@ -541,7 +541,7 @@ const HomeScreen: React.FC = () => {
           <View style={styles.errorContainer}>
             <Icon name="error-outline" size={48} color={colors.error} />
             <Text style={styles.errorText}>{initialLoadError}</Text>
-            <Button title="Tentar Novamente" onPress={loadInitialData} color={colors.primary} />
+            <Button title="Tentar Novamente" onPress={loadInitialData} color={colors.action} />
           </View>
         ) : (
           <ScrollView style={styles.scrollContent} showsVerticalScrollIndicator={false}
@@ -695,7 +695,7 @@ const styles = StyleSheet.create({
   locationLoadingSpinner: { marginRight: 6 },
   headerLocationText: { fontSize: 10, color: colors.lightText },
   headerLocationAddress: { fontSize: 12, color: colors.text },
-  headerChangeLocationText: { fontSize: 12, color: colors.primary, marginLeft: 10, fontWeight: 'bold' },
+  headerChangeLocationText: { fontSize: 12, color: colors.action, marginLeft: 10, fontWeight: 'bold' },
   scrollContent: { flex: 1, paddingHorizontal: 16, paddingTop: 16 },
   scrollContentContainer: { paddingBottom: 20 },
   searchBarContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.lightGray, borderRadius: 8, marginVertical: 16, paddingHorizontal: 12, height: 46 },
@@ -710,7 +710,7 @@ const styles = StyleSheet.create({
   activeCategoryName: { fontWeight: 'bold', color: colors.primary },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   sectionTitle: { fontSize: 18, fontWeight: 'bold', color: colors.text },
-  seeAllText: { fontSize: 14, color: colors.primary },
+  seeAllText: { fontSize: 14, color: colors.action },
   horizontalList: { marginBottom: 24 },
   horizontalListContent: { paddingRight: 16 },
   verticalListContent: { paddingBottom: 24 },
@@ -747,16 +747,16 @@ const filterStyles = StyleSheet.create({
   box: { width: '90%', maxWidth: 480, alignItems: 'stretch' },
   label: { fontSize: 13, fontWeight: 'bold', color: colors.text, marginTop: 10, marginBottom: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap' },
-  chip: { borderWidth: 1, borderColor: colors.primary, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, marginRight: 8, marginBottom: 8 },
-  chipActive: { backgroundColor: colors.primary },
-  chipText: { fontSize: 13, color: colors.primary, fontWeight: '600' },
+  chip: { borderWidth: 1, borderColor: colors.action, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, marginRight: 8, marginBottom: 8 },
+  chipActive: { backgroundColor: colors.action },
+  chipText: { fontSize: 13, color: colors.action, fontWeight: '600' },
   chipTextActive: { color: colors.white },
   gpsButton: { flexDirection: 'row', alignItems: 'center', marginTop: -10, marginBottom: 4 },
-  gpsText: { color: colors.primary, fontWeight: '600', marginLeft: 6 },
+  gpsText: { color: colors.action, fontWeight: '600', marginLeft: 6 },
   toggleRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: 16 },
   toggleText: { fontSize: 14, color: colors.text, marginLeft: 8 },
   scopeBar: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 4, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.lightGray },
   scopeText: { flex: 1, fontSize: 13, color: colors.text, marginLeft: 6 },
-  scopeLink: { fontSize: 13, color: colors.primary, fontWeight: 'bold' },
+  scopeLink: { fontSize: 13, color: colors.action, fontWeight: 'bold' },
 });
 export default HomeScreen;

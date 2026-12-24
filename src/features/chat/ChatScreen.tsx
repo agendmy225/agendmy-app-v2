@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sendButtonActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   sendButtonInactive: {
     backgroundColor: colors.lightGray,

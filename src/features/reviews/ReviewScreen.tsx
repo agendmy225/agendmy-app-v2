@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
     paddingLeft: 8,
   },
   submitButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     borderRadius: 12,
     padding: 16,
     alignItems: 'center',
