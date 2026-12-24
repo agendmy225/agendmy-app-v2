@@ -1,11 +1,11 @@
 // Resumo das promocoes de um estabelecimento para os cards da tela inicial:
-// maior desconto (selo "-30%") e o menor preco em promocao ("a partir de").
+// o servico em promocao mais barato ("a partir de") e o desconto dele (selo "-30%").
 import { useEffect, useState } from 'react';
 import type { Business } from './types';
 import { getServices } from './data';
 
 export interface PromoInfo {
-  /** maior desconto entre os servicos em promocao, em % */
+  /** desconto desse mesmo servico, em % */
   pct: number;
   /** menor preco em promocao e o preco cheio desse mesmo servico */
   price: number;
@@ -21,14 +21,12 @@ const load = (id: string): Promise<PromoInfo | null> => {
       list.forEach((s) => {
         if (!s.isPromotionActive) return;
         const old = Number(s.price) || 0;
-        const pct = Number(s.discountPercentage) || (old && Number(s.promotionalPrice) ? Math.round((1 - Number(s.promotionalPrice) / old) * 100) : 0);
-        const price = Number(s.promotionalPrice) || (old ? Math.round(old * (100 - pct)) / 100 : 0);
-        if (!price && !pct) return;
-        if (!best) best = { pct, price, old };
-        else {
-          if (pct > best.pct) best.pct = pct;
-          if (price && (!best.price || price < best.price)) { best.price = price; best.old = old; }
-        }
+        const off = Number(s.discountPercentage) || 0;
+        const price = Number(s.promotionalPrice) || (old ? Math.round(old * (100 - off)) / 100 : 0);
+        if (!price && !off) return;
+        // o desconto sai dos precos que aparecem no card, para a conta sempre bater
+        const pct = price && old ? Math.max(0, Math.round((1 - price / old) * 100)) : off;
+        if (!best || (price && (!best.price || price < best.price))) best = { pct, price, old };
       });
       return best;
     }).catch(() => null));
