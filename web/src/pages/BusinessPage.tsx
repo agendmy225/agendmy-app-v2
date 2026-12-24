@@ -44,6 +44,7 @@ export const BusinessPage = () => {
   const [viewer, setViewer] = useState<string | null>(null);
   const [photos, setPhotos] = useState(false);
   const [proId, setProId] = useState<string | null>(null);
+  const [viaLink, setViaLink] = useState(false); // aberto pelo link do profissional: servicos antes das fotos
   const pro = pros.find((p) => p.id === proId) || null;
   const [pick, setPick] = useState(false);
   const { user, profile } = useAuth();
@@ -72,6 +73,7 @@ export const BusinessPage = () => {
 
   useEffect(() => {
     setProId(params.get('prof'));
+    setViaLink(!!params.get('prof'));
   }, [params]);
 
   useEffect(() => {
@@ -237,7 +239,7 @@ export const BusinessPage = () => {
           <h2>Nossos Especialistas</h2>
           <div className="pros">
             {pros.map((p) => (
-              <button key={p.id} className="pro-card" onClick={() => setProId(p.id)}>
+              <button key={p.id} className="pro-card" onClick={() => { setProId(p.id); setViaLink(false); }}>
                 <span className="ph">
                   <Avatar src={p.image} name={p.name} className="round" />
                   {(p.portfolioImages || []).length || p.portfolioVideo || p.instagram ? <span className="cam"><MI n="photo-camera" /></span> : null}
@@ -332,13 +334,13 @@ export const BusinessPage = () => {
 
       {pro ? (
         <Sheet onClose={() => setProId(null)} label={pro.name}>
-          <ProPortfolio pro={pro}>
+          <ProPortfolio pro={pro} booking={viaLink}>
           {bookable ? (
             <>
-              <h3>Serviços com {pro.name.split(' ')[0]}</h3>
+              <h3>{viaLink ? 'Agende com' : 'Serviços com'} {pro.name.split(' ')[0]}</h3>
               {services.filter((s) => professionalsForService([pro], s).length).map((s) => (
                 <div key={s.id} className="svc-row">
-                  <div className="info"><h3>{s.name}</h3><span className="price">{money(finalPrice(s))}</span></div>
+                  <div className="info"><h3>{s.name}</h3><span className="price">{money(finalPrice(s))}</span><span className="dur">{formatDurationSafe(s.duration)}{sessionsOf(s) > 1 ? ` · ${sessionsOf(s)} sessões` : ''}</span></div>
                   <Link className="add-btn" to={`/e/${biz.id}/agendar/${s.id}?pro=${pro.id}`} aria-label={`Agendar ${s.name}`}>Agendar</Link>
                 </div>
               ))}

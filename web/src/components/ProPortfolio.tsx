@@ -24,10 +24,35 @@ export const PhotoViewer = ({ url, onClose }: { url: string | null; onClose: () 
     </div>
   ) : null;
 
-export const ProPortfolio = ({ pro, children }: { pro: Professional; children?: ReactNode }) => {
+/** booking: aberto pelo link do profissional. Os servicos (children) vem antes e as fotos viram uma faixa. */
+export const ProPortfolio = ({ pro, children, booking }: { pro: Professional; children?: ReactNode; booking?: boolean }) => {
   const [viewer, setViewer] = useState<string | null>(null);
   const insta = instagramUrl(pro.instagram);
   const photos = (pro.portfolioImages || []).filter(Boolean);
+  const instaRow = insta ? <a className="row-ic" style={{ marginTop: 10 }} href={insta} target="_blank" rel="noreferrer"><MI n="camera-alt" /><span style={{ color: '#d31027' }}>{pro.instagram}</span></a> : null;
+  if (booking) {
+    return (
+      <>
+        <div className="pro-line">
+          <Avatar src={pro.image} name={pro.name} className="round" />
+          <div>
+            <h2>{pro.name}</h2>
+            <div className="meta">
+              {pro.specialty ? <span>{pro.specialty}</span> : null}
+              {Number(pro.rating) > 0 ? <span className="star">{ratingText(pro.rating)}{pro.reviewsCount ? ` (${pro.reviewsCount})` : ''}</span> : null}
+            </div>
+          </div>
+        </div>
+        {children}
+        {photos.length ? <><h3>Fotos dos trabalhos</h3><div className="strip">{photos.map((g) => <GalleryImage key={g} path={g} onOpen={setViewer} />)}</div></> : null}
+        {pro.portfolioVideo ? <Video src={pro.portfolioVideo} /> : null}
+        {pro.bio || insta ? <h3>Sobre {pro.name.split(' ')[0]}</h3> : null}
+        {pro.bio ? <p style={{ fontSize: 14 }}>{pro.bio}</p> : null}
+        {instaRow}
+        <PhotoViewer url={viewer} onClose={() => setViewer(null)} />
+      </>
+    );
+  }
   return (
     <>
       <div className="pro-top" style={{ textAlign: 'center' }}>
@@ -39,7 +64,7 @@ export const ProPortfolio = ({ pro, children }: { pro: Professional; children?: 
         </div>
       </div>
       {pro.bio ? <p style={{ marginTop: 12, fontSize: 14 }}>{pro.bio}</p> : null}
-      {insta ? <a className="row-ic" style={{ marginTop: 10 }} href={insta} target="_blank" rel="noreferrer"><MI n="camera-alt" /><span style={{ color: '#d31027' }}>{pro.instagram}</span></a> : null}
+      {instaRow}
       {photos.length ? (
         <><h3>Portfólio</h3><div className="gallery">{photos.map((g) => <GalleryImage key={g} path={g} onOpen={setViewer} />)}</div></>
       ) : null}
