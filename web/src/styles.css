@@ -145,7 +145,7 @@ p { margin: 0; }
 .promo-badge { position: absolute; left: 6px; bottom: 6px; background: var(--promo); color: #fff; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 8px; }
 .info-card .txt { padding: 6px 10px 10px; min-width: 0; }
 .promo-price small { display: block; font-size: 12px; color: var(--promo); }
-.promo-price span { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; overflow: hidden; }
+.promo-price span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; white-space: nowrap; }
 .promo-price b { font-size: 15px; color: var(--promo); }
 .promo-price s { font-size: 11px; color: var(--light-text); }
 .info-card h3 { font-size: 14px; font-weight: 700; color: var(--text); margin: 4px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -160,6 +160,33 @@ p { margin: 0; }
 .back-row .grow { flex: 1; text-align: center; }
 .results-count { font-size: 12px; color: var(--light-text); }
 .empty-text { text-align: center; color: var(--light-text); margin: 20px 0; font-size: 14px; }
+
+/* ---------- tela inicial: fundo claro, busca encaixada na faixa vinho ---------- */
+.home-page { background: #fffafa; min-height: calc(100dvh - var(--nav-h) - var(--safe-bottom)); }
+.home-page .home-header { padding-bottom: 44px; border-radius: 0 0 24px 24px; }
+.home-page .home-body { padding-top: 0; }
+.home-page .search-bar { position: relative; margin-top: -25px; height: 50px; background: #fff; border-radius: 14px; box-shadow: 0 6px 18px rgba(90, 0, 37, 0.16); }
+.home-page .sub-banner { margin: 0 0 16px; }
+.home-page .carousel-track, .home-page .carousel-slide { border-radius: 18px; }
+.home-page .carousel-dots button { background: #ecd9dd; }
+.home-page .carousel-dots button.on { background: var(--action); }
+.home-page .cats { gap: 6px; margin: 14px -16px 18px 0; padding-right: 16px; }
+.home-page .cat { width: 78px; padding: 4px 2px; border: 0; background: none; }
+.home-page .cat .ic { width: 58px; height: 58px; border-radius: 20px; background: #fbe3e8; color: var(--action); box-shadow: none; }
+.home-page .cat.active .ic { background: var(--action); color: #fff; }
+.home-page .cat.active .nm { color: var(--action); }
+.home-page .see-all { font-weight: 700; color: var(--brand-red); }
+.info-card { background: #fff; border-radius: 18px; box-shadow: 0 2px 8px rgba(90, 0, 37, 0.1); }
+.info-card .ic-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px; color: #fff; text-align: center; }
+.info-card .ic-empty b { font-size: 13px; line-height: 1.2; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.hlist.one { margin-right: 0; padding-right: 0; overflow: visible; }
+.hlist.one .info-card { width: 100%; display: grid; grid-template-columns: 150px 1fr; align-items: center; }
+.hlist.one .info-card .img { height: 100%; min-height: 150px; aspect-ratio: auto; }
+.vlist .info-card .img { height: 100%; min-height: 96px; aspect-ratio: auto; }
+.hlist.one .info-card .img > img, .vlist .info-card .img > img { position: absolute; inset: 0; }
+.hlist.one .info-card .txt { padding: 12px 14px; }
+.hlist.one .info-card h3 { font-size: 16px; }
+.hlist.one .ic-empty b, .vlist .ic-empty b { display: none; }
 
 /* ---------- mapa (pins) ---------- */
 .map { height: 100%; width: 100%; z-index: 0; }
