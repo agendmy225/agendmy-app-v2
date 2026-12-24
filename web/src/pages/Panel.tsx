@@ -216,10 +216,10 @@ export const Panel = () => {
       <div className="ag-card flat" key={a.id}>
         <div className="ag-top" style={{ justifyContent: 'flex-start' }}>
           <span className="ag-time">{a.time}</span>
-          <span style={{ flex: 1, fontSize: 13, color: 'var(--light-text)' }}>{showDate ? fmt(a.date) : `${parseDurationMin(a.duration)} min`}</span>
+          <span style={{ flex: 1, fontSize: 13, color: 'var(--light-text)' }}>{showDate && a.date !== today ? fmtW(a.date) : `${parseDurationMin(a.duration)} min`}</span>
           <span className="badge" style={{ background: st.color }}>{st.label}</span>
         </div>
-        <div style={{ fontSize: 16, fontWeight: 600, marginTop: 6 }}>{a.clientName}</div>
+        <div style={{ fontSize: 16, fontWeight: 600, marginTop: 6 }}>{a.clientName}{a.createdBy === 'owner' || a.createdBy === 'professional' ? <span className="walkin">Encaixe</span> : null}</div>
         <div style={{ fontSize: 13, marginTop: 2 }}>{a.serviceName}{a.price ? ` - ${brl(a.price)}` : ''}</div>
         {phoneRow(a)}
         {actions(a)}
@@ -248,6 +248,11 @@ export const Panel = () => {
   const overdue = pick('overdue', list || []);
   const overdueValue = overdue.reduce((s, a) => s + (Number(a.price) || 0), 0);
 
+  // resumo do dia do profissional
+  const mine = isOwner ? [] : list || [];
+  const todays = mine.filter((a) => a.date === today && a.status !== 'cancelled' && a.status !== 'no_show');
+  const next = mine.filter((a) => isOpen(a.status) && a.date >= today && !isOverdue(a)).sort((a, b) => k(a).localeCompare(k(b)))[0];
+
   const runBulk = async () => {
     setBusy(true);
     try {
@@ -263,12 +268,27 @@ export const Panel = () => {
   };
 
   return (
-    <>
+    <div className={isOwner ? undefined : 'pro-area'}>
       <header className="bar-header">
         <h1>{isOwner ? 'Agendamentos' : 'Minha Agenda'}</h1>
         <p>{isOwner ? 'Atualiza sozinho quando chega um agendamento novo' : `${ctx.professional?.name || profile.name}`}</p>
         {!isOwner ? <button className="pill-btn" onClick={() => setWalkIn(view === 'calendario' && selDay >= today ? selDay : null)}><MI n="add" />Encaixe</button> : null}
       </header>
+
+      {!isOwner && list ? (
+        <div className="day-sum">
+          <div className="nums">
+            <div><b>{todays.length}</b><span>{todays.length === 1 ? 'atendimento hoje' : 'atendimentos hoje'}</span></div>
+            <div><b>{brl(todays.reduce((s, a) => s + (Number(a.price) || 0), 0))}</b><span>previsto para hoje</span></div>
+          </div>
+          <div className="next">
+            <MI n="schedule" size={18} />
+            <span>{next
+              ? <>Próximo: <b>{next.date === today ? 'hoje' : fmtW(next.date)} às {next.time}</b>, {next.clientName}</>
+              : 'Nenhum atendimento marcado daqui para frente.'}</span>
+          </div>
+        </div>
+      ) : null}
 
       {!isOwner ? (
         <div className="toggle2">
@@ -385,7 +405,7 @@ export const Panel = () => {
           userId={profile.uid} onClose={() => setWalkIn(false)}
         />
       ) : null}
-    </>
+    </div>
   );
 };
 

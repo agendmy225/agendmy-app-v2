@@ -6,9 +6,14 @@ import { instagramUrl, ratingText } from '../lib/format';
 import { useImage } from '../lib/images';
 import { Avatar, MI } from './ui';
 
-export const GalleryImage = ({ path, onOpen }: { path: string; onOpen: (url: string) => void }) => {
+export const GalleryImage = ({ path, onOpen, by }: { path: string; onOpen: (url: string) => void; by?: string }) => {
   const url = useImage(path);
-  return <button onClick={() => url && onOpen(url)} aria-label="Ampliar foto">{url ? <img src={url} alt="" loading="lazy" /> : null}</button>;
+  return (
+    <button onClick={() => url && onOpen(url)} aria-label={by ? `Ampliar foto de ${by}` : 'Ampliar foto'}>
+      {url ? <img src={url} alt="" loading="lazy" /> : null}
+      {by ? <span className="by">{by}</span> : null}
+    </button>
+  );
 };
 
 export const Video = ({ src }: { src: string }) => {
@@ -30,7 +35,7 @@ export const ProPortfolio = ({ pro, children }: { pro: Professional; children?: 
   const photos = (pro.portfolioImages || []).filter(Boolean);
   return (
     <>
-      <div style={{ textAlign: 'center' }}>
+      <div className="pro-top" style={{ textAlign: 'center' }}>
         <Avatar src={pro.image} name={pro.name} className="lg round" />
         <h2 style={{ margin: '10px 0 2px' }}>{pro.name}</h2>
         <div className="meta" style={{ justifyContent: 'center' }}>

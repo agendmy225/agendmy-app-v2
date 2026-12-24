@@ -2,24 +2,28 @@
 import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { storage } from '../firebase';
 
-/** Abre o seletor de arquivos do celular/computador. */
-export const pickFile = (accept: string): Promise<File | null> =>
+/** Abre o seletor de arquivos do celular/computador (varios de uma vez). */
+export const pickFiles = (accept: string, multiple = true): Promise<File[]> =>
   new Promise((resolve) => {
     // O input fica no documento ate a escolha: no iPhone (Safari), um input solto
     // pode ser descartado antes de avisar a foto escolhida, e nada acontece.
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = accept;
+    input.multiple = multiple;
     input.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
     document.body.appendChild(input);
-    const done = (f: File | null) => {
+    const done = (f: File[]) => {
       input.remove();
       resolve(f);
     };
-    input.onchange = () => done(input.files && input.files[0] ? input.files[0] : null);
-    input.addEventListener('cancel', () => done(null));
+    input.onchange = () => done(Array.from(input.files || []));
+    input.addEventListener('cancel', () => done([]));
     input.click();
   });
+
+/** Abre o seletor para um arquivo so. */
+export const pickFile = (accept: string): Promise<File | null> => pickFiles(accept, false).then((l) => l[0] || null);
 
 const loadImage = (file: File): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {

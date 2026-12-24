@@ -95,6 +95,12 @@ export const BusinessPage = () => {
   const insta = instagramUrl(biz.instagram);
   const whats = whatsappUrl(biz.phone);
   const gallery = (biz.gallery || []).filter(Boolean);
+  // Mural: fotos do estabelecimento e do portfolio de cada profissional ativo, alternadas.
+  const team = pros
+    .map((p) => ({ pro: p, first: p.name.trim().split(' ')[0], photos: (p.portfolioImages || []).filter(Boolean) }))
+    .filter((t) => t.photos.length || t.pro.portfolioVideo);
+  const sources = [gallery.map((path) => ({ path, by: undefined as string | undefined })), ...team.map((t) => t.photos.map((path) => ({ path, by: t.first })))];
+  const wall = Array.from({ length: Math.max(...sources.map((l) => l.length)) }, (_, i) => sources.flatMap((l) => (l[i] ? [l[i]] : []))).flat();
   const isFav = !!favs?.some((f) => f.businessId === biz.id);
   const here = `/e/${biz.id}`;
   const onFav = async () => {
@@ -222,11 +228,11 @@ export const BusinessPage = () => {
         }) : <p className="empty-text">Nenhum serviço encontrado para esta categoria.</p>}
       </div>
 
-      {gallery.length || biz.galleryVideo ? (
+      {wall.length || biz.galleryVideo || team.length ? (
         <div className="sec">
           <div className="sec-head"><h2>Fotos</h2><button onClick={() => setPhotos(true)}>Ver todas</button></div>
-          {gallery.length
-            ? <div className="strip">{gallery.slice(0, 8).map((g) => <GalleryImage key={g} path={g} onOpen={setViewer} />)}</div>
+          {wall.length
+            ? <div className="strip">{wall.slice(0, 12).map((g) => <GalleryImage key={g.path} path={g.path} by={g.by} onOpen={setViewer} />)}</div>
             : <button className="cat-btn" onClick={() => setPhotos(true)}>Ver o vídeo</button>}
         </div>
       ) : null}
@@ -325,6 +331,13 @@ export const BusinessPage = () => {
           <h2>{biz.name}</h2>
           {gallery.length ? <div className="gallery">{gallery.map((g) => <GalleryImage key={g} path={g} onOpen={setViewer} />)}</div> : null}
           {biz.galleryVideo ? <Video src={biz.galleryVideo} /> : null}
+          {team.map((t) => (
+            <div key={t.pro.id} className="team-photos">
+              <h3><Avatar src={t.pro.image} name={t.pro.name} className="round" />Trabalhos de {t.pro.name}</h3>
+              {t.photos.length ? <div className="gallery">{t.photos.map((g) => <GalleryImage key={g} path={g} onOpen={setViewer} />)}</div> : null}
+              {t.pro.portfolioVideo ? <Video src={t.pro.portfolioVideo} /> : null}
+            </div>
+          ))}
         </Sheet>
       ) : null}
 
@@ -337,7 +350,7 @@ export const BusinessPage = () => {
               {services.filter((s) => professionalsForService([pro], s).length).map((s) => (
                 <div key={s.id} className="svc-row">
                   <div className="info"><h3>{s.name}</h3><span className="price">{money(finalPrice(s))}</span></div>
-                  <Link className="add-btn" to={`/e/${biz.id}/agendar/${s.id}?pro=${pro.id}`} aria-label={`Agendar ${s.name}`}>+</Link>
+                  <Link className="add-btn" to={`/e/${biz.id}/agendar/${s.id}?pro=${pro.id}`} aria-label={`Agendar ${s.name}`}>Agendar</Link>
                 </div>
               ))}
             </>
