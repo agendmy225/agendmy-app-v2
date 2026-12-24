@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Business } from '../lib/types';
 import { money, ratingText } from '../lib/format';
@@ -5,6 +6,8 @@ import { usePromoInfo } from '../lib/promos';
 import { agendmyRatingOf } from '../lib/agendmyRating';
 import { Seal } from './Seal';
 import { distanceKm } from '../lib/cityLocation';
+import { useHome } from '../lib/home';
+import { useImage } from '../lib/images';
 import { Img, MI } from './ui';
 
 export const distanceText = (b: Business, me?: { lat?: number; lon?: number }) => {
@@ -23,11 +26,22 @@ export const InfoCard = ({ b, catName }: { b: Business; catName?: string }) => {
   const promo = usePromoInfo(b);
   const ours = agendmyRatingOf(b);
   const cover = b.coverImage || b.imageUrl || b.logo;
+  const coverUrl = useImage(cover);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [coverUrl]);
+  const { categories } = useHome();
+  const noPhoto = !cover || failed;
   const showLogo = !!b.logo && b.logo !== cover;
   return (
     <Link to={`/e/${b.id}`} className="info-card">
       <div className="img">
-        <Img src={cover} />
+        {coverUrl && !failed ? <img src={coverUrl} alt="" loading="lazy" onError={() => setFailed(true)} /> : null}
+        {noPhoto ? (
+          <span className="ic-empty">
+            <MI n={categories.find((c) => c.id === b.category)?.icon || 'storefront'} size={44} />
+            <b>{b.name}</b>
+          </span>
+        ) : null}
         {showLogo ? <span className="ic-logo"><Img src={b.logo} /></span> : null}
         {b.hasActivePromotions ? <span className="promo-badge">{promo && promo.pct > 0 ? `-${promo.pct}%` : 'Promoção'}</span> : null}
       </div>
