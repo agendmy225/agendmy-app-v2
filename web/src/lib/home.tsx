@@ -61,11 +61,23 @@ const write = (k: string, v: unknown) => {
 
 const cityOf = (b: Business) => (b.city || b.location?.city || '').trim();
 
+/** Cadastros antigos guardam o nome da categoria ("Barbearias") em vez do codigo ("barbearias"). */
+const withCategoryId = (list: Business[], categories: Category[]) => {
+  const ids = new Set(categories.map((c) => c.id));
+  const byName = new Map(categories.map((c) => [normalizeText(c.name), c.id]));
+  return list.map((b) => {
+    if (!b.category || ids.has(b.category)) return b;
+    const id = byName.get(normalizeText(b.category));
+    return id ? { ...b, category: id } : b;
+  });
+};
+
 export const HomeProvider = ({ children }: { children: ReactNode }) => {
-  const [businesses, setBusinesses] = useState<Business[]>(() => read<Business[]>('agendmy.cache.biz', []));
+  const [rawBusinesses, setBusinesses] = useState<Business[]>(() => read<Business[]>('agendmy.cache.biz', []));
   const [loading, setLoading] = useState(() => read<Business[]>('agendmy.cache.biz', []).length === 0);
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState<Category[]>(() => read<Category[]>('agendmy.cache.cat', []));
+  const businesses = useMemo(() => withCategoryId(rawBusinesses, categories), [rawBusinesses, categories]);
   const [place, setPlace] = useState<Place>(() => read<Place>('agendmy.place', {}));
   const [geo, setGeo] = useState<GeoState>('idle');
   const [search, setSearch] = useState('');
