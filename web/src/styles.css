@@ -567,12 +567,22 @@ p { margin: 0; }
 .kind-list { display: none; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-.auth.welcome { justify-content: space-between; }
-.logo-divider { width: 60px; height: 3px; background: var(--brand-red); border-radius: 2px; margin: 10px auto 0; }
-.welcome-mid { text-align: center; }
-.welcome-btns { display: flex; flex-direction: column; align-items: center; margin-bottom: 40px; }
-.welcome-btns span { color: rgba(255, 255, 255, 0.8); font-size: 16px; font-weight: 700; margin: 10px 0; }
-.type-btn { width: 80%; max-width: 420px; height: 52px; border-radius: 25px; background: rgba(255, 255, 255, 0.95); color: var(--auth-bg); font-size: 16px; font-weight: 700; letter-spacing: 2px; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3); }
+.welcome .auth-head { margin-top: clamp(8px, 5vh, 44px); }
+.welcome .auth-logo { font-size: 48px; margin-bottom: 6px; }
+.welcome .auth-head p { font-size: 16px; color: rgba(255, 255, 255, 0.85); }
+.welcome h1 { font-size: 20px; margin: clamp(24px, 6vh, 56px) 0 16px; }
+.welcome-opts { display: grid; gap: 12px; }
+.welcome-opt { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 15px 16px; border-radius: 16px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.25); color: #fff; }
+.welcome-opt .ic { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; flex: none; background: rgba(255, 255, 255, 0.14); color: #fff; }
+.welcome-opt .tx { flex: 1; min-width: 0; }
+.welcome-opt b { display: block; font-size: 18px; }
+.welcome-opt small { font-size: 14px; opacity: 0.85; }
+.welcome-opt.main { padding: 20px 16px; background: #fff; border-color: #fff; color: var(--auth-bg); }
+.welcome-opt.main .ic { background: var(--brand-red); }
+.welcome-foot { margin-top: auto; padding-top: 20px; text-align: center; font-size: 16px; }
+.welcome-foot a { display: block; padding: 12px 0; color: #fff; }
+.welcome-foot b, .welcome-foot .see { text-decoration: underline; }
+.welcome-foot .see { color: rgba(255, 255, 255, 0.8); }
 .remember { display: flex; align-items: center; gap: 8px; color: rgba(255, 255, 255, 0.9); font-size: 14px; margin-bottom: 10px; cursor: pointer; }
 .remember input { position: absolute; opacity: 0; pointer-events: none; }
 .remember .box { width: 20px; height: 20px; border: 2px solid #fff; border-radius: 3px; display: grid; place-items: center; font-size: 12px; font-weight: 700; }

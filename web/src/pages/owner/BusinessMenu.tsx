@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { StaffGate } from '../../components/StaffGate';
 import { MI, Sheet } from '../../components/ui';
 import { useAuth } from '../../auth';
+import { useLeave } from '../../lib/leave';
 import { useManaged } from '../../lib/adminView';
 import { PushCard } from '../../components/PushCard';
 import { InstallSteps } from '../Account';
@@ -26,7 +27,8 @@ const Item = ({ icon, label, sub, to, onClick, soon, out, badge, cls = '' }: { i
 
 export const BusinessMenu = () => {
   const [params] = useSearchParams();
-  const { logout, user, profile } = useAuth();
+  const { user, profile } = useAuth();
+  const leave = useLeave();
   const [unread, setUnread] = useState(0);
   // admin dentro do negocio de um dono: as conversas e a conta continuam sendo as do proprio admin
   const managing = !!useManaged() && profile?.role === 'admin';
@@ -58,7 +60,7 @@ export const BusinessMenu = () => {
               <Item icon="support-agent" label="Suporte AgendMy" sub="Fale direto com a nossa equipe" to="/suporte" />
               <Item icon="notifications" label="Notificações" sub="Avisos de novos agendamentos neste celular" onClick={() => setSheet('push')} />
               <Item icon="install-mobile" label="Instalar o AgendMy" sub="Ícone na tela do celular" onClick={() => setSheet('install')} />
-              <Item icon="exit-to-app" label="Sair" onClick={logout} out />
+              <Item icon="exit-to-app" label="Sair" onClick={leave} out />
               </>}
             </div>
             {sheet === 'push' ? <Sheet onClose={() => setSheet(null)} label="Notificações"><h2>Notificações</h2><div style={{ margin: '0 -16px' }}><PushCard /></div></Sheet> : null}

@@ -1,13 +1,13 @@
 // Profissional: Meus Horarios e Perfil (iguais as abas do app).
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useLeave } from '../lib/leave';
 import { StaffGate } from '../components/StaffGate';
 import { changeProPhoto, PortfolioEditor, ScheduleEditor } from '../components/ProEditors';
 import { MI, Sheet, Spinner, toast } from '../components/ui';
 import { ProPortfolio } from '../components/ProPortfolio';
 import { useImage } from '../lib/images';
 import { friendlyError } from '../lib/format';
-import { useAuth } from '../auth';
 import { CommonMenu, Footer, MenuItem } from './Account';
 import type { Professional } from '../lib/types';
 
@@ -56,7 +56,7 @@ const ProHeader = ({ pro, uid, email, businessName }: { pro: Professional | null
 };
 
 export const MyArea = () => {
-  const { logout } = useAuth();
+  const leave = useLeave();
   const [sheet, setSheet] = useState<'portfolio' | 'view' | null>(null);
   return (
     <StaffGate role="professional">
@@ -72,7 +72,7 @@ export const MyArea = () => {
             <MenuItem icon="help-outline" label="Suporte" to="/suporte" />
             <CommonMenu />
           </div>
-          <button className="logout-btn" onClick={logout}>Sair da Conta</button>
+          <button className="logout-btn" onClick={leave}>Sair da Conta</button>
           <Footer />
           {sheet === 'portfolio' && professional ? (
             <Sheet onClose={() => setSheet(null)} label="Meu portfólio">
