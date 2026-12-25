@@ -56,6 +56,11 @@ export const getProfessionals = async (businessId: string): Promise<Professional
   return snap.docs.map((s) => ({ id: s.id, ...s.data() }) as Professional);
 };
 
+/** Profissionais em tempo real: foto de perfil e galeria mudam sozinhas na pagina aberta. */
+export const watchProfessionals = (businessId: string, cb: (list: Professional[]) => void) =>
+  onSnapshot(query(collection(db, 'professionals'), where('businessId', '==', businessId), where('active', '==', true), orderBy('name')),
+    (snap) => cb(snap.docs.map((s) => ({ id: s.id, ...s.data() }) as Professional)), () => undefined);
+
 export const getReviews = async (businessId: string, max = 20): Promise<Review[]> => {
   const snap = await getDocs(query(collection(db, 'businesses', businessId, 'reviews'), where('status', '==', 'approved'), orderBy('date', 'desc'), limit(max)));
   return snap.docs.map((s) => ({ id: s.id, ...s.data() }) as Review);

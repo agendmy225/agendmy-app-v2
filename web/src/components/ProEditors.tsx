@@ -2,11 +2,11 @@
 import { useState } from 'react';
 import type { Business, Professional } from '../lib/types';
 import { saveSchedule, updatePro, type WeekSchedule } from '../lib/owner';
-import { checkVideo, pickFile, prepareImage, removeFile, uploadBlob } from '../lib/upload';
+import { checkVideo, pickFile, pickFiles, prepareImage, removeFile, uploadBlob } from '../lib/upload';
 import { friendlyError, shortDate } from '../lib/format';
 import { todayKey } from '../lib/schedule';
 import { useImage } from '../lib/images';
-import { Avatar, Img, toast } from './ui';
+import { Avatar, Img, MI, Sheet, toast } from './ui';
 
 const WEEK: [string, string][] = [
   ['monday', 'Segunda'], ['tuesday', 'Terça'], ['wednesday', 'Quarta'], ['thursday', 'Quinta'],
@@ -25,8 +25,18 @@ export const ScheduleEditor = ({ pro, business }: { pro: Professional; business:
   })));
   const [blocked, setBlocked] = useState<string[]>(() => [...(pro.blockedDates || [])].sort());
   const [newBlock, setNewBlock] = useState('');
+  const [brk, setBrk] = useState<Record<string, boolean>>({}); // dias com o campo de intervalo aberto
   const [busy, setBusy] = useState(false);
   const upd = (k: string, v: Partial<DayForm>) => setDays((p) => ({ ...p, [k]: { ...p[k], ...v } }));
+
+  // copia o horario de um dia para os outros dias em que trabalha
+  const copyFrom = (k: string) => {
+    const { on: _on, ...h } = days[k];
+    setDays((p) => Object.fromEntries(WEEK.map(([x]) => [x, p[x].on ? { ...p[x], ...h } : p[x]])));
+    toast('Horário copiado para os outros dias. Toque em Salvar.');
+  };
+  const firstOn = WEEK.find(([k]) => days[k].on)?.[0];
+  const onCount = WEEK.filter(([k]) => days[k].on).length;
 
   const save = async () => {
     const schedule: WeekSchedule = {};
@@ -68,11 +78,17 @@ export const ScheduleEditor = ({ pro, business }: { pro: Professional; business:
                   das <input type="time" value={days[k].start} onChange={(e) => upd(k, { start: e.target.value })} />
                   às <input type="time" value={days[k].end} onChange={(e) => upd(k, { end: e.target.value })} />
                 </div>
-                <div className="times">
+                {!days[k].breakStart && !days[k].breakEnd && !brk[k] ? (
+                  <div className="times">
+                    <button className="link-btn" onClick={() => setBrk({ ...brk, [k]: true })}>+ Intervalo</button>
+                    {k === firstOn && onCount > 1 ? <button className="link-btn" onClick={() => copyFrom(k)}>Repetir nos outros dias</button> : null}
+                  </div>
+                ) : <div className="times">
                   intervalo <input type="time" value={days[k].breakStart} onChange={(e) => upd(k, { breakStart: e.target.value })} />
                   às <input type="time" value={days[k].breakEnd} onChange={(e) => upd(k, { breakEnd: e.target.value })} />
-                  {days[k].breakStart || days[k].breakEnd ? <button className="link-btn" style={{ fontSize: 13 }} onClick={() => upd(k, { breakStart: '', breakEnd: '' })}>sem intervalo</button> : null}
-                </div>
+                  <button className="link-btn" onClick={() => { upd(k, { breakStart: '', breakEnd: '' }); setBrk({ ...brk, [k]: false }); }}>Sem intervalo</button>
+                  {k === firstOn && onCount > 1 ? <button className="link-btn" onClick={() => copyFrom(k)}>Repetir nos outros dias</button> : null}
+                </div>}
               </>
             ) : <div className="times">Folga</div>}
           </div>
@@ -119,6 +135,7 @@ export const changeProPhoto = async (pro: Professional, uploaderUid: string) => 
 
 export const PortfolioEditor = ({ pro, uploaderUid, hidePhoto }: { pro: Professional; uploaderUid: string; hidePhoto?: boolean }) => {
   const [busy, setBusy] = useState<string | null>(null);
+  const [ask, setAsk] = useState<string | null>(null); // foto esperando confirmacao para remover
   const photos = (pro.portfolioImages || []).filter(Boolean);
   const base = `professional_images/${uploaderUid}`;
 
@@ -145,13 +162,19 @@ export const PortfolioEditor = ({ pro, uploaderUid, hidePhoto }: { pro: Professi
   };
   const addPhoto = async () => {
     if (photos.length >= MAX_PHOTOS) return toast(`Limite de ${MAX_PHOTOS} fotos.`);
-    const f = await pickFile('image/*');
-    if (!f) return;
+    const picked = await pickFiles('image/*');
+    if (!picked.length) return;
+    const files = picked.slice(0, MAX_PHOTOS - photos.length);
     await run('port', async () => {
-      const blob = await prepareImage(f, { maxW: 1600, maxH: 1600 });
-      const { url } = await uploadBlob(`${base}/portfolio_${Date.now()}.jpg`, blob, 'image/jpeg');
-      await updatePro(pro.id, { portfolioImages: [...photos, url] });
-    }, 'Foto adicionada');
+      let saved = photos;
+      for (const [i, f] of files.entries()) {
+        const blob = await prepareImage(f, { maxW: 1600, maxH: 1600 });
+        const { url } = await uploadBlob(`${base}/portfolio_${Date.now()}_${i}.jpg`, blob, 'image/jpeg');
+        saved = [...saved, url];
+        // grava a cada foto: se a internet cair no meio, as que ja subiram ficam
+        await updatePro(pro.id, { portfolioImages: saved });
+      }
+    }, picked.length > files.length ? `Limite de ${MAX_PHOTOS} fotos: ${files.length === 1 ? 'entrou 1' : `entraram ${files.length}`}.` : files.length > 1 ? `${files.length} fotos adicionadas` : 'Foto adicionada');
   };
   const removePhoto = (u: string) => run('port', async () => {
     await updatePro(pro.id, { portfolioImages: photos.filter((x) => x !== u) });
@@ -183,15 +206,16 @@ export const PortfolioEditor = ({ pro, uploaderUid, hidePhoto }: { pro: Professi
           <p style={{ fontSize: 13, color: 'var(--cafe-2)', marginTop: 6 }}>Aparece na página do estabelecimento.</p>
         </div>
       </div>}
-      <h2 className="form-title">Portfólio ({photos.length} de {MAX_PHOTOS})</h2>
+      <h2 className="form-title">Fotos ({photos.length} de {MAX_PHOTOS})</h2>
+      <p className="hint"><MI n="storefront" size={16} />Aparecem na galeria do profissional, na página do estabelecimento.</p>
       <div className="thumbs">
         {photos.map((u) => (
           <div className="thumb" key={u}>
             <Img src={u} />
-            <button className="rm" aria-label="Remover foto" disabled={!!busy} onClick={() => removePhoto(u)}>✕</button>
+            <button className="rm" aria-label="Remover foto" disabled={!!busy} onClick={() => setAsk(u)}>✕</button>
           </div>
         ))}
-        {photos.length < MAX_PHOTOS ? <button className="thumb add" disabled={!!busy} onClick={addPhoto}>{busy === 'port' ? 'Enviando…' : '+ Adicionar foto'}</button> : null}
+        {photos.length < MAX_PHOTOS ? <button className="thumb add" disabled={!!busy} onClick={addPhoto}>{busy === 'port' ? 'Enviando…' : '+ Adicionar fotos'}</button> : null}
       </div>
       <h2 className="form-title">Vídeo (até 20 segundos)</h2>
       {pro.portfolioVideo ? <VideoPreview src={pro.portfolioVideo} /> : null}
@@ -199,6 +223,17 @@ export const PortfolioEditor = ({ pro, uploaderUid, hidePhoto }: { pro: Professi
         <button className="btn small ghost" disabled={!!busy} onClick={setVideo}>{busy === 'video' ? 'Enviando…' : pro.portfolioVideo ? 'Trocar vídeo' : 'Adicionar vídeo'}</button>
         {pro.portfolioVideo ? <button className="btn small ghost" style={{ color: 'var(--erro)' }} disabled={!!busy} onClick={removeVideo}>Remover</button> : null}
       </div>
+      {ask ? (
+        <Sheet onClose={() => setAsk(null)} label="Remover foto">
+          <h2>Remover esta foto?</h2>
+          <div className="ask-photo"><Img src={ask} /></div>
+          <p style={{ textAlign: 'center', fontSize: 14 }}>Ela sai da galeria do profissional na página do estabelecimento.</p>
+          <div className="actions">
+            <button className="btn ghost" onClick={() => setAsk(null)}>Voltar</button>
+            <button className="btn warn" onClick={() => { const u = ask; setAsk(null); removePhoto(u); }}>Remover</button>
+          </div>
+        </Sheet>
+      ) : null}
     </>
   );
 };

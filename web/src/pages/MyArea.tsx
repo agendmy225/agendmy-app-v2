@@ -1,23 +1,23 @@
 // Profissional: Meus Horarios e Perfil (iguais as abas do app).
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useLeave } from '../lib/leave';
 import { StaffGate } from '../components/StaffGate';
 import { changeProPhoto, PortfolioEditor, ScheduleEditor } from '../components/ProEditors';
-import { MI, Sheet, Spinner, toast } from '../components/ui';
+import { Img, MI, Sheet, Spinner, toast } from '../components/ui';
 import { ProPortfolio } from '../components/ProPortfolio';
 import { useImage } from '../lib/images';
 import { friendlyError } from '../lib/format';
 import { CommonMenu, Footer, MenuItem } from './Account';
+import { share } from './BusinessPage';
 import type { Professional } from '../lib/types';
 
 export const MyHours = () => (
   <StaffGate role="professional">
     {({ business, professional }) => (
-      <>
+      <div className="pro-area">
         <header className="bar-header"><h1>Meus Horários</h1><p>Os clientes só conseguem agendar nesses horários</p></header>
         <div className="form-page">{!professional ? <Spinner /> : <ScheduleEditor key={professional.id} pro={professional} business={business} />}</div>
-      </>
+      </div>
     )}
   </StaffGate>
 );
@@ -55,20 +55,41 @@ const ProHeader = ({ pro, uid, email, businessName }: { pro: Professional | null
   );
 };
 
+/** Portfolio direto no perfil: o profissional ve o que ja esta na pagina e edita num toque. */
+const PortfolioCard = ({ pro, onEdit, onView }: { pro: Professional; onEdit: () => void; onView: () => void }) => {
+  const photos = (pro.portfolioImages || []).filter(Boolean);
+  return (
+    <section className="pf-card">
+      <h2>Minhas fotos</h2>
+      <p>{photos.length || pro.portfolioVideo
+        ? 'Os clientes veem na sua galeria, na página do estabelecimento.'
+        : 'Mostre seus trabalhos: os clientes veem na sua galeria, na página do estabelecimento.'}</p>
+      {photos.length ? (
+        <div className="strip">{photos.map((u) => <button key={u} onClick={onEdit} aria-label="Editar fotos"><Img src={u} /></button>)}</div>
+      ) : null}
+      <div className="acts">
+        <button className="btn small" onClick={onEdit}>{photos.length ? 'Editar fotos e vídeo' : 'Adicionar fotos'}</button>
+        <button className="btn small ghost" onClick={onView}>Como os clientes veem</button>
+      </div>
+    </section>
+  );
+};
+
 export const MyArea = () => {
   const leave = useLeave();
   const [sheet, setSheet] = useState<'portfolio' | 'view' | null>(null);
   return (
     <StaffGate role="professional">
       {({ business, professional }, profile) => (
-        <>
+        <div className="pro-area">
           <div className="screen-header"><h1>Meu Perfil</h1></div>
           <ProHeader pro={professional} uid={profile.uid} email={profile.email} businessName={business.name} />
+          {professional ? <PortfolioCard pro={professional} onEdit={() => setSheet('portfolio')} onView={() => setSheet('view')} /> : null}
           <div className="menu">
-            {professional ? <MenuItem icon="photo-library" label="Ver meu portfólio" sub="Como os clientes veem você" onClick={() => setSheet('view')} /> : null}
-            {professional ? <MenuItem icon="collections" label="Editar meu portfólio (fotos e vídeo)" onClick={() => setSheet('portfolio')} /> : null}
+            {professional ? <MenuItem icon="share" label="Compartilhar meu link" sub="O cliente abre e já agenda com você" onClick={() => share(`${professional.name} | ${business.name}`, `${window.location.origin}/p/${professional.id}`)} /> : null}
+            <MenuItem icon="storefront" label="Página do estabelecimento" sub={business.name} to={`/e/${business.id}`} />
             <MenuItem icon="campaign" label="Comunicados" to="/comunicados" />
-            <MenuItem icon="edit" label="Editar Perfil" to="/editar-perfil" />
+            <MenuItem icon="edit" label="Editar Perfil" sub="Nome, telefone, e-mail e senha" to="/editar-perfil" />
             <MenuItem icon="help-outline" label="Suporte" to="/suporte" />
             <CommonMenu />
           </div>
@@ -85,8 +106,7 @@ export const MyArea = () => {
               <ProPortfolio pro={professional} />
             </Sheet>
           ) : null}
-          <Link to="/" style={{ display: 'none' }}>início</Link>
-        </>
+        </div>
       )}
     </StaffGate>
   );
