@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useLeave } from '../lib/leave';
 import { StaffGate } from '../components/StaffGate';
-import { changeProPhoto, PortfolioEditor, ScheduleEditor } from '../components/ProEditors';
+import { AboutEditor, changeProPhoto, PortfolioEditor, ScheduleEditor } from '../components/ProEditors';
 import { Img, MI, Sheet, Spinner, toast } from '../components/ui';
 import { ProPortfolio } from '../components/ProPortfolio';
 import { useImage } from '../lib/images';
@@ -77,7 +77,7 @@ const PortfolioCard = ({ pro, onEdit, onView }: { pro: Professional; onEdit: () 
 
 export const MyArea = () => {
   const leave = useLeave();
-  const [sheet, setSheet] = useState<'portfolio' | 'view' | null>(null);
+  const [sheet, setSheet] = useState<'portfolio' | 'view' | 'about' | null>(null);
   return (
     <StaffGate role="professional">
       {({ business, professional }, profile) => (
@@ -86,6 +86,7 @@ export const MyArea = () => {
           <ProHeader pro={professional} uid={profile.uid} email={profile.email} businessName={business.name} />
           {professional ? <PortfolioCard pro={professional} onEdit={() => setSheet('portfolio')} onView={() => setSheet('view')} /> : null}
           <div className="menu">
+            {professional ? <MenuItem icon="format-quote" label="Apresentação e Instagram" sub={professional.bio || professional.instagram ? 'O que os clientes leem sobre você' : 'Conte aos clientes quem você é'} onClick={() => setSheet('about')} /> : null}
             {professional ? <MenuItem icon="share" label="Compartilhar meu link" sub="O cliente abre e já agenda com você" onClick={() => share(`${professional.name} | ${business.name}`, `${window.location.origin}/p/${professional.id}`)} /> : null}
             <MenuItem icon="storefront" label="Página do estabelecimento" sub={business.name} to={`/e/${business.id}`} />
             <MenuItem icon="campaign" label="Comunicados" to="/comunicados" />
@@ -99,6 +100,12 @@ export const MyArea = () => {
             <Sheet onClose={() => setSheet(null)} label="Meu portfólio">
               <h2>Meu portfólio</h2>
               <PortfolioEditor pro={professional} uploaderUid={profile.uid} hidePhoto />
+            </Sheet>
+          ) : null}
+          {sheet === 'about' && professional ? (
+            <Sheet onClose={() => setSheet(null)} label="Apresentação e Instagram">
+              <h2>Apresentação e Instagram</h2>
+              <AboutEditor pro={professional} onDone={() => setSheet(null)} />
             </Sheet>
           ) : null}
           {sheet === 'view' && professional ? (

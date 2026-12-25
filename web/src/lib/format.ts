@@ -40,6 +40,13 @@ export const directionsUrl = (b: Business): string | null => {
   return a ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(a)}` : null;
 };
 
+/** "@perfil", "perfil" ou o link do Instagram viram "@perfil". Vazio: null. Invalido: undefined. */
+export const cleanInstagram = (text: string): string | null | undefined => {
+  const h = text.trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '').replace(/^@/, '').trim();
+  if (!text.trim()) return null;
+  return /^[A-Za-z0-9._]{1,30}$/.test(h) ? `@${h}` : undefined;
+};
+
 export const instagramUrl = (handle?: string) => {
   if (!handle) return null;
   const h = handle.trim();
