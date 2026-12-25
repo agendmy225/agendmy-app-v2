@@ -3,6 +3,7 @@ import { agendmyRatingOf } from '../lib/agendmyRating';
 import { Seal } from '../components/Seal';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { homeOffer } from '../lib/homeService';
 import { offerText, transportOffer } from '../lib/petTransport';
 import type { Business, Professional, Review, Service } from '../lib/types';
 import { getBusiness, getReviews, getServices, isBookable, watchProfessionals } from '../lib/data';
@@ -96,7 +97,9 @@ export const BusinessPage = () => {
   const bookable = isBookable(biz);
   const transport = transportOffer(biz);
   const address = fullAddress(biz);
-  const route = directionsUrl(biz);
+  const home = homeOffer(biz);
+  const homeOnly = home?.mode === 'home';
+  const route = homeOnly ? null : directionsUrl(biz);
   const insta = instagramUrl(biz.instagram);
   const whats = whatsappUrl(biz.phone);
   const gallery = (biz.gallery || []).filter(Boolean);
@@ -179,6 +182,12 @@ export const BusinessPage = () => {
           </div>
         ) : null}
         <div className="row-ic"><MI n="location-on" /><span>{address || 'Endereço não disponível'}</span></div>
+        {home ? (
+          <div className="lt-offer">
+            <MI n="home" />
+            <div><b>Atende na sua casa</b><p>{homeOnly ? 'O pet shop vai até você.' : 'Se preferir, o pet shop vai até você.'} {home.fee ? `Taxa de deslocamento: ${money(home.fee)}.` : 'Sem taxa de deslocamento.'}{home.area ? ` Região: ${home.area}` : ''}</p></div>
+          </div>
+        ) : null}
         {transport ? (
           <div className="lt-offer">
             <MI n="directions-car" />
@@ -310,7 +319,7 @@ export const BusinessPage = () => {
 
       <div className="sec">
         <h2>Localização</h2>
-        {biz.location ? <div className="biz-map"><BusinessMap businesses={mapList} zoom={16} /></div> : null}
+        {biz.location && !homeOnly ? <div className="biz-map"><BusinessMap businesses={mapList} zoom={16} /></div> : null}
         <p style={{ fontSize: 14 }}>{address || 'Endereço não informado'}</p>
         {route ? <a className="outline-red" href={route} target="_blank" rel="noreferrer">Como chegar</a> : null}
       </div>

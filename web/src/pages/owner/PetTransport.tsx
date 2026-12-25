@@ -3,30 +3,22 @@ import { useState } from 'react';
 import { Page, StaffGate } from '../../components/StaffGate';
 import { toast } from '../../components/ui';
 import { saveBusiness } from '../../lib/owner';
-import { friendlyError } from '../../lib/format';
+import { friendlyError, inputMoney, parseMoney } from '../../lib/format';
+import { isHomeOnly } from '../../lib/homeService';
 import { isPetShop } from '../../lib/petTransport';
 import type { Business } from '../../lib/types';
-
-const show = (v?: number) => (Number(v) || 0).toFixed(2).replace('.', ',');
-/** "25", "25,00", "R$ 1.025,00"; vazio ou invalido: null */
-const parse = (text: string) => {
-  const t = text.replace(/R\$|\s/g, '');
-  if (!/^(\d+|\d{1,3}(\.\d{3})+)([.,]\d{1,2})?$/.test(t)) return null;
-  const v = Number(t.includes(',') || /\.\d{3}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t);
-  return v <= 1000 ? v : null;
-};
 
 const Form = ({ business }: { business: Business }) => {
   const t = business.petTransport;
   const [enabled, setEnabled] = useState(t?.enabled === true);
-  const [roundTrip, setRoundTrip] = useState(t ? show(t.roundTrip) : '');
-  const [oneWay, setOneWay] = useState(t ? show(t.oneWay) : '');
+  const [roundTrip, setRoundTrip] = useState(t ? inputMoney(t.roundTrip) : '');
+  const [oneWay, setOneWay] = useState(t ? inputMoney(t.oneWay) : '');
   const [area, setArea] = useState(t?.area || '');
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
-    const both = parse(roundTrip);
-    const one = parse(oneWay);
+    const both = parseMoney(roundTrip);
+    const one = parseMoney(oneWay);
     if (enabled && (both === null || one === null)) return toast('Preencha os dois valores, até R$ 1.000,00. Use 0 para grátis.');
     setBusy(true);
     try {
@@ -67,7 +59,8 @@ export const PetTransport = () => (
   <StaffGate role="owner">
     {({ business }) => (
       <Page title="Leva e traz" sub={business.name}>
-        {isPetShop(business) ? <Form key={business.id} business={business} />
+        {isHomeOnly(business) ? <p className="empty-text" style={{ marginTop: 40 }}>Você atende só na casa do cliente, então o leva e traz não é necessário.</p>
+          : isPetShop(business) ? <Form key={business.id} business={business} />
           : <p className="empty-text" style={{ marginTop: 40 }}>O leva e traz é só para estabelecimentos da categoria Pet Shops.</p>}
       </Page>
     )}

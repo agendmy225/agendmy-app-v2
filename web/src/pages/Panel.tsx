@@ -9,6 +9,8 @@ import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, professionalsF
 import { parseDateKey, parseDurationMin, resolveDayWindow, toDateKey, todayKey } from '../lib/schedule';
 import { Avatar, MI, Sheet, Spinner, toast } from '../components/ui';
 import { SlotPicker } from '../components/SlotPicker';
+import { extraFee, extraLabel } from '../lib/petTransport';
+import { homeOffer } from '../lib/homeService';
 import { TransportBox } from '../components/TransportBox';
 import { PushCard } from '../components/PushCard';
 import { normalizeText } from '../lib/cityLocation';
@@ -184,7 +186,7 @@ export const Panel = () => {
     const a = g.items[0];
     const pkg = g.items.length > 1;
     const st = STATUS[a.status] || STATUS.scheduled;
-    const ride = g.items.reduce((s, x) => s + (Number(x.transport?.fee) || 0), 0);
+    const ride = g.items.reduce((s, x) => s + extraFee(x), 0);
     const total = g.items.reduce((s, x) => s + (Number(x.price) || 0), 0) + ride;
     return (
       <div className="ag-card" key={g.id}>
@@ -194,10 +196,10 @@ export const Panel = () => {
             : <span className="badge" style={{ background: st.color }}>{st.label}</span>}
         </div>
         <div className="ag-line">{a.serviceName}{a.professionalName ? ` · com ${a.professionalName}` : ''}</div>
-        {total ? <div className="ag-price">{brl(total)}{ride ? <span className="lt-in"> (leva e traz {brl(ride)})</span> : null}</div> : null}
+        {total ? <div className="ag-price">{brl(total)}{ride ? <span className="lt-in"> ({extraLabel(a)} {brl(ride)})</span> : null}</div> : null}
         {a.createdBy === 'owner' || a.createdBy === 'professional' ? <div className="meta">Encaixe</div> : null}
         {phoneRow(a)}
-        <TransportBox info={a.transport} route />
+        <TransportBox appt={a} staff />
         {g.items.map((s, i) => (
           <div className="ag-sess" key={s.id}>
             <div className="ag-sess-top">
@@ -223,9 +225,9 @@ export const Panel = () => {
           <span className="badge" style={{ background: st.color }}>{st.label}</span>
         </div>
         <div style={{ fontSize: 16, fontWeight: 600, marginTop: 6 }}>{a.clientName}{a.createdBy === 'owner' || a.createdBy === 'professional' ? <span className="walkin">Encaixe</span> : null}</div>
-        <div style={{ fontSize: 13, marginTop: 2 }}>{a.serviceName}{a.price ? ` - ${brl(a.price)}` : ''}</div>
+        <div style={{ fontSize: 13, marginTop: 2 }}>{a.serviceName}{a.price ? ` - ${brl(a.price)}` : ''}{extraFee(a) ? <span className="lt-in"> + {extraLabel(a)} {brl(extraFee(a))}</span> : null}</div>
         {phoneRow(a)}
-        <TransportBox info={a.transport} route />
+        <TransportBox appt={a} staff />
         {actions(a)}
       </div>
     );
@@ -459,6 +461,9 @@ const WalkInSheet = (p: {
   const [time, setTime] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const offer = homeOffer(p.business);
+  const [inHome, setInHome] = useState(offer?.mode === 'home');
+  const [address, setAddress] = useState('');
 
   useEffect(() => {
     getServices(p.businessId).then(setServices).catch(() => setServices([]));
@@ -479,6 +484,7 @@ const WalkInSheet = (p: {
         price: finalPrice(service), duration: parseDurationMin(service.duration),
         professionalId: pro.id, professionalName: pro.name, userId: p.userId,
         clientName: name, clientPhone: phone, date, time, createdBy: p.isOwner ? 'owner' : 'professional',
+        ...(offer && inHome ? { homeVisit: { fee: offer.fee, address: address.trim(), reference: '' }, travelMin: offer.travelMin } : {}),
       });
       toast(`Encaixe marcado: ${name.trim()}, ${shortDate(date)} ${time}`);
       p.onClose();
@@ -520,8 +526,19 @@ const WalkInSheet = (p: {
           <label className="field"><span>Celular (opcional)</span>
             <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(16) 99999-9999" />
           </label>
+          {offer?.mode === 'both' ? (
+            <div className="toggle-row">
+              <span>Atender na casa do cliente</span>
+              <button className="switch" role="switch" aria-checked={inHome} aria-label="Atender na casa do cliente" onClick={() => { setInHome(!inHome); setTime(null); }} />
+            </div>
+          ) : null}
+          {offer && inHome ? (
+            <label className="field"><span>Endereço do cliente{offer.fee ? ` (deslocamento ${brl(offer.fee)})` : ''}</span>
+              <input value={address} maxLength={200} onChange={(e) => setAddress(e.target.value)} placeholder="Rua, número e bairro" />
+            </label>
+          ) : null}
           {service ? (
-            <SlotPicker professional={pro} business={p.business} durationMin={parseDurationMin(service.duration)}
+            <SlotPicker professional={pro} business={p.business} durationMin={parseDurationMin(service.duration)} home={!!offer && inHome}
               date={date} time={time} onChange={(d, t) => { setDate(d); setTime(t); }} />
           ) : null}
         </>

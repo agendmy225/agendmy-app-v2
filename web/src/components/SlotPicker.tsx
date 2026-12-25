@@ -8,8 +8,8 @@ import { Spinner } from './ui';
 
 const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
-export const SlotPicker = ({ professional, business, durationMin, ignoreAppointmentId, date, time, onChange }: {
-  professional: Professional; business: Business | null; durationMin: number; ignoreAppointmentId?: string;
+export const SlotPicker = ({ professional, business, durationMin, ignoreAppointmentId, home, date, time, onChange }: {
+  professional: Professional; business: Business | null; durationMin: number; ignoreAppointmentId?: string; home?: boolean;
   date: string | null; time: string | null; onChange: (date: string | null, time: string | null) => void;
 }) => {
   const days = useMemo(
@@ -24,13 +24,13 @@ export const SlotPicker = ({ professional, business, durationMin, ignoreAppointm
     setErr(null);
     if (!date) return;
     let alive = true;
-    getFreeSlots({ professionalId: professional.id, date, durationMin, ignoreAppointmentId })
+    getFreeSlots({ professionalId: professional.id, date, durationMin, ignoreAppointmentId, home })
       .then((s) => alive && setSlots(s))
       .catch((e) => alive && setErr(friendlyError(e)));
     return () => {
       alive = false;
     };
-  }, [professional.id, date, durationMin, ignoreAppointmentId]);
+  }, [professional.id, date, durationMin, ignoreAppointmentId, home]);
 
   const today = todayKey();
   return (

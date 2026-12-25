@@ -16,7 +16,8 @@ export interface TransportOffer { roundTrip: number; oneWay: number; area: strin
 /** O que o cliente pode escolher; null se nao for pet shop ou se o dono nao ligou. */
 export const transportOffer = (b: Business): TransportOffer | null => {
   const t = b.petTransport;
-  if (!isPetShop(b) || t?.enabled !== true) return null;
+  // quem so atende na casa do cliente nao precisa buscar o pet
+  if (!isPetShop(b) || t?.enabled !== true || b.homeService?.mode === 'home') return null;
   return { roundTrip: Number(t.roundTrip) || 0, oneWay: Number(t.oneWay) || 0, area: (t.area || '').trim() };
 };
 
@@ -29,6 +30,11 @@ export const offerText = (o: TransportOffer) => {
   const price = min > 0 ? `, a partir de ${money(min)}` : Math.max(o.roundTrip, o.oneWay) > 0 ? '' : ', grátis';
   return `Buscamos e entregamos seu pet${price}.`;
 };
+
+type Extra = { transport?: { fee: number }; homeVisit?: { fee: number } };
+/** Taxa de leva e traz ou de deslocamento, somada ao preco do servico. */
+export const extraFee = (a: Extra) => (Number(a.transport?.fee) || 0) + (Number(a.homeVisit?.fee) || 0);
+export const extraLabel = (a: Extra) => (a.homeVisit ? 'deslocamento' : 'leva e traz');
 
 export const addressUrl = (address: string) =>
   `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;

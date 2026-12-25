@@ -4,6 +4,7 @@ import { BusinessMap } from '../../components/LazyMap';
 import { toast } from '../../components/ui';
 import { geocode, lookupCep, saveBusiness } from '../../lib/owner';
 import { friendlyError } from '../../lib/format';
+import { cityLocation, isHomeOnly, PRIVATE_ADDRESS } from '../../lib/homeService';
 import { useHome } from '../../lib/home';
 import type { Business } from '../../lib/types';
 
@@ -18,6 +19,7 @@ const Form = ({ business }: { business: Business & { email?: string } }) => {
   const [cepMsg, setCepMsg] = useState<string | null>(null);
   const [mapMsg, setMapMsg] = useState<string | null>(null);
   const set = (k: keyof F, v: string) => setF((p) => ({ ...p, [k]: v }));
+  const homeOnly = isHomeOnly(business);
   const mapList = useMemo(() => [business], [business]);
 
   useEffect(() => {
@@ -46,7 +48,12 @@ const Form = ({ business }: { business: Business & { email?: string } }) => {
       const data: Record<string, unknown> = Object.fromEntries(FIELDS.map((k) => [k, f[k].trim()]));
       data.state = f.state.trim().toUpperCase().slice(0, 2);
       data.nameLowercase = f.name.trim().toLowerCase();
-      if (f.address.trim()) {
+      if (homeOnly) {
+        // so atende na casa do cliente: a rua nao volta para o cadastro publico
+        PRIVATE_ADDRESS.forEach((k) => delete data[k]);
+        const loc = f.city.trim() !== business.city || data.state !== business.state ? await cityLocation(f.city.trim(), String(data.state)) : null;
+        if (loc) data.location = loc;
+      } else if (f.address.trim()) {
         let full = f.address.trim();
         if (f.addressNumber.trim()) full += `, ${f.addressNumber.trim()}`;
         if (f.neighborhood.trim()) full += `, ${f.neighborhood.trim()}`;
@@ -94,6 +101,7 @@ const Form = ({ business }: { business: Business & { email?: string } }) => {
       {input('email', 'E-mail', { type: 'email', inputMode: 'email' })}
 
       <h2 className="form-title">Endereço</h2>
+      {homeOnly ? <p className="hint">Você atende só na casa do cliente. Os clientes veem apenas a cidade; a rua está guardada e não aparece.</p> : <>
       {input('zipCode', 'CEP', { inputMode: 'numeric', placeholder: '00000-000', maxLength: 9 })}
       {cepMsg ? <p style={{ fontSize: 13, color: 'var(--cafe-2)', marginTop: -8, marginBottom: 12 }}>{cepMsg}</p> : null}
       {input('address', 'Rua')}
@@ -102,12 +110,13 @@ const Form = ({ business }: { business: Business & { email?: string } }) => {
         {input('addressComplement', 'Complemento')}
       </div>
       {input('neighborhood', 'Bairro')}
+      </>}
       <div className="row2">
         {input('city', 'Cidade')}
         {input('state', 'UF', { maxLength: 2, style: { textTransform: 'uppercase' } })}
       </div>
       {mapMsg ? <div className="notice" style={{ margin: '0 0 12px' }}>{mapMsg}</div> : null}
-      {business.location ? <BusinessMap businesses={mapList} zoom={16} /> : null}
+      {business.location && !homeOnly ? <BusinessMap businesses={mapList} zoom={16} /> : null}
       <div className="save-bar">
         <button className="btn block" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar'}</button>
       </div>

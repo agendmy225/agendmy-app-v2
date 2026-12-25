@@ -5,6 +5,10 @@ export interface AgendmyRating { service: number; place: number; punctuality: nu
 
 /** Leva e traz do pet shop: valores definidos pelo dono */
 export interface PetTransportConfig { enabled?: boolean; roundTrip?: number; oneWay?: number; area?: string }
+/** Onde o pet shop atende: no proprio endereco, na casa do cliente ou nos dois */
+export interface HomeServiceConfig { mode?: 'shop' | 'home' | 'both'; fee?: number; travelMin?: number; area?: string }
+/** Atendimento na casa do cliente; a taxa fica fora de "price" (nao entra na comissao) */
+export interface HomeVisit { fee: number; address: string; reference?: string }
 export type TransportType = 'both' | 'pickup' | 'dropoff';
 /** Leva e traz escolhido no agendamento; a taxa fica fora de "price" (nao entra na comissao) */
 export interface TransportInfo { type: TransportType; fee: number; address: string; reference?: string }
@@ -44,6 +48,7 @@ export interface Business {
   gallery?: string[];
   galleryVideo?: string;
   petTransport?: PetTransportConfig;
+  homeService?: HomeServiceConfig;
   createdAt?: unknown;
 }
 
@@ -112,6 +117,8 @@ export interface Appointment {
   status: AppointmentStatus;
   packageId?: string;
   transport?: TransportInfo;
+  homeVisit?: HomeVisit;
+  travelMin?: number;
   clientUnread?: boolean;
 }
 

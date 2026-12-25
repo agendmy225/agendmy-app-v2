@@ -902,3 +902,4 @@ p { margin: 0; }
 .lt-box small { display: block; font-size: 12px; }
 .lt-box .abtn { display: inline-flex; align-items: center; gap: 4px; margin: 8px 0 0; }
 .lt-box .abtn .mi { font-size: 16px; }
+.lt-box .lt-time { display: flex; align-items: center; gap: 4px; font-size: 13px; }

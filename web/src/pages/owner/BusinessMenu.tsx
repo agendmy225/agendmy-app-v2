@@ -8,6 +8,7 @@ import { MI, Sheet } from '../../components/ui';
 import { useAuth } from '../../auth';
 import { useLeave } from '../../lib/leave';
 import { useManaged } from '../../lib/adminView';
+import { homeOffer, isHomeOnly } from '../../lib/homeService';
 import { isPetShop } from '../../lib/petTransport';
 import { PushCard } from '../../components/PushCard';
 import { InstallSteps } from '../Account';
@@ -38,7 +39,7 @@ export const BusinessMenu = () => {
   return (
     <StaffGate role="owner">
       {({ business }) => {
-        const missing = [!business.category && 'categoria', !(business.city && business.state) && 'cidade e estado', !business.address && 'endereço'].filter(Boolean) as string[];
+        const missing = [!business.category && 'categoria', !(business.city && business.state) && 'cidade e estado', !business.address && !isHomeOnly(business) && 'endereço'].filter(Boolean) as string[];
         return (
           <>
             <header className="bar-header"><h1>Meu Negócio</h1><p>{business.name}</p></header>
@@ -52,7 +53,8 @@ export const BusinessMenu = () => {
               <Item icon="content-cut" label="Gerenciar Serviços" to="/negocio/servicos" />
               <Item icon="group" label="Gerenciar Profissionais" to="/negocio/profissionais" />
               <Item icon="local-offer" label="Gerenciar Promoções" sub="Desconto em % em cada serviço" to="/negocio/servicos?promo=1" />
-              {isPetShop(business) ? <Item icon="directions-car" label="Leva e traz" sub={business.petTransport?.enabled ? 'Ligado: clientes escolhem ao agendar' : 'Busque e entregue o pet do cliente'} to="/negocio/leva-e-traz" /> : null}
+              {isPetShop(business) ? <Item icon="home" label="Onde você atende" sub={{ home: 'Na casa do cliente', both: 'No seu endereço e na casa do cliente', shop: 'No seu endereço ou na casa do cliente' }[homeOffer(business)?.mode || 'shop']} to="/negocio/onde-atende" /> : null}
+              {isPetShop(business) && !isHomeOnly(business) ? <Item icon="directions-car" label="Leva e traz" sub={business.petTransport?.enabled ? 'Ligado: clientes escolhem ao agendar' : 'Busque e entregue o pet do cliente'} to="/negocio/leva-e-traz" /> : null}
               {managing ? null : <Item icon="chat" label="Mensagens" sub={unread ? `${unread} não lida${unread > 1 ? 's' : ''}` : 'Conversas com clientes'} to="/mensagens" badge={unread} />}
               <Item icon="assessment" label="Relatórios Financeiros" sub="Receita, comissões e serviços" to="/negocio/relatorios" />
               <Item icon="star-rate" label="Gerenciar Avaliações" sub="Aprovar e responder" to="/negocio/avaliacoes" />

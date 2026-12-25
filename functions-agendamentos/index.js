@@ -108,7 +108,7 @@ const resolveDayWindow = (prof, wh, date) => {
 };
 
 // horarios livres: duracao, intervalo, ocupados e horarios que ja passaram
-const computeFreeSlots = ({ prof, wh, date, durationMin, busy, stepMin }) => {
+const computeFreeSlots = ({ prof, wh, date, durationMin, busy, stepMin, travelMin = 0 }) => {
   const now = nowInBrazil();
   if (date < now.date || daysBetween(now.date, date) > MAX_DAYS_AHEAD) {
     return [];
@@ -129,7 +129,8 @@ const computeFreeSlots = ({ prof, wh, date, durationMin, busy, stepMin }) => {
     if (w.breakStart && w.breakEnd && m < toMinutes(w.breakEnd) && e > toMinutes(w.breakStart)) {
       continue;
     }
-    if (busy.some(([s, f]) => m < f && e > s)) {
+    // entre dois atendimentos cabe o deslocamento de quem atende na casa do cliente
+    if (busy.some(([s, f, t]) => m < f + Math.max(t, travelMin) && e + Math.max(t, travelMin) > s)) {
       continue;
     }
     out.push(toTime(m));
@@ -143,7 +144,7 @@ const busyFromDocs = (docs, ignoreId) =>
     .map((d) => {
       const a = d.data() || {};
       const s = toMinutes(a.time);
-      return [s, s + parseDurationMin(a.duration)];
+      return [s, s + parseDurationMin(a.duration), Number(a.travelMin) || 0];
     });
 
 const appointmentsOfDay = (professionalId, date) =>
@@ -157,12 +158,27 @@ const loadProfessionalAndHours = async (professionalId) => {
     throw new HttpsError('not-found', 'Profissional não encontrado.');
   }
   const prof = profSnap.data() || {};
-  let wh = {};
+  let biz = {};
   if (prof.businessId) {
     const bizSnap = await db.collection('businesses').doc(prof.businessId).get();
-    wh = (bizSnap.exists && (bizSnap.data() || {}).workingHours) || {};
+    biz = (bizSnap.exists && bizSnap.data()) || {};
   }
-  return { prof, wh };
+  return { prof, biz, wh: biz.workingHours || {} };
+};
+
+// ---------- pet shops: leva e traz e atendimento em casa ----------
+// (cadastros antigos guardam o nome da categoria em vez do codigo)
+const PET_CATEGORIES = ['pet-shops', 'pet', 'pet shops', 'pet shop', 'petshop'];
+const isPetShop = (biz) => PET_CATEGORIES.includes(String(biz.category || '').trim().toLowerCase());
+
+// atendimento na casa do cliente: null = so atende no proprio endereco
+const homeConfig = (biz) => {
+  const cfg = biz.homeService || {};
+  if (!isPetShop(biz) || !['home', 'both'].includes(cfg.mode)) {
+    return null;
+  }
+  const fee = Number(cfg.fee) > 0 ? Math.round(Number(cfg.fee) * 100) / 100 : 0;
+  return { onlyHome: cfg.mode === 'home', fee: fee, travelMin: Math.min(Math.max(Math.round(Number(cfg.travelMin)) || 0, 0), 180) };
 };
 
 // ---------- horarios livres ----------
@@ -181,10 +197,17 @@ exports.horariosLivres = onCall({ region: REGION }, async (req) => {
   const stepMin = [15, 30, 60].includes(Number(data.stepMin)) ? Number(data.stepMin) : 30;
   const ignoreId = isId(data.ignoreAppointmentId) ? data.ignoreAppointmentId : null;
 
-  const { prof, wh } = await loadProfessionalAndHours(professionalId);
+  const { prof, biz, wh } = await loadProfessionalAndHours(professionalId);
+  // deslocamento: vem do cadastro ou, ao remarcar, do proprio agendamento
+  const home = homeConfig(biz);
+  let travelMin = home && (home.onlyHome || data.home === true) ? home.travelMin : 0;
+  if (ignoreId) {
+    const old = await db.collection('appointments').doc(ignoreId).get();
+    travelMin = old.exists && old.get('professionalId') === professionalId ? Number(old.get('travelMin')) || 0 : travelMin;
+  }
   const snap = await appointmentsOfDay(professionalId, date).get();
   const slots = computeFreeSlots({
-    prof, wh, date, durationMin, stepMin,
+    prof, wh, date, durationMin, stepMin, travelMin,
     busy: busyFromDocs(snap.docs, ignoreId),
   });
   const w = resolveDayWindow(prof, wh, date);
@@ -200,32 +223,60 @@ exports.horariosLivres = onCall({ region: REGION }, async (req) => {
 });
 
 // ---------- criar agendamento do cliente ----------
+const readAddress = (raw) => {
+  const address = typeof raw.address === 'string' ? raw.address.trim() : '';
+  const reference = typeof raw.reference === 'string' ? raw.reference.trim() : '';
+  if (address.length < 8 || address.length > 200 || reference.length > 120) {
+    throw new HttpsError('invalid-argument', 'Digite o endereço completo: rua, número e bairro.');
+  }
+  return { address, reference };
+};
+
+// o dono mudou o valor com a tela do cliente aberta: nao cobra diferente do que ele viu
+const checkFee = (seen, fee, message) => {
+  if (typeof seen !== 'number' || !isFinite(seen) || Math.abs(seen - fee) >= 0.01) {
+    throw new HttpsError('failed-precondition', message);
+  }
+};
+
 // leva e traz: so pet shop com a opcao ligada; a taxa vem do cadastro, nao do aparelho
-// (cadastros antigos guardam o nome da categoria em vez do codigo)
-const PET_CATEGORIES = ['pet-shops', 'pet', 'pet shops', 'pet shop', 'petshop'];
 const readTransport = (raw, biz) => {
   if (raw === undefined || raw === null) {
     return null;
   }
   const cfg = biz.petTransport || {};
-  if (!PET_CATEGORIES.includes(String(biz.category || '').trim().toLowerCase()) || cfg.enabled !== true) {
+  const home = homeConfig(biz);
+  if (!isPetShop(biz) || cfg.enabled !== true || (home && home.onlyHome)) {
     throw new HttpsError('failed-precondition', 'Este estabelecimento não oferece leva e traz no momento.');
   }
   if (typeof raw !== 'object' || !['both', 'pickup', 'dropoff'].includes(raw.type)) {
     throw new HttpsError('invalid-argument', 'Escolha como o pet vai.');
   }
-  const address = typeof raw.address === 'string' ? raw.address.trim() : '';
-  const reference = typeof raw.reference === 'string' ? raw.reference.trim() : '';
-  if (address.length < 8 || address.length > 200 || reference.length > 120) {
-    throw new HttpsError('invalid-argument', 'Digite o endereço completo para o leva e traz.');
-  }
+  const { address, reference } = readAddress(raw);
   const value = Number(raw.type === 'both' ? cfg.roundTrip : cfg.oneWay);
   const fee = value > 0 ? Math.round(value * 100) / 100 : 0;
-  // o dono mudou o valor com a tela do cliente aberta: nao cobra diferente do que ele viu
-  if (Math.abs(Number(raw.fee) - fee) >= 0.01 || !isFinite(Number(raw.fee))) {
-    throw new HttpsError('failed-precondition', 'O valor do leva e traz mudou. Atualize a página e confira de novo.');
-  }
+  checkFee(raw.fee, fee, 'O valor do leva e traz mudou. Atualize a página e confira de novo.');
   return { type: raw.type, fee: fee, address: address, reference: reference };
+};
+
+// atendimento na casa do cliente: null = no endereco do pet shop
+const readHomeVisit = (raw, biz) => {
+  const cfg = homeConfig(biz);
+  if (raw === undefined || raw === null) {
+    if (cfg && cfg.onlyHome) {
+      throw new HttpsError('failed-precondition', 'Este pet shop atende na casa do cliente. Agende pelo site e informe o seu endereço.');
+    }
+    return null;
+  }
+  if (!cfg) {
+    throw new HttpsError('failed-precondition', 'Este estabelecimento não atende na casa do cliente no momento.');
+  }
+  if (typeof raw !== 'object') {
+    throw new HttpsError('invalid-argument', 'Digite o seu endereço.');
+  }
+  const { address, reference } = readAddress(raw);
+  checkFee(raw.fee, cfg.fee, 'O valor do deslocamento mudou. Atualize a página e confira de novo.');
+  return { fee: cfg.fee, address: address, reference: reference };
 };
 
 exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
@@ -264,6 +315,11 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
     throw new HttpsError('failed-precondition', 'Este serviço não está mais disponível.');
   }
   const transport = readTransport(data.transport, biz);
+  const homeVisit = readHomeVisit(data.homeVisit, biz);
+  if (transport && homeVisit) {
+    throw new HttpsError('invalid-argument', 'Escolha leva e traz ou atendimento em casa.');
+  }
+  const travelMin = homeVisit ? homeConfig(biz).travelMin : 0;
   const svc = svcSnap.data() || {};
   if (!profSnap.exists) {
     throw new HttpsError('not-found', 'Profissional não encontrado.');
@@ -292,8 +348,8 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
     for (let j = i + 1; j < sessions.length; j++) {
       const a = sessions[i];
       const b = sessions[j];
-      if (a.date === b.date && Math.abs(toMinutes(a.time) - toMinutes(b.time)) < duration) {
-        throw new HttpsError('invalid-argument', 'Duas sessões do pacote estão no mesmo horário.');
+      if (a.date === b.date && Math.abs(toMinutes(a.time) - toMinutes(b.time)) < duration + travelMin) {
+        throw new HttpsError('invalid-argument', 'Duas sessões do pacote estão no mesmo horário ou muito próximas.');
       }
     }
   }
@@ -327,7 +383,7 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
 
     for (const s of sessions) {
       const free = computeFreeSlots({
-        prof, wh, date: s.date, durationMin: duration, stepMin: 30, busy: busyByDate[s.date],
+        prof, wh, date: s.date, durationMin: duration, stepMin: 30, travelMin, busy: busyByDate[s.date],
       });
       if (!free.includes(s.time)) {
         throw new HttpsError('already-exists',
@@ -367,6 +423,10 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
       if (hasDiscount) {
         appt.originalPrice = Math.round((tablePrice / sessions.length) * 100) / 100;
         appt.discountPercentage = Math.round(Number(svc.discountPercentage)) || Math.round((1 - promo / tablePrice) * 100);
+      }
+      if (homeVisit) {
+        appt.homeVisit = homeVisit;
+        appt.travelMin = travelMin;
       }
       if (transport) {
         appt.transport = transport;

@@ -113,3 +113,13 @@ export const friendlyError = (e: unknown): string => {
 
 /** Duracao para exibir: usa o texto do dono quando nao da para converter. */
 export const formatDurationSafe = (d: unknown) => formatDuration(d) || String(d || '');
+
+/** Valor para o campo de texto: 25 vira "25,00" */
+export const inputMoney = (v?: number) => (Number(v) || 0).toFixed(2).replace('.', ',');
+/** "25", "25,00", "R$ 1.025,00"; vazio, invalido ou acima de 1.000: null */
+export const parseMoney = (text: string) => {
+  const t = text.replace(/R\$|\s/g, '');
+  if (!/^(\d+|\d{1,3}(\.\d{3})+)([.,]\d{1,2})?$/.test(t)) return null;
+  const v = Number(t.includes(',') || /\.\d{3}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t);
+  return v <= 1000 ? v : null;
+};

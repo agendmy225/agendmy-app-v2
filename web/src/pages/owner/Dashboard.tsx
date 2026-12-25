@@ -1,4 +1,5 @@
 // Painel (Dashboard) do dono: igual ao DashboardScreen do app.
+import { extraFee } from '../../lib/petTransport';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StaffGate } from '../../components/StaffGate';
@@ -83,7 +84,7 @@ const Body = ({ business, professionals }: { business: Business; professionals: 
     const revenue = completed.reduce((s, a) => s + a.price, 0);
     const attended = completed.length + noShow.length;
     return {
-      transport: completed.reduce((s, a) => s + (Number(a.transport?.fee) || 0), 0),
+      transport: completed.reduce((s, a) => s + extraFee(a), 0),
       total: l.length,
       pending: l.filter((a) => a.status === 'scheduled').length,
       confirmed: l.filter((a) => a.status === 'confirmed').length,
@@ -145,7 +146,7 @@ const Body = ({ business, professionals }: { business: Business; professionals: 
           </div>
           <div className="dsec">
             <h2>Receita</h2>
-            <div className="revenue"><b>{brl(p.revenue)}</b><span>Recebido (atendimentos concluídos)</span>{p.transport ? <span>Mais {brl(p.transport)} de leva e traz</span> : null}</div>
+            <div className="revenue"><b>{brl(p.revenue)}</b><span>Recebido (atendimentos concluídos)</span>{p.transport ? <span>Mais {brl(p.transport)} de leva e traz e deslocamento</span> : null}</div>
             {p.late ? (
               <Link to="/painel?filtro=finalizar" className="qa" style={{ color: 'var(--warning)' }}>
                 <MI n="warning" /><span>{brl(p.lateValue)} de {p.late} atendimento{p.late > 1 ? 's' : ''} sem finalizar neste período. Finalize para somar na receita.</span>

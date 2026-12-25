@@ -3,7 +3,7 @@ import {
   collection, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where,
 } from 'firebase/firestore';
 import { db, getFunctionsSP } from '../firebase';
-import type { Appointment, Business, Category, Professional, Review, Service, TransportInfo } from './types';
+import type { Appointment, Business, Category, HomeVisit, Professional, Review, Service, TransportInfo } from './types';
 
 type Raw = Record<string, any>;
 
@@ -106,19 +106,19 @@ export const cancelAppointment = (id: string) =>
 export const markRead = (id: string) => updateDoc(doc(db, 'appointments', id), { clientUnread: false });
 
 export const getFreeSlots = async (p: {
-  professionalId: string; date: string; durationMin: number; ignoreAppointmentId?: string | null;
+  professionalId: string; date: string; durationMin: number; ignoreAppointmentId?: string | null; home?: boolean;
 }): Promise<string[]> => {
   const { httpsCallable } = await import('firebase/functions');
   const fn = httpsCallable<Raw, { slots?: string[] }>(await getFunctionsSP(), 'horariosLivres');
   const res = await fn({
-    professionalId: p.professionalId, date: p.date, durationMin: p.durationMin, stepMin: 30, ignoreAppointmentId: p.ignoreAppointmentId || null,
+    professionalId: p.professionalId, date: p.date, durationMin: p.durationMin, stepMin: 30, ignoreAppointmentId: p.ignoreAppointmentId || null, home: p.home === true,
   });
   return Array.isArray(res.data?.slots) ? res.data.slots : [];
 };
 
 export const createBooking = async (p: {
   businessId: string; serviceId: string; professionalId: string; sessions: { date: string; time: string }[];
-  transport?: TransportInfo;
+  transport?: TransportInfo; homeVisit?: HomeVisit;
 }): Promise<string[]> => {
   const { httpsCallable } = await import('firebase/functions');
   const fn = httpsCallable<Raw, { ids?: string[] }>(await getFunctionsSP(), 'criarAgendamento');
