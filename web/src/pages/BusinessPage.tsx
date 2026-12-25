@@ -3,10 +3,12 @@ import { agendmyRatingOf } from '../lib/agendmyRating';
 import { Seal } from '../components/Seal';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { homeOffer } from '../lib/homeService';
+import { offerText, transportOffer } from '../lib/petTransport';
 import type { Business, Professional, Review, Service } from '../lib/types';
 import { getBusiness, getReviews, getServices, isBookable, watchProfessionals } from '../lib/data';
 import {
-  directionsUrl, finalPrice, fullAddress, instagramUrl, money, professionalsForService, promoActive, ratingText, sessionsOf, toMillis, whatsappUrl,
+  byPrice, directionsUrl, finalPrice, fullAddress, instagramUrl, money, professionalsForService, promoActive, ratingText, sessionsOf, toMillis, whatsappUrl,
 } from '../lib/format';
 import { formatDurationSafe } from '../lib/format';
 import { BusinessMap } from '../components/LazyMap';
@@ -62,7 +64,7 @@ export const BusinessPage = () => {
     window.scrollTo(0, 0);
     setBiz(undefined);
     getBusiness(id).then((b) => alive && setBiz(b)).catch(() => alive && setBiz(null));
-    getServices(id).then((s) => alive && setServices(s)).catch(() => undefined);
+    getServices(id).then((s) => alive && setServices([...s].sort(byPrice))).catch(() => undefined);
     const stopPros = watchProfessionals(id, setPros);
     getReviews(id, 50).then((r) => alive && setReviews(r)).catch(() => undefined);
     return () => {
@@ -93,8 +95,11 @@ export const BusinessPage = () => {
   }
 
   const bookable = isBookable(biz);
+  const transport = transportOffer(biz);
   const address = fullAddress(biz);
-  const route = directionsUrl(biz);
+  const home = homeOffer(biz);
+  const homeOnly = home?.mode === 'home';
+  const route = homeOnly ? null : directionsUrl(biz);
   const insta = instagramUrl(biz.instagram);
   const whats = whatsappUrl(biz.phone);
   const gallery = (biz.gallery || []).filter(Boolean);
@@ -133,8 +138,8 @@ export const BusinessPage = () => {
     ...(insta ? [{ icon: 'camera-alt', label: 'Instagram', href: insta }] : []),
     ...(route ? [{ icon: 'directions', label: 'Rota', href: route }] : []),
   ];
-  // Menor preco entre os servicos que da para agendar.
-  const prices = services.filter((s) => professionalsForService(pros, s).length).map(finalPrice).filter((p) => p > 0);
+  // Menor preco entre os servicos que da para agendar, na categoria escolhida.
+  const prices = shownServices.filter((s) => professionalsForService(pros, s).length).map(finalPrice).filter((p) => p > 0);
   const minPrice = prices.length ? Math.min(...prices) : 0;
   // Barras das avaliacoes: sobre as carregadas (as 50 mais recentes).
   const score = Number(biz.rating) > 0 ? Number(biz.rating) : reviews.reduce((t, r) => t + (Number(r.rating) || 0), 0) / (reviews.length || 1);
@@ -177,6 +182,18 @@ export const BusinessPage = () => {
           </div>
         ) : null}
         <div className="row-ic"><MI n="location-on" /><span>{address || 'Endereço não disponível'}</span></div>
+        {home ? (
+          <div className="lt-offer">
+            <MI n="home" />
+            <div><b>Atende na sua casa</b><p>{homeOnly ? 'O pet shop vai até você.' : 'Se preferir, o pet shop vai até você.'} {home.fee ? `Taxa de deslocamento: ${money(home.fee)}.` : 'Sem taxa de deslocamento.'}{home.area ? ` Região: ${home.area}` : ''}</p></div>
+          </div>
+        ) : null}
+        {transport ? (
+          <div className="lt-offer">
+            <MI n="directions-car" />
+            <div><b>Tem leva e traz</b><p>{offerText(transport)}{transport.area ? ` Região: ${transport.area}` : ''}</p></div>
+          </div>
+        ) : null}
         {quick.length ? (
           <div className="quick">
             {quick.map((q) => {
@@ -302,7 +319,7 @@ export const BusinessPage = () => {
 
       <div className="sec">
         <h2>Localização</h2>
-        {biz.location ? <div className="biz-map"><BusinessMap businesses={mapList} zoom={16} /></div> : null}
+        {biz.location && !homeOnly ? <div className="biz-map"><BusinessMap businesses={mapList} zoom={16} /></div> : null}
         <p style={{ fontSize: 14 }}>{address || 'Endereço não informado'}</p>
         {route ? <a className="outline-red" href={route} target="_blank" rel="noreferrer">Como chegar</a> : null}
       </div>

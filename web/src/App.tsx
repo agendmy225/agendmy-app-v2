@@ -32,6 +32,8 @@ const BusinessPhotos = named(() => import('./pages/owner/BusinessPhotos'), 'Busi
 const Services = named(() => import('./pages/owner/Services'), 'Services');
 const Professionals = named(() => import('./pages/owner/Professionals'), 'Professionals');
 const ProfessionalDetail = named(() => import('./pages/owner/Professionals'), 'ProfessionalDetail');
+const HomeService = named(() => import('./pages/owner/HomeService'), 'HomeService');
+const PetTransport = named(() => import('./pages/owner/PetTransport'), 'PetTransport');
 const Preferences = named(() => import('./pages/owner/Preferences'), 'Preferences');
 const Dashboard = named(() => import('./pages/owner/Dashboard'), 'Dashboard');
 const Reviews = named(() => import('./pages/owner/Reviews'), 'Reviews');
@@ -93,6 +95,8 @@ const Shell = () => {
         <Route path="/negocio/config/horarios" element={<BusinessHours />} />
         <Route path="/negocio/config/fotos" element={<BusinessPhotos />} />
         <Route path="/negocio/config/preferencias" element={<Preferences />} />
+        <Route path="/negocio/onde-atende" element={<HomeService />} />
+        <Route path="/negocio/leva-e-traz" element={<PetTransport />} />
         <Route path="/negocio/servicos" element={<Services />} />
         <Route path="/negocio/profissionais" element={<Professionals />} />
         <Route path="/negocio/profissionais/:id" element={<ProfessionalDetail />} />

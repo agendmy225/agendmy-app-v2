@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { isStaff, useAuth } from '../auth';
-import type { Business, Professional, Service } from '../lib/types';
+import { homeOffer } from '../lib/homeService';
+import { feeText, TRANSPORT_LABEL, transportFee, transportOffer } from '../lib/petTransport';
+import type { Business, Professional, Service, TransportType } from '../lib/types';
 import { createBooking, getBusiness, getFreeSlots, getProfessionals, getService, isBookable } from '../lib/data';
 import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, professionalsForService, promoPct, sessionsOf, shortDate } from '../lib/format';
 import { bookingDays, formatDuration, parseDateKey, parseDurationMin, resolveDayWindow, toDateKey, todayKey } from '../lib/schedule';
-import { Avatar, BackButton, MI, Sheet, Spinner } from '../components/ui';
+import { Avatar, BackButton, MI, Sheet, Spinner, toast } from '../components/ui';
 import { PushCard } from '../components/PushCard';
 
 interface Pick { date: string; time: string }
@@ -70,6 +72,10 @@ export const Booking = () => {
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [wantsHome, setWantsHome] = useState(false);
+  const [ride, setRide] = useState<TransportType | null>(null);
+  const [rideAddress, setRideAddress] = useState('');
+  const [rideRef, setRideRef] = useState('');
 
   const proId = params.get('pro');
   const date = params.get('dia');
@@ -87,6 +93,8 @@ export const Booking = () => {
   const pros = useMemo(() => (service ? professionalsForService(allPros, service) : []), [allPros, service]);
   const pro = pros.find((p) => p.id === proId) || (pros.length === 1 ? pros[0] : null);
   const n = service ? sessionsOf(service) : 1;
+  const homeInfo = biz ? homeOffer(biz) : null;
+  const atHome = homeInfo?.mode === 'home' || (homeInfo?.mode === 'both' && wantsHome);
   const durationMin = service ? parseDurationMin(service.duration) : 60;
 
   const setParam = (k: string, v: string | null) => {
@@ -101,13 +109,13 @@ export const Booking = () => {
     setSlotsErr(null);
     if (!pro || !date || !user) return;
     let alive = true;
-    getFreeSlots({ professionalId: pro.id, date, durationMin })
+    getFreeSlots({ professionalId: pro.id, date, durationMin, home: atHome })
       .then((s) => alive && setSlots(s))
       .catch((e) => alive && setSlotsErr(friendlyError(e)));
     return () => {
       alive = false;
     };
-  }, [pro, date, user, durationMin]);
+  }, [pro, date, user, durationMin, atHome]);
 
   if (biz === undefined) return <Spinner />;
   if (!biz || !service) {
@@ -141,6 +149,12 @@ export const Booking = () => {
     );
   }
 
+  const offer = atHome ? null : transportOffer(biz);
+  const rideType = offer ? ride : null;
+  const fee = atHome ? homeInfo!.fee : offer && rideType ? transportFee(offer, rideType) : 0;
+  const feeName = atHome ? 'deslocamento' : 'leva e traz';
+  const place = { fee, address: rideAddress.trim(), reference: rideRef.trim() };
+  const total = finalPrice(service) + fee * n;
   const bookable = isBookable(biz) && service.active !== false;
   const isOff = (d: string) => !pro || !resolveDayWindow(pro, biz.workingHours, d);
   const takenDays = new Set(picks.map((p) => p.date));
@@ -170,7 +184,9 @@ export const Booking = () => {
     setSaving(true);
     setSaveErr(null);
     try {
-      await createBooking({ businessId: biz.id, serviceId: service.id, professionalId: pro.id, sessions: picks });
+      await createBooking({ businessId: biz.id, serviceId: service.id, professionalId: pro.id, sessions: picks,
+        ...(atHome ? { homeVisit: place } : rideType ? { transport: { type: rideType, ...place } } : {}),
+      });
       setConfirm(false);
       setDone(true);
       window.scrollTo(0, 0);
@@ -182,6 +198,10 @@ export const Booking = () => {
   };
 
   const full = picks.length === n;
+  const next = () => {
+    if ((rideType || atHome) && rideAddress.trim().length < 8) return toast('Digite o endereço completo: rua, número e bairro.');
+    setConfirm(true);
+  };
   const statusText = !pro ? 'Escolha o profissional' : !picks.length ? 'Escolha a data e o horário'
     : n > 1 ? `${picks.length} de ${n} sessões escolhidas` : `${shortDate(picks[0].date)}, ${picks[0].time}`;
 
@@ -209,6 +229,21 @@ export const Booking = () => {
           </div>
         )}
       </div>
+
+      {pro && homeInfo?.mode === 'both' ? (
+        <div className="step">
+          <h2>Onde vai ser o atendimento?</h2>
+          <div role="radiogroup" aria-label="Onde vai ser o atendimento?">
+            {([[false, 'No pet shop', 'Você leva o pet até lá'], [true, 'Na minha casa', 'O pet shop vai até você']] as [boolean, string, string][]).map(([v, label, sub]) => (
+              <button key={label} className="lt-opt" role="radio" aria-checked={wantsHome === v} onClick={() => { if (wantsHome !== v) { setWantsHome(v); setPicks([]); } }}>
+                <i />
+                <span><b>{label}</b><small>{sub}</small></span>
+                <strong>{v ? feeText(homeInfo.fee) : 'Grátis'}{v && n > 1 && homeInfo.fee ? <small>por sessão</small> : null}</strong>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {pro ? (
         <div className="step">
@@ -257,12 +292,57 @@ export const Booking = () => {
         </div>
       ) : null}
 
+      {atHome && full ? (
+        <div className="step">
+          <h2>Atendimento na sua casa</h2>
+          <p className="lt-note">{homeInfo!.fee ? `Taxa de deslocamento: ${money(homeInfo!.fee)}${n > 1 ? ' por sessão' : ''}.` : 'Sem taxa de deslocamento.'}{homeInfo!.area ? ` Região atendida: ${homeInfo!.area}` : ''}</p>
+          <label className="field"><span>Seu endereço</span>
+            <input value={rideAddress} maxLength={200} autoComplete="street-address" onChange={(e) => setRideAddress(e.target.value)} placeholder="Rua, número e bairro" />
+          </label>
+          <label className="field"><span>Referência (opcional)</span>
+            <input value={rideRef} maxLength={120} onChange={(e) => setRideRef(e.target.value)} placeholder="Ex.: portão azul" />
+          </label>
+        </div>
+      ) : null}
+
+      {offer && full ? (
+        <div className="step">
+          <h2>Como o pet vai?</h2>
+          <div role="radiogroup" aria-label="Como o pet vai?">
+            {([
+              [null, 'Eu levo e busco', 'Você vai até o pet shop'],
+              ['both', 'Buscar e entregar em casa', 'Ida e volta'],
+              ['pickup', TRANSPORT_LABEL.pickup, 'Você retira o pet depois'],
+              ['dropoff', TRANSPORT_LABEL.dropoff, 'Você leva o pet até lá'],
+            ] as [TransportType | null, string, string][]).map(([type, label, sub]) => (
+              <button key={label} className="lt-opt" role="radio" aria-checked={rideType === type} onClick={() => setRide(type)}>
+                <i />
+                <span><b>{label}</b><small>{sub}</small></span>
+                <strong>{type ? feeText(transportFee(offer, type)) : 'Grátis'}{type && n > 1 && transportFee(offer, type) > 0 ? <small>por sessão</small> : null}</strong>
+              </button>
+            ))}
+          </div>
+          {rideType ? (
+            <div style={{ marginTop: 14 }}>
+              {offer.area ? <p className="lt-note">Região atendida: {offer.area}</p> : null}
+              <label className="field"><span>{rideType === 'dropoff' ? 'Endereço para entregar o pet' : 'Endereço para buscar o pet'}</span>
+                <input value={rideAddress} maxLength={200} autoComplete="street-address" onChange={(e) => setRideAddress(e.target.value)} placeholder="Rua, número e bairro" />
+              </label>
+              <label className="field"><span>Referência (opcional)</span>
+                <input value={rideRef} maxLength={120} onChange={(e) => setRideRef(e.target.value)} placeholder="Ex.: portão azul" />
+              </label>
+              <p className="lt-note">O horário escolhido é o do atendimento. O pet shop combina com você a hora {rideType === 'dropoff' ? 'de entregar' : 'de buscar'}.</p>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="summary-bar">
         <div className="grow">
-          <strong>{money(finalPrice(service))}</strong>
-          {statusText}
+          <strong>{money(total)}</strong>
+          {statusText}{fee ? `. Inclui ${feeName} ${money(fee * n)}` : ''}
         </div>
-        <button className="btn" disabled={!full || !pro || !bookable || !user || staffUser} onClick={() => setConfirm(true)}>Continuar</button>
+        <button className="btn" disabled={!full || !pro || !bookable || !user || staffUser} onClick={next}>Continuar</button>
       </div>
 
       {confirm && pro ? (
@@ -271,7 +351,7 @@ export const Booking = () => {
           <div className="white-box">
             <div className="info-row"><span>Serviço</span><strong>{service.name}</strong></div>
             <div className="info-row"><span>Profissional</span><strong>{pro.name}</strong></div>
-            <div className="info-row"><span>Local</span><strong>{biz.name}</strong></div>
+            <div className="info-row"><span>Local</span><strong>{atHome ? 'Na minha casa' : biz.name}</strong></div>
             {picks.map((p, i) => (
               <div className="info-row" key={i}>
                 <span>{n > 1 ? `${i + 1}ª sessão` : 'Quando'}</span><strong>{shortDate(p.date)}, {p.time}</strong>
@@ -282,6 +362,13 @@ export const Booking = () => {
               {money(finalPrice(service))}
               {promoPct(service) ? <span className="disc">-{promoPct(service)}%</span> : null}
             </strong></div>
+            {rideType || atHome ? (
+              <>
+                <div className="info-row"><span>{atHome ? 'Deslocamento' : 'Leva e traz'}</span><strong>{rideType ? `${TRANSPORT_LABEL[rideType]}, ` : ''}{fee ? `${n > 1 ? `${n} x ` : ''}${money(fee)}` : 'grátis'}</strong></div>
+                <div className="info-row"><span>Endereço</span><strong>{rideAddress.trim()}{rideRef.trim() ? ` (${rideRef.trim()})` : ''}</strong></div>
+                <div className="info-row"><span>Total</span><strong>{money(total)}</strong></div>
+              </>
+            ) : null}
           </div>
           <p style={{ fontSize: 13, color: 'var(--light-text)', marginTop: 12 }}>
             Cancelamentos com menos de 24 horas de antecedência podem ser cobrados.
