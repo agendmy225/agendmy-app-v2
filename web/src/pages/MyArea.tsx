@@ -55,6 +55,37 @@ const ProHeader = ({ pro, uid, email, businessName }: { pro: Professional | null
   );
 };
 
+/** Link do profissional, pronto para colar na bio do Instagram. */
+const MyLink = ({ pro, businessName }: { pro: Professional; businessName: string }) => {
+  const url = `${window.location.origin}/p/${pro.id}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Link copiado');
+    } catch {
+      toast('Não deu para copiar. Segure o dedo no link e toque em Copiar.');
+    }
+  };
+  return (
+    <>
+      <h2>Meu link de agendamento</h2>
+      <p style={{ fontSize: 14, textAlign: 'center' }}>Quem abre o link vê os seus serviços e já agenda com você.</p>
+      <div className="link-box">{url.replace(/^https?:\/\//, '')}</div>
+      <div className="actions" style={{ marginTop: 10 }}>
+        <button className="btn" onClick={copy}>Copiar link</button>
+        <button className="btn ghost" onClick={() => share(`${pro.name} | ${businessName}`, url)}>Compartilhar</button>
+      </div>
+      <h3>Como colocar na bio do Instagram</h3>
+      <ol className="steps-list">
+        <li>Toque em <strong>Copiar link</strong> aqui em cima.</li>
+        <li>No Instagram, abra o seu perfil e toque em <strong>Editar perfil</strong>.</li>
+        <li>Toque em <strong>Links</strong> e em <strong>Adicionar link externo</strong>.</li>
+        <li>Cole o link no campo <strong>URL</strong>, escreva “Agende comigo” no título e salve.</li>
+      </ol>
+    </>
+  );
+};
+
 /** Portfolio direto no perfil: o profissional ve o que ja esta na pagina e edita num toque. */
 const PortfolioCard = ({ pro, onEdit, onView }: { pro: Professional; onEdit: () => void; onView: () => void }) => {
   const photos = (pro.portfolioImages || []).filter(Boolean);
@@ -77,7 +108,7 @@ const PortfolioCard = ({ pro, onEdit, onView }: { pro: Professional; onEdit: () 
 
 export const MyArea = () => {
   const leave = useLeave();
-  const [sheet, setSheet] = useState<'portfolio' | 'view' | 'about' | null>(null);
+  const [sheet, setSheet] = useState<'portfolio' | 'view' | 'about' | 'link' | null>(null);
   return (
     <StaffGate role="professional">
       {({ business, professional }, profile) => (
@@ -87,7 +118,7 @@ export const MyArea = () => {
           {professional ? <PortfolioCard pro={professional} onEdit={() => setSheet('portfolio')} onView={() => setSheet('view')} /> : null}
           <div className="menu">
             {professional ? <MenuItem icon="format-quote" label="Apresentação e Instagram" sub={professional.bio || professional.instagram ? 'O que os clientes leem sobre você' : 'Conte aos clientes quem você é'} onClick={() => setSheet('about')} /> : null}
-            {professional ? <MenuItem icon="share" label="Compartilhar meu link" sub="O cliente abre e já agenda com você" onClick={() => share(`${professional.name} | ${business.name}`, `${window.location.origin}/p/${professional.id}`)} /> : null}
+            {professional ? <MenuItem icon="link" label="Meu link de agendamento" sub="Para a bio do Instagram e o WhatsApp" onClick={() => setSheet('link')} /> : null}
             <MenuItem icon="storefront" label="Página do estabelecimento" sub={business.name} to={`/e/${business.id}`} />
             <MenuItem icon="campaign" label="Comunicados" to="/comunicados" />
             <MenuItem icon="edit" label="Editar Perfil" sub="Nome, telefone, e-mail e senha" to="/editar-perfil" />
@@ -106,6 +137,11 @@ export const MyArea = () => {
             <Sheet onClose={() => setSheet(null)} label="Apresentação e Instagram">
               <h2>Apresentação e Instagram</h2>
               <AboutEditor pro={professional} onDone={() => setSheet(null)} />
+            </Sheet>
+          ) : null}
+          {sheet === 'link' && professional ? (
+            <Sheet onClose={() => setSheet(null)} label="Meu link de agendamento">
+              <MyLink pro={professional} businessName={business.name} />
             </Sheet>
           ) : null}
           {sheet === 'view' && professional ? (
