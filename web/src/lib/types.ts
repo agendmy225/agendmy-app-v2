@@ -37,7 +37,7 @@ export interface Business {
   /** selo AgendMy recomenda (calculado pelo Admin) */
   recommended?: boolean;
   agendmyRating?: AgendmyRating;
-  /** destaque da tela inicial escolhido pelo Admin (sem valor: automatico, quem tem promocao) */
+  /** destaque da tela inicial escolhido pelo Admin (sem valor: automatico, quem tem o selo) */
   featuredMode?: 'on' | 'off' | 'auto';
   /** agendamentos validos (mantido pela funcao contarAgendamentos) */
   appointmentsCount?: number;

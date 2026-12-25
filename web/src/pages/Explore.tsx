@@ -1,6 +1,7 @@
 // "Ver todos": igual ao AllBusinessesScreen do app.
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { isFeatured } from '../lib/featured';
 import { useFiltered, useHome } from '../lib/home';
 import { sortRecent, sortTopRated } from '../lib/cityLocation';
 import { InfoCard } from '../components/BusinessRow';
@@ -18,7 +19,7 @@ export const Explore = () => {
     const m = new Map(categories.map((c) => [c.id, c.name]));
     return (id?: string) => (id ? m.get(id) : undefined);
   }, [categories]);
-  const shown = useMemo(() => (kind === 'top' ? sortTopRated(list) : kind === 'promo' ? list.filter((b) => b.hasActivePromotions) : kind === 'selo' ? sortTopRated(list.filter((b) => b.recommended)) : sortRecent(list)), [kind, list]);
+  const shown = useMemo(() => (kind === 'top' ? sortTopRated(list) : kind === 'promo' ? list.filter((b) => b.hasActivePromotions) : kind === 'selo' ? sortTopRated(list.filter(isFeatured)) : sortRecent(list)), [kind, list]);
   return (
     <>
       <div className="screen-header">

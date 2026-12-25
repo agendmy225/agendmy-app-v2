@@ -41,10 +41,10 @@ export const Home = () => {
   const recent = useMemo(() => sortRecent(list).slice(0, 20), [list]);
   const top = useMemo(() => sortTopRated(list).slice(0, 10), [list]);
   const promos = useMemo(() => list.filter((b) => b.hasActivePromotions), [list]);
-  // Destaques: quem tem promoção ativa, mais quem o Admin colocou e menos quem ele tirou.
-  // Primeiro os colocados pelo Admin, depois quem tem o selo.
+  // Destaques: quem tem o selo, mais quem o Admin colocou e menos quem ele tirou.
+  // Primeiro os colocados pelo Admin, depois os de maior nota.
   const recommended = useMemo(() => list.filter(isFeatured).sort((a, b) =>
-    Number(b.featuredMode === 'on') - Number(a.featuredMode === 'on') || Number(!!b.recommended) - Number(!!a.recommended)), [list]);
+    Number(b.featuredMode === 'on') - Number(a.featuredMode === 'on') || (Number(b.rating) || 0) - (Number(a.rating) || 0)), [list]);
   // Com poucos cadastros o top 10 repetia os mesmos cards: com menos de 3 itens, todos ja
   // mostrados acima, ele nao aparece. A secao de promocoes aparece sempre (pedido do dono do app).
   const showTop = useMemo(() => {

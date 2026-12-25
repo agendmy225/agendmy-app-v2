@@ -240,7 +240,7 @@ const BusinessBody = ({ id }: { id: string }) => {
           <div className="seal-modes">
             {FMODES.map(([m, l]) => <button key={m} className={mode === m ? 'on' : ''} disabled={busy} onClick={() => mode !== m && run(() => setFeaturedMode(b.id, m))}>{l}</button>)}
           </div>
-          <p className="hint" style={{ marginTop: 8 }}>No automático, ele aparece enquanto tiver promoção ativa. {!active ? 'Estabelecimento desativado não aparece na tela inicial.' : ''}</p>
+          <p className="hint" style={{ marginTop: 8 }}>No automático, ele aparece quando tem o selo (nota 4,7 ou mais, mais de 50 agendamentos, 10 avaliações ou mais e pagamento em dia). Promoção não conta. {!active ? 'Estabelecimento desativado não aparece na tela inicial.' : ''}</p>
         </div>
 
         <h3 className="sub-h">Nota AgendMy</h3>
