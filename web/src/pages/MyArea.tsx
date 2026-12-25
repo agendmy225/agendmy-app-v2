@@ -78,7 +78,7 @@ const MyLink = ({ pro, businessName }: { pro: Professional; businessName: string
       <h3>Como colocar na bio do Instagram</h3>
       <ol className="steps-list">
         <li>Toque em <strong>Copiar link</strong> aqui em cima.</li>
-        <li>No Instagram, abra o seu perfil e toque em <strong>Editar perfil</strong>.</li>
+        <li>No Instagram, abra o seu perfil e toque em <strong>Editar perfil</strong> (no iPhone, <strong>Editar</strong>).</li>
         <li>Toque em <strong>Links</strong> e em <strong>Adicionar link externo</strong>.</li>
         <li>Cole o link no campo <strong>URL</strong>, escreva “Agende comigo” no título e salve.</li>
       </ol>
