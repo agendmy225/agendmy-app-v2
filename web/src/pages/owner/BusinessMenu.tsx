@@ -8,6 +8,7 @@ import { MI, Sheet } from '../../components/ui';
 import { useAuth } from '../../auth';
 import { useLeave } from '../../lib/leave';
 import { useManaged } from '../../lib/adminView';
+import { isPetShop } from '../../lib/petTransport';
 import { PushCard } from '../../components/PushCard';
 import { InstallSteps } from '../Account';
 import { OverdueNotice } from '../../components/OverdueNotice';
@@ -51,6 +52,7 @@ export const BusinessMenu = () => {
               <Item icon="content-cut" label="Gerenciar Serviços" to="/negocio/servicos" />
               <Item icon="group" label="Gerenciar Profissionais" to="/negocio/profissionais" />
               <Item icon="local-offer" label="Gerenciar Promoções" sub="Desconto em % em cada serviço" to="/negocio/servicos?promo=1" />
+              {isPetShop(business) ? <Item icon="directions-car" label="Leva e traz" sub={business.petTransport?.enabled ? 'Ligado: clientes escolhem ao agendar' : 'Busque e entregue o pet do cliente'} to="/negocio/leva-e-traz" /> : null}
               {managing ? null : <Item icon="chat" label="Mensagens" sub={unread ? `${unread} não lida${unread > 1 ? 's' : ''}` : 'Conversas com clientes'} to="/mensagens" badge={unread} />}
               <Item icon="assessment" label="Relatórios Financeiros" sub="Receita, comissões e serviços" to="/negocio/relatorios" />
               <Item icon="star-rate" label="Gerenciar Avaliações" sub="Aprovar e responder" to="/negocio/avaliacoes" />

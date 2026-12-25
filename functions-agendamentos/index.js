@@ -200,6 +200,34 @@ exports.horariosLivres = onCall({ region: REGION }, async (req) => {
 });
 
 // ---------- criar agendamento do cliente ----------
+// leva e traz: so pet shop com a opcao ligada; a taxa vem do cadastro, nao do aparelho
+// (cadastros antigos guardam o nome da categoria em vez do codigo)
+const PET_CATEGORIES = ['pet-shops', 'pet', 'pet shops', 'pet shop', 'petshop'];
+const readTransport = (raw, biz) => {
+  if (raw === undefined || raw === null) {
+    return null;
+  }
+  const cfg = biz.petTransport || {};
+  if (!PET_CATEGORIES.includes(String(biz.category || '').trim().toLowerCase()) || cfg.enabled !== true) {
+    throw new HttpsError('failed-precondition', 'Este estabelecimento não oferece leva e traz no momento.');
+  }
+  if (typeof raw !== 'object' || !['both', 'pickup', 'dropoff'].includes(raw.type)) {
+    throw new HttpsError('invalid-argument', 'Escolha como o pet vai.');
+  }
+  const address = typeof raw.address === 'string' ? raw.address.trim() : '';
+  const reference = typeof raw.reference === 'string' ? raw.reference.trim() : '';
+  if (address.length < 8 || address.length > 200 || reference.length > 120) {
+    throw new HttpsError('invalid-argument', 'Digite o endereço completo para o leva e traz.');
+  }
+  const value = Number(raw.type === 'both' ? cfg.roundTrip : cfg.oneWay);
+  const fee = value > 0 ? Math.round(value * 100) / 100 : 0;
+  // o dono mudou o valor com a tela do cliente aberta: nao cobra diferente do que ele viu
+  if (Math.abs(Number(raw.fee) - fee) >= 0.01 || !isFinite(Number(raw.fee))) {
+    throw new HttpsError('failed-precondition', 'O valor do leva e traz mudou. Atualize a página e confira de novo.');
+  }
+  return { type: raw.type, fee: fee, address: address, reference: reference };
+};
+
 exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
   console.log('criarAgendamento chamada', JSON.stringify({ logado: !!req.auth }));
   if (!req.auth) {
@@ -235,6 +263,7 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
   if (!svcSnap.exists || (svcSnap.data() || {}).active === false) {
     throw new HttpsError('failed-precondition', 'Este serviço não está mais disponível.');
   }
+  const transport = readTransport(data.transport, biz);
   const svc = svcSnap.data() || {};
   if (!profSnap.exists) {
     throw new HttpsError('not-found', 'Profissional não encontrado.');
@@ -338,6 +367,9 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
       if (hasDiscount) {
         appt.originalPrice = Math.round((tablePrice / sessions.length) * 100) / 100;
         appt.discountPercentage = Math.round(Number(svc.discountPercentage)) || Math.round((1 - promo / tablePrice) * 100);
+      }
+      if (transport) {
+        appt.transport = transport;
       }
       if (packageId) {
         appt.packageId = packageId;

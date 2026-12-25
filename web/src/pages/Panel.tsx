@@ -9,6 +9,7 @@ import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, professionalsF
 import { parseDateKey, parseDurationMin, resolveDayWindow, toDateKey, todayKey } from '../lib/schedule';
 import { Avatar, MI, Sheet, Spinner, toast } from '../components/ui';
 import { SlotPicker } from '../components/SlotPicker';
+import { TransportBox } from '../components/TransportBox';
 import { PushCard } from '../components/PushCard';
 import { normalizeText } from '../lib/cityLocation';
 
@@ -183,7 +184,8 @@ export const Panel = () => {
     const a = g.items[0];
     const pkg = g.items.length > 1;
     const st = STATUS[a.status] || STATUS.scheduled;
-    const total = g.items.reduce((s, x) => s + (Number(x.price) || 0), 0);
+    const ride = g.items.reduce((s, x) => s + (Number(x.transport?.fee) || 0), 0);
+    const total = g.items.reduce((s, x) => s + (Number(x.price) || 0), 0) + ride;
     return (
       <div className="ag-card" key={g.id}>
         <div className="ag-top">
@@ -192,9 +194,10 @@ export const Panel = () => {
             : <span className="badge" style={{ background: st.color }}>{st.label}</span>}
         </div>
         <div className="ag-line">{a.serviceName}{a.professionalName ? ` · com ${a.professionalName}` : ''}</div>
-        {total ? <div className="ag-price">{brl(total)}</div> : null}
+        {total ? <div className="ag-price">{brl(total)}{ride ? <span className="lt-in"> (leva e traz {brl(ride)})</span> : null}</div> : null}
         {a.createdBy === 'owner' || a.createdBy === 'professional' ? <div className="meta">Encaixe</div> : null}
         {phoneRow(a)}
+        <TransportBox info={a.transport} route />
         {g.items.map((s, i) => (
           <div className="ag-sess" key={s.id}>
             <div className="ag-sess-top">
@@ -222,6 +225,7 @@ export const Panel = () => {
         <div style={{ fontSize: 16, fontWeight: 600, marginTop: 6 }}>{a.clientName}{a.createdBy === 'owner' || a.createdBy === 'professional' ? <span className="walkin">Encaixe</span> : null}</div>
         <div style={{ fontSize: 13, marginTop: 2 }}>{a.serviceName}{a.price ? ` - ${brl(a.price)}` : ''}</div>
         {phoneRow(a)}
+        <TransportBox info={a.transport} route />
         {actions(a)}
       </div>
     );

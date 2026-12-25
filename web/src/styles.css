@@ -881,3 +881,24 @@ p { margin: 0; }
 .svc-row .dur { margin-left: 8px; font-size: 13px; color: var(--light-text); }
 .field .count { display: block; margin-top: 4px; font-size: 12px; color: var(--light-text); text-align: right; }
 .link-box { margin-top: 14px; padding: 12px 8px; border-radius: 12px; background: #fbe3e8; color: var(--action); font-size: 13px; font-weight: 600; text-align: center; word-break: break-all; user-select: all; -webkit-user-select: all; }
+
+/* leva e traz (pet shops) */
+.lt-offer { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #fbe3e8; color: var(--action); }
+.lt-offer p { font-size: 13px; color: var(--text); margin-top: 2px; overflow-wrap: anywhere; }
+.lt-opt { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; border: 1.5px solid var(--light-gray); border-radius: 12px; padding: 11px 12px; margin-bottom: 8px; color: var(--text); }
+.lt-opt > span { flex: 1; min-width: 0; font-size: 15px; }
+.lt-opt small { display: block; font-size: 12px; font-weight: 400; color: var(--light-text); }
+.lt-opt strong { font-size: 14px; color: var(--action); text-align: right; }
+.lt-opt i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #bbb; }
+.lt-opt[aria-checked='true'] { border-color: var(--action); background: #fff7f9; }
+.lt-opt[aria-checked='true'] i { border: 6px solid var(--action); }
+.lt-note { font-size: 13px; color: var(--light-text); margin-bottom: 12px; }
+.lt-sub { display: block; font-size: 13px; color: var(--light-text); margin-top: 2px; }
+.lt-in { font-size: 13px; font-weight: 400; color: var(--light-text); }
+.lt-box { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fbe3e8; font-size: 14px; }
+.lt-box > b { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--action); }
+.lt-box > b .mi { font-size: 18px; }
+.lt-box p { margin-top: 4px; color: var(--text); overflow-wrap: anywhere; }
+.lt-box small { display: block; font-size: 12px; }
+.lt-box .abtn { display: inline-flex; align-items: center; gap: 4px; margin: 8px 0 0; }
+.lt-box .abtn .mi { font-size: 16px; }

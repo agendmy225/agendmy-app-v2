@@ -3,6 +3,7 @@ import { agendmyRatingOf } from '../lib/agendmyRating';
 import { Seal } from '../components/Seal';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { offerText, transportOffer } from '../lib/petTransport';
 import type { Business, Professional, Review, Service } from '../lib/types';
 import { getBusiness, getReviews, getServices, isBookable, watchProfessionals } from '../lib/data';
 import {
@@ -93,6 +94,7 @@ export const BusinessPage = () => {
   }
 
   const bookable = isBookable(biz);
+  const transport = transportOffer(biz);
   const address = fullAddress(biz);
   const route = directionsUrl(biz);
   const insta = instagramUrl(biz.instagram);
@@ -177,6 +179,12 @@ export const BusinessPage = () => {
           </div>
         ) : null}
         <div className="row-ic"><MI n="location-on" /><span>{address || 'Endereço não disponível'}</span></div>
+        {transport ? (
+          <div className="lt-offer">
+            <MI n="directions-car" />
+            <div><b>Tem leva e traz</b><p>{offerText(transport)}{transport.area ? ` Região: ${transport.area}` : ''}</p></div>
+          </div>
+        ) : null}
         {quick.length ? (
           <div className="quick">
             {quick.map((q) => {

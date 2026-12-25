@@ -3,7 +3,7 @@ import {
   collection, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where,
 } from 'firebase/firestore';
 import { db, getFunctionsSP } from '../firebase';
-import type { Appointment, Business, Category, Professional, Review, Service } from './types';
+import type { Appointment, Business, Category, Professional, Review, Service, TransportInfo } from './types';
 
 type Raw = Record<string, any>;
 
@@ -118,6 +118,7 @@ export const getFreeSlots = async (p: {
 
 export const createBooking = async (p: {
   businessId: string; serviceId: string; professionalId: string; sessions: { date: string; time: string }[];
+  transport?: TransportInfo;
 }): Promise<string[]> => {
   const { httpsCallable } = await import('firebase/functions');
   const fn = httpsCallable<Raw, { ids?: string[] }>(await getFunctionsSP(), 'criarAgendamento');

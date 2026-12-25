@@ -7,6 +7,7 @@ import { cancelAppointment, getBusiness, getService, markRead, watchMyAppointmen
 import { finalPrice, friendlyError, longDate, promoPct } from '../lib/format';
 import { parseDateKey, todayKey } from '../lib/schedule';
 import { Img, Sheet, Spinner, toast } from '../components/ui';
+import { TransportBox } from '../components/TransportBox';
 import { PushCard } from '../components/PushCard';
 
 const TEXT: Record<AppointmentStatus, string> = {
@@ -180,6 +181,7 @@ export const Appointments = () => {
           const item = g.main;
           const pkg = g.items.length > 1;
           const total = g.items.reduce((s, a) => s + (Number(a.price) || 0), 0);
+          const ride = g.items.reduce((s, a) => s + (Number(a.transport?.fee) || 0), 0);
           const notice = notices.current.get(g.id);
           return (
             <article className="appt-card" key={g.id}>
@@ -207,6 +209,8 @@ export const Appointments = () => {
                     </>
                   )}
                   {(pkg ? total : item.price) ? <Price item={item} total={pkg ? total : Number(item.price)} sessions={g.items.length} /> : null}
+                  {ride ? <div className="sv">+ leva e traz {brl(ride)} (total {brl(total + ride)})</div> : null}
+                  <TransportBox info={item.transport} />
                   <Link to={`/e/${item.businessId}`} className="hint">Ver estabelecimento</Link>
                 </div>
               </div>

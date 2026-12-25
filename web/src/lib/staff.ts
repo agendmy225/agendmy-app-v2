@@ -6,7 +6,7 @@ import {
 import { db } from '../firebase';
 import type { Profile } from '../auth';
 import { mapBusiness } from './data';
-import type { AppointmentStatus, Business, Professional } from './types';
+import type { AppointmentStatus, Business, Professional, TransportInfo } from './types';
 import { parseDateKey, parseDurationMin } from './schedule';
 
 export interface StaffAppt {
@@ -26,6 +26,7 @@ export interface StaffAppt {
   duration: string | number;
   status: AppointmentStatus;
   packageId?: string;
+  transport?: TransportInfo;
   createdBy?: string;
   notes?: string;
 }
