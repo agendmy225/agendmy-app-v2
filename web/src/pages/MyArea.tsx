@@ -75,6 +75,31 @@ const PortfolioCard = ({ pro, onEdit, onView }: { pro: Professional; onEdit: () 
   );
 };
 
+/** Link pronto para a bio do Instagram: o cliente toca e cai nos servicos deste profissional. */
+export const BioLinkCard = ({ url }: { url: string }) => {
+  const copy = () => navigator.clipboard.writeText(url).then(
+    () => toast('Link copiado. Agora cole na bio do Instagram.'),
+    () => toast('Não foi possível copiar. Segure o dedo no link para copiar.'),
+  );
+  return (
+    <section className="pf-card bio-card">
+      <h2>Link para a bio do Instagram</h2>
+      <p>O cliente toca no link, vê seus serviços e agenda com você.</p>
+      <div className="url">{url.replace(/^https?:\/\//, '')}</div>
+      <button className="btn block" onClick={copy}>Copiar link</button>
+      <details>
+        <summary>Como colocar na bio</summary>
+        <ol>
+          <li>Toque em <b>Copiar link</b>.</li>
+          <li>No Instagram, abra seu perfil e toque em <b>Editar perfil</b>.</li>
+          <li>Toque em <b>Links</b> e depois em <b>Adicionar link externo</b>.</li>
+          <li>Cole o link, dê o título <b>Agende comigo</b> e salve.</li>
+        </ol>
+      </details>
+    </section>
+  );
+};
+
 export const MyArea = () => {
   const leave = useLeave();
   const [sheet, setSheet] = useState<'portfolio' | 'view' | null>(null);
@@ -85,6 +110,7 @@ export const MyArea = () => {
           <div className="screen-header"><h1>Meu Perfil</h1></div>
           <ProHeader pro={professional} uid={profile.uid} email={profile.email} businessName={business.name} />
           {professional ? <PortfolioCard pro={professional} onEdit={() => setSheet('portfolio')} onView={() => setSheet('view')} /> : null}
+          {professional ? <BioLinkCard url={`${window.location.origin}/p/${professional.id}`} /> : null}
           <div className="menu">
             {professional ? <MenuItem icon="share" label="Compartilhar meu link" sub="O cliente abre e já agenda com você" onClick={() => share(`${professional.name} | ${business.name}`, `${window.location.origin}/p/${professional.id}`)} /> : null}
             <MenuItem icon="storefront" label="Página do estabelecimento" sub={business.name} to={`/e/${business.id}`} />
