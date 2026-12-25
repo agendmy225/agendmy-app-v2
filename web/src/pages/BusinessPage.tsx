@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Business, Professional, Review, Service } from '../lib/types';
 import { getBusiness, getReviews, getServices, isBookable, watchProfessionals } from '../lib/data';
 import {
-  directionsUrl, finalPrice, fullAddress, instagramUrl, money, professionalsForService, promoActive, ratingText, sessionsOf, toMillis, whatsappUrl,
+  byPrice, directionsUrl, finalPrice, fullAddress, instagramUrl, money, professionalsForService, promoActive, ratingText, sessionsOf, toMillis, whatsappUrl,
 } from '../lib/format';
 import { formatDurationSafe } from '../lib/format';
 import { BusinessMap } from '../components/LazyMap';
@@ -62,7 +62,7 @@ export const BusinessPage = () => {
     window.scrollTo(0, 0);
     setBiz(undefined);
     getBusiness(id).then((b) => alive && setBiz(b)).catch(() => alive && setBiz(null));
-    getServices(id).then((s) => alive && setServices(s)).catch(() => undefined);
+    getServices(id).then((s) => alive && setServices([...s].sort(byPrice))).catch(() => undefined);
     const stopPros = watchProfessionals(id, setPros);
     getReviews(id, 50).then((r) => alive && setReviews(r)).catch(() => undefined);
     return () => {
@@ -133,8 +133,8 @@ export const BusinessPage = () => {
     ...(insta ? [{ icon: 'camera-alt', label: 'Instagram', href: insta }] : []),
     ...(route ? [{ icon: 'directions', label: 'Rota', href: route }] : []),
   ];
-  // Menor preco entre os servicos que da para agendar.
-  const prices = services.filter((s) => professionalsForService(pros, s).length).map(finalPrice).filter((p) => p > 0);
+  // Menor preco entre os servicos que da para agendar, na categoria escolhida.
+  const prices = shownServices.filter((s) => professionalsForService(pros, s).length).map(finalPrice).filter((p) => p > 0);
   const minPrice = prices.length ? Math.min(...prices) : 0;
   // Barras das avaliacoes: sobre as carregadas (as 50 mais recentes).
   const score = Number(biz.rating) > 0 ? Number(biz.rating) : reviews.reduce((t, r) => t + (Number(r.rating) || 0), 0) / (reviews.length || 1);

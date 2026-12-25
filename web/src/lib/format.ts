@@ -62,6 +62,9 @@ export const whatsappUrl = (phone?: string) => {
 
 export const promoActive = (s: Service) => !!(s.isPromotionActive && Number(s.promotionalPrice) > 0);
 export const finalPrice = (s: Service) => (promoActive(s) ? Number(s.promotionalPrice) : Number(s.price) || 0);
+/** Do mais barato para o mais caro (preco com promocao); sem preco vai para o fim. */
+export const byPrice = (a: Service, b: Service) =>
+  (finalPrice(a) || Infinity) === (finalPrice(b) || Infinity) ? a.name.localeCompare(b.name) : (finalPrice(a) || Infinity) - (finalPrice(b) || Infinity);
 /** Desconto da promoção em %, ou 0 quando não há desconto de verdade. */
 export const promoPct = (s: Service): number => {
   const old = Number(s.price) || 0;
