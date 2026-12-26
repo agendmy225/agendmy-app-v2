@@ -9,6 +9,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -22,6 +23,10 @@ import { Business, getBusinessById, getBusinessByOwnerId } from '../../services/
 import { Professional, getProfessionalById } from '../../services/professionals';
 import { Service, getServiceById } from '../../services/services';
 import { parseLocalDate } from '../../utils/localDate';
+import {
+  feeText, homeOffer, TRANSPORT_LABEL, transportFee, transportOffer, TransportType,
+} from '../../services/petServices';
+import OptionRow from '../../components/OptionRow';
 
 // Função para detectar se o usuário é proprietário
 const checkIfUserIsOwner = async (): Promise<boolean> => {
@@ -74,7 +79,7 @@ type BookingConfirmationScreenNavigationProp = StackNavigationProp<AppStackParam
 const BookingConfirmationScreen: React.FC = () => {
   const route = useRoute<BookingConfirmationScreenRouteProp>();
   const navigation = useNavigation<BookingConfirmationScreenNavigationProp>();
-  const { businessId, serviceId, professionalId, date, time, sessions } = route.params;
+  const { businessId, serviceId, professionalId, date, time, sessions, home } = route.params;
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [businessData, setBusinessData] = useState<Business | null>(null);
   const [serviceData, setServiceData] = useState<Service | null>(null);
@@ -98,6 +103,20 @@ const BookingConfirmationScreen: React.FC = () => {
       ? Math.round(Number((serviceData as any).discountPercentage))
       : Math.round((1 - unitPrice / serviceData.price) * 100))
     : 0;
+
+  // leva e traz ou atendimento na casa do cliente (so pet shops)
+  const [ride, setRide] = useState<TransportType | null>(null);
+  const [address, setAddress] = useState('');
+  const [reference, setReference] = useState('');
+  const homeInfo = homeOffer(businessData);
+  const atHome = homeInfo?.mode === 'home' || (homeInfo?.mode === 'both' && home === true);
+  const offer = atHome ? null : transportOffer(businessData);
+  const rideType = offer ? ride : null;
+  const fee = atHome && homeInfo ? homeInfo.fee : offer && rideType ? transportFee(offer, rideType) : 0;
+  const needsAddress = atHome || !!rideType;
+  const sessionCount = appointmentSessions?.length || 1;
+  const feeTotal = fee * sessionCount;
+  const perSession = (v: number) => (sessionCount > 1 && v > 0 ? 'por sessão' : undefined);
 
   // Load real data from Firestore
   useEffect(() => {
@@ -204,6 +223,10 @@ const BookingConfirmationScreen: React.FC = () => {
   };
 
   const handleConfirmBooking = async () => {
+    if (needsAddress && address.trim().length < 8) {
+      Alert.alert('Falta o endereço', 'Digite o endereço completo: rua, número e bairro.');
+      return;
+    }
     setIsLoading(true);
 
     try {
@@ -232,6 +255,8 @@ const BookingConfirmationScreen: React.FC = () => {
           date: s.date,
           durationMin,
           businessWorkingHours: businessData?.workingHours,
+          home: atHome,
+          travelMin: atHome ? homeInfo?.travelMin : 0,
         });
         if (!free.includes(s.time)) {
           Alert.alert(
@@ -244,11 +269,13 @@ const BookingConfirmationScreen: React.FC = () => {
       }
 
       // grava pelo servidor: trava contra horario duplo, preco e dados do servico vindos do banco
+      const place = { fee, address: address.trim(), reference: reference.trim() };
       await createAppointmentsViaServer({
         businessId,
         serviceId,
         professionalId,
         sessions: appointmentSessions || [],
+        ...(atHome ? { homeVisit: place } : rideType ? { transport: { type: rideType, ...place } } : {}),
       });
       console.log('🎉 Agendamento confirmado com sucesso!');
 
@@ -404,12 +431,14 @@ const BookingConfirmationScreen: React.FC = () => {
         <View style={styles.placeholder} />
       </View>
 
-      <ScrollView style={styles.content}>
+      <ScrollView style={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.businessCard}>
           <BusinessThumb businessId={businessData.id} name={businessData.name} style={styles.businessImage} />
           <View style={styles.businessInfo}>
             <Text style={styles.businessName}>{businessData.name}</Text>
-            <Text style={styles.businessAddress}>{businessData.address}</Text>
+            <Text style={styles.businessAddress}>
+              {businessData.address || [businessData.city, businessData.state].filter(Boolean).join(' - ')}
+            </Text>
           </View>
         </View>
         <View style={styles.section}>
@@ -421,6 +450,10 @@ const BookingConfirmationScreen: React.FC = () => {
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Profissional:</Text>
             <Text style={styles.detailValue}>{professionalData.name}</Text>
+          </View>
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Local:</Text>
+            <Text style={styles.detailValue}>{atHome ? 'Na minha casa' : businessData.name}</Text>
           </View>
           {isPackage ? (
             <>
@@ -459,6 +492,43 @@ const BookingConfirmationScreen: React.FC = () => {
           </View>
         </View>
 
+        {offer || atHome ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{atHome ? 'Atendimento na sua casa' : 'Como o pet vai?'}</Text>
+            {offer ? (
+              <>
+                <OptionRow label="Eu levo e busco" sub="Você vai até o pet shop" value="Grátis" selected={!rideType} onPress={() => setRide(null)} />
+                <OptionRow label="Buscar e entregar em casa" sub="Ida e volta" value={feeText(offer.roundTrip)} valueNote={perSession(offer.roundTrip)} selected={rideType === 'both'} onPress={() => setRide('both')} />
+                <OptionRow label={TRANSPORT_LABEL.pickup} sub="Você retira o pet depois" value={feeText(offer.oneWay)} valueNote={perSession(offer.oneWay)} selected={rideType === 'pickup'} onPress={() => setRide('pickup')} />
+                <OptionRow label={TRANSPORT_LABEL.dropoff} sub="Você leva o pet até lá" value={feeText(offer.oneWay)} valueNote={perSession(offer.oneWay)} selected={rideType === 'dropoff'} onPress={() => setRide('dropoff')} />
+              </>
+            ) : null}
+            {atHome && homeInfo ? (
+              <Text style={styles.petNote}>
+                {homeInfo.fee ? `Taxa de deslocamento: ${brl(homeInfo.fee)}${sessionCount > 1 ? ' por sessão' : ''}.` : 'Sem taxa de deslocamento.'}
+              </Text>
+            ) : null}
+            {needsAddress ? (
+              <>
+                {(atHome ? homeInfo?.area : offer?.area) ? (
+                  <Text style={styles.petNote}>{`Região atendida: ${atHome ? homeInfo?.area : offer?.area}`}</Text>
+                ) : null}
+                <Text style={styles.petLabel}>
+                  {atHome ? 'Seu endereço' : rideType === 'dropoff' ? 'Endereço para entregar o pet' : 'Endereço para buscar o pet'}
+                </Text>
+                <TextInput style={styles.petInput} value={address} onChangeText={setAddress} maxLength={200} placeholder="Rua, número e bairro" placeholderTextColor={colors.placeholderText} />
+                <Text style={styles.petLabel}>Referência (opcional)</Text>
+                <TextInput style={styles.petInput} value={reference} onChangeText={setReference} maxLength={120} placeholder="Ex.: portão azul" placeholderTextColor={colors.placeholderText} />
+                {rideType ? (
+                  <Text style={styles.petNote}>
+                    {`O horário escolhido é o do atendimento. O pet shop combina com você a hora ${rideType === 'dropoff' ? 'de entregar' : 'de buscar'}.`}
+                  </Text>
+                ) : null}
+              </>
+            ) : null}
+          </View>
+        ) : null}
+
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Resumo do Pagamento</Text>
           <View style={styles.paymentRow}>
@@ -471,10 +541,16 @@ const BookingConfirmationScreen: React.FC = () => {
               <Text style={styles.promoValue}>{`- ${brl(serviceData.price - unitPrice)}`}</Text>
             </View>
           ) : null}
+          {needsAddress ? (
+            <View style={styles.paymentRow}>
+              <Text style={styles.paymentLabel}>{atHome ? 'Deslocamento' : `Leva e traz (${TRANSPORT_LABEL[rideType!].toLowerCase()})`}</Text>
+              <Text style={styles.paymentValue}>{fee ? `${sessionCount > 1 ? `${sessionCount} x ` : ''}${brl(fee)}` : 'Grátis'}</Text>
+            </View>
+          ) : null}
           <View style={styles.divider} />
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Total</Text>
-            <Text style={styles.totalValue}>{brl(unitPrice)}</Text>
+            <Text style={styles.totalValue}>{brl(unitPrice + feeTotal)}</Text>
           </View>
         </View>
 
@@ -655,6 +731,30 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     color: colors.primary,
+  },
+  petNote: {
+    fontSize: 13,
+    color: colors.lightText,
+    lineHeight: 18,
+    marginBottom: 8,
+  },
+  petLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.text,
+    marginTop: 6,
+    marginBottom: 6,
+  },
+  petInput: {
+    borderWidth: 1,
+    borderColor: colors.gray,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
+    color: colors.text,
+    backgroundColor: colors.white,
+    marginBottom: 8,
   },
   policyText: {
     fontSize: 14,

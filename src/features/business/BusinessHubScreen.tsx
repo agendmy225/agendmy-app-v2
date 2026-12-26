@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -8,6 +8,8 @@ import { AppStackParamList } from '../../types/types';
 import { useAuth } from '../auth/context/AuthContext';
 import CreateBusinessCard from './components/CreateBusinessCard';
 import { useChatUnreadCount } from '../../hooks/useChatUnreadCount';
+import { doc, firebaseDb, onSnapshot } from '../../config/firebase';
+import { isHomeOnly, isPetShop } from '../../services/petServices';
 
 type BusinessHubNavigationProp = StackNavigationProp<AppStackParamList>;
 
@@ -23,10 +25,33 @@ const menuItems = [
   { id: 'subscription', label: 'Minha Assinatura', icon: 'card-membership', screen: 'OwnerSubscription' },
 ] as const;
 
+// so aparecem para pet shops, depois de Promocoes
+const homeItem = { id: 'homeService', label: 'Onde você atende', icon: 'home', screen: 'HomeService' } as const;
+const transportItem = { id: 'petTransport', label: 'Leva e traz', icon: 'directions-car', screen: 'PetTransport' } as const;
+
 const BusinessHubScreen: React.FC = () => {
   const navigation = useNavigation<BusinessHubNavigationProp>();
   const { user, refreshUser, signOut, isAdmin } = useAuth();
   const chatUnread = useChatUnreadCount(user?.uid);
+  const businessId = user?.businessId;
+  const [business, setBusiness] = useState<Record<string, any> | null>(null);
+
+  useEffect(() => {
+    setBusiness(null);
+    if (!businessId) {
+      return;
+    }
+    return onSnapshot(
+      doc(firebaseDb, 'businesses', businessId),
+      (snap: { data: () => Record<string, any> | undefined }) => setBusiness(snap.data() || null),
+      () => undefined,
+    );
+  }, [businessId]);
+
+  const petItems = !isPetShop(business) ? [] : isHomeOnly(business) ? [homeItem] : [homeItem, transportItem];
+  const petIndex = menuItems.findIndex((item) => item.id === 'promotions') + 1;
+  const items = [...menuItems.slice(0, petIndex), ...petItems, ...menuItems.slice(petIndex)];
+
   const handleBusinessCreated = () => {
     if (refreshUser) {
       refreshUser();
@@ -68,7 +93,7 @@ const BusinessHubScreen: React.FC = () => {
             <Icon name="chevron-right" size={24} color={colors.lightText} />
           </TouchableOpacity>
         )}
-        {menuItems.map((item) => (
+        {items.map((item) => (
           <TouchableOpacity
             key={item.id}
             style={styles.menuItem}

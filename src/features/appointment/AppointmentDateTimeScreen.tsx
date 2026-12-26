@@ -17,6 +17,8 @@ import { getBusinessById } from '../../services/businesses';
 import { toLocalDateString, parseLocalDate } from '../../utils/localDate';
 import { getFreeSlots, getProfessionalData, parseDurationMin, resolveDayWindow } from '../../services/professionalSchedule';
 import AgendaCalendar, { ymd } from '../professionalArea/AgendaCalendar';
+import { feeText, homeOffer } from '../../services/petServices';
+import OptionRow from '../../components/OptionRow';
 
 type AppointmentDateTimeScreenRouteProp = RouteProp<AppStackParamList, 'AppointmentDateTime'>;
 type AppointmentDateTimeScreenNavigationProp = StackNavigationProp<AppStackParamList, 'AppointmentDateTime'>;
@@ -81,6 +83,11 @@ const AppointmentDateTimeScreen: React.FC = () => {
   const [business, setBusiness] = useState<any>(null);
   const [serviceDuration, setServiceDuration] = useState(60);
   const [profData, setProfData] = useState<Record<string, any> | null>(null);
+  // pet shop que atende nos dois lugares: o cliente escolhe onde
+  const [wantsHome, setWantsHome] = useState(false);
+  const homeInfo = homeOffer(business);
+  const atHome = homeInfo?.mode === 'home' || (homeInfo?.mode === 'both' && wantsHome);
+  const travelMin = atHome && homeInfo ? homeInfo.travelMin : 0;
   const [calYear, setCalYear] = useState(() => new Date().getFullYear());
   const [calMonth, setCalMonth] = useState(() => new Date().getMonth());
 
@@ -144,6 +151,7 @@ const AppointmentDateTimeScreen: React.FC = () => {
 
   // Load available time slots for selected date
   useEffect(() => {
+    let active = true;
     const loadAvailableTimes = async () => {
       if (selectedDate && professionalId && business) {
         setLoadingTimes(true);
@@ -155,14 +163,23 @@ const AppointmentDateTimeScreen: React.FC = () => {
             date: selectedDate,
             durationMin: serviceDuration,
             businessWorkingHours: business.workingHours,
+            home: atHome,
+            travelMin,
           });
+          if (!active) {
+            return;
+          }
           setAvailableTimeSlots(free.map((t: string) => ({ time: t, available: true })));
         } catch (error) {
           console.error('Error loading time slots:', error);
           // Fallback to empty array if there's an error
-          setAvailableTimeSlots([]);
+          if (active) {
+            setAvailableTimeSlots([]);
+          }
         } finally {
-          setLoadingTimes(false);
+          if (active) {
+            setLoadingTimes(false);
+          }
         }
       } else {
         setAvailableTimeSlots([]);
@@ -170,7 +187,17 @@ const AppointmentDateTimeScreen: React.FC = () => {
     };
 
     loadAvailableTimes();
-  }, [selectedDate, professionalId, business, serviceDuration]);
+    return () => { active = false; };
+  }, [selectedDate, professionalId, business, serviceDuration, atHome, travelMin]);
+
+  // os horarios livres mudam com o lugar: escolhe de novo
+  const chooseHome = (v: boolean) => {
+    if (v !== wantsHome) {
+      setWantsHome(v);
+      setSelectedTime(null);
+      setSelectedSessions([]);
+    }
+  };
 
   const handleDateSelect = (date: string) => {
     if (isPackage) {
@@ -194,7 +221,7 @@ const AppointmentDateTimeScreen: React.FC = () => {
       if (selectedDate && selectedSessions.length < requiredSessions) {
         // Verificar se essa combinação data/hora já foi selecionada
         const alreadyExists = selectedSessions.some(
-          session => session.date === selectedDate && Math.abs(toMin(session.time) - toMin(time)) < serviceDuration,
+          session => session.date === selectedDate && Math.abs(toMin(session.time) - toMin(time)) < serviceDuration + travelMin,
         );
 
         if (!alreadyExists) {
@@ -219,6 +246,7 @@ const AppointmentDateTimeScreen: React.FC = () => {
           serviceId,
           professionalId,
           sessions: selectedSessions, // Múltiplas sessões
+          home: atHome,
         });
       }
     } else {
@@ -229,6 +257,7 @@ const AppointmentDateTimeScreen: React.FC = () => {
           professionalId,
           date: selectedDate,
           time: selectedTime,
+          home: atHome,
         });
       }
     }
@@ -288,6 +317,21 @@ const AppointmentDateTimeScreen: React.FC = () => {
             ))}
           </View>
         )}
+
+        {homeInfo?.mode === 'both' ? (
+          <View style={styles.dateSection}>
+            <Text style={styles.sectionTitle}>Onde vai ser o atendimento?</Text>
+            <OptionRow label="No pet shop" sub="Você leva o pet até lá" value="Grátis" selected={!wantsHome} onPress={() => chooseHome(false)} />
+            <OptionRow
+              label="Na minha casa"
+              sub="O pet shop vai até você"
+              value={feeText(homeInfo.fee)}
+              valueNote={isPackage && homeInfo.fee ? 'por sessão' : undefined}
+              selected={wantsHome}
+              onPress={() => chooseHome(true)}
+            />
+          </View>
+        ) : null}
 
         <View style={styles.dateSection}>
           <Text style={styles.sectionTitle}>Selecione uma data</Text>

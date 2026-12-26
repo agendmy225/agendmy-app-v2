@@ -21,8 +21,10 @@ import { useAuth } from '../auth/context/AuthContext';
 import { cancelAppointment } from '../../services/appointments';
 import { formatLocalDate, toLocalDateString } from '../../utils/localDate';
 import BusinessThumb from '../../components/BusinessThumb';
+import { ApptExtra, brl, extraFee, isHomeOnly } from '../../services/petServices';
+import TransportBox from '../../components/TransportBox';
 
-type Appt = Record<string, any> & { id: string };
+type Appt = Record<string, any> & ApptExtra & { id: string };
 
 const STATUS: Record<string, { label: string; color: string; icon: string }> = {
   scheduled: { label: 'Aguardando confirmação', color: colors.warning, icon: 'hourglass-empty' },
@@ -32,7 +34,6 @@ const STATUS: Record<string, { label: string; color: string; icon: string }> = {
   no_show: { label: 'Não compareceu', color: colors.error, icon: 'event-busy' },
 };
 
-const brl = (v: number) => `R$ ${(Number(v) || 0).toFixed(2).replace('.', ',')}`;
 const isOpen = (s: string) => s === 'scheduled' || s === 'confirmed';
 
 const AppointmentDetailsScreen: React.FC = () => {
@@ -158,6 +159,8 @@ const AppointmentDetailsScreen: React.FC = () => {
   const st = STATUS[appt.status] || STATUS.scheduled;
   const isPackage = sessions.length > 1;
   const total = sessions.reduce((sum, s) => sum + (s.status === 'cancelled' ? 0 : Number(s.price) || 0), 0);
+  const extra = sessions.reduce((sum, s) => sum + (s.status === 'cancelled' ? 0 : extraFee(s)), 0);
+  const homeOnly = isHomeOnly(business);
   const fullAddress = business
     ? [
       [business.address, business.addressNumber].filter(Boolean).join(', '),
@@ -168,7 +171,7 @@ const AppointmentDetailsScreen: React.FC = () => {
     : '';
   const lat = business?.location?.latitude;
   const lng = business?.location?.longitude;
-  const canDirections = (lat && lng) || fullAddress;
+  const canDirections = !homeOnly && ((lat && lng) || fullAddress);
 
   const openDirections = () => {
     const dest = lat && lng ? `${lat},${lng}` : encodeURIComponent(fullAddress);
@@ -244,18 +247,34 @@ const AppointmentDetailsScreen: React.FC = () => {
           })}
         </View>
 
+        {appt.transport || appt.homeVisit ? (
+          <View style={styles.extraWrap}><TransportBox appt={appt} staff={!isMine} /></View>
+        ) : null}
+
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Valor</Text>
+          {extra ? (
+            <>
+              <View style={styles.rowBetween}>
+                <Text style={styles.muted}>Serviço</Text>
+                <Text style={styles.muted}>{brl(total)}</Text>
+              </View>
+              <View style={styles.rowBetween}>
+                <Text style={styles.muted}>{appt.homeVisit ? 'Deslocamento' : 'Leva e traz'}</Text>
+                <Text style={styles.muted}>{brl(extra)}</Text>
+              </View>
+            </>
+          ) : null}
           <View style={styles.rowBetween}>
             <Text style={styles.muted}>{isPackage ? 'Total do pacote' : 'Total'}</Text>
-            <Text style={styles.total}>{brl(total)}</Text>
+            <Text style={styles.total}>{brl(total + extra)}</Text>
           </View>
-          <Text style={styles.small}>Pagamento no estabelecimento.</Text>
+          <Text style={styles.small}>{appt.homeVisit ? 'Pagamento no atendimento.' : 'Pagamento no estabelecimento.'}</Text>
         </View>
 
         {business ? (
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Onde fica</Text>
+            <Text style={styles.sectionTitle}>{homeOnly ? 'Contato' : 'Onde fica'}</Text>
             <View style={styles.addressRow}>
               <Icon name="location-on" size={20} color={colors.primary} />
               <Text style={styles.addressText}>{fullAddress || 'Endereço não informado'}</Text>
@@ -318,6 +337,7 @@ const styles = StyleSheet.create({
   headerSpacer: { width: 24 },
   content: { padding: 16, paddingBottom: 40 },
   card: { backgroundColor: colors.white, borderRadius: 12, padding: 16, marginBottom: 12, elevation: 2, shadowColor: colors.black, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 3 },
+  extraWrap: { marginTop: -8, marginBottom: 12 },
   businessRow: { flexDirection: 'row', alignItems: 'center' },
   thumb: { width: 56, height: 56, borderRadius: 10, marginRight: 12 },
   flex: { flex: 1 },

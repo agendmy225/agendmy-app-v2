@@ -42,7 +42,7 @@ export const addToFavorites = async (business: Business): Promise<void> => {
       businessName: business.name,
       businessImage: business.imageUrl || business.coverImage, // Usar imageUrl ou coverImage
       businessRating: business.rating || 0,
-      businessAddress: business.address,
+      businessAddress: business.address || '', // pet shop movel nao mostra a rua
       createdAt: serverTimestamp(), // Usar serverTimestamp() importado
     };
 

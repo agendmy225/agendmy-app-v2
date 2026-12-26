@@ -151,7 +151,7 @@ const OwnerHomeScreen: React.FC = () => {
       const hasLocation = business.location?.latitude && business.location?.longitude;
       if (!hasLocation) { return false; }
       if (!city || city.length < 3) { return true; }
-      return isSameCity(business.address || '', city);
+      return isSameCity(business.address || business.city || '', city);
     });
     setBusinessesForMap(filtered);
   }, []);

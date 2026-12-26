@@ -18,6 +18,7 @@ import type { FirebaseFirestoreTypes } from '@react-native-firebase/firestore';
 import { firebaseDb, firebaseAuth, functionsSP } from '../config/firebase';
 import { httpsCallable } from '@react-native-firebase/functions';
 import { toLocalDateString } from '../utils/localDate';
+import type { HomeVisit, TransportInfo } from './petServices';
 
 // Tipo completo para o agendamento
 export interface Appointment {
@@ -39,6 +40,9 @@ export interface Appointment {
   discountPercentage?: number;
   duration: string;
   status: 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
+  transport?: TransportInfo; // leva e traz
+  homeVisit?: HomeVisit; // atendimento na casa do cliente
+  travelMin?: number;
   notes?: string;
   reminderSent?: boolean;
   createdAt?: Date;
@@ -554,6 +558,8 @@ export const createAppointmentsViaServer = async (params: {
   serviceId: string;
   professionalId: string;
   sessions: { date: string; time: string }[];
+  transport?: TransportInfo;
+  homeVisit?: HomeVisit;
 }): Promise<string[]> => {
   const fn = httpsCallable<Record<string, unknown>, { ids?: string[] }>(functionsSP, 'criarAgendamento');
   const res = await fn(params);

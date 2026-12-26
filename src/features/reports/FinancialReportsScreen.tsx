@@ -98,6 +98,7 @@ const FinancialReportsScreen: React.FC = () => {
           endDate: Timestamp.fromDate(endOfMonth),
           totalRevenue: data.totalRevenue,
           totalCommission: data.totalCommission,
+          extraFees: data.extraFees,
           totalAppointments: data.totalAppointments,
           completedAppointments: data.completedAppointments,
           canceledAppointments: data.canceledAppointments,
@@ -357,6 +358,12 @@ const FinancialReportsScreen: React.FC = () => {
                   <Text style={styles.detailLabel}>Receita Total</Text>
                   <Text style={styles.detailValue}>{formatCurrency(selectedReport.totalRevenue)}</Text>
                 </View>
+                {selectedReport.extraFees ? (
+                  <View style={styles.detailItem}>
+                    <Text style={styles.detailLabel}>Leva e traz e deslocamento</Text>
+                    <Text style={styles.detailValue}>{formatCurrency(selectedReport.extraFees)}</Text>
+                  </View>
+                ) : null}
                 <View style={styles.detailItem}>
                   <Text style={styles.detailLabel}>Agendamentos Totais</Text>
                   <Text style={styles.detailValue}>{selectedReport.totalAppointments}</Text>

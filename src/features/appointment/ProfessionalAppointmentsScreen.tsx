@@ -31,6 +31,9 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import { toLocalDateString, parseLocalDate } from '../../utils/localDate';
 import { getProfessionalData, resolveDayWindow } from '../../services/professionalSchedule';
 import { doc as fsDoc, getDoc as fsGetDoc } from '../../config/firebase';
+import { homeOffer, HomeOffer } from '../../services/petServices';
+import TransportBox from '../../components/TransportBox';
+import HomeVisitField from '../../components/HomeVisitField';
 
 type ProfessionalAppointmentsScreenNavigationProp = StackNavigationProp<AppStackParamList, 'ProfessionalAppointmentsScreen'>;
 
@@ -68,6 +71,11 @@ const ProfessionalAppointmentsScreen: React.FC = () => {
     const [clientName, setClientName] = useState('');
     const [clientEmail, setClientEmail] = useState('');
     const [clientPhone, setClientPhone] = useState('');
+    // pet shop que atende na casa do cliente
+    const [offer, setOffer] = useState<HomeOffer | null>(null);
+    const [wantsHome, setWantsHome] = useState(false);
+    const [homeAddress, setHomeAddress] = useState('');
+    const inHome = !!offer && (offer.mode === 'home' || wantsHome);
     const [selectedService, setSelectedService] = useState<Service | null>(null);
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [selectedTime, setSelectedTime] = useState(new Date());
@@ -245,6 +253,13 @@ const ProfessionalAppointmentsScreen: React.FC = () => {
         );
     };
 
+    useEffect(() => {
+        if (!businessId) { return; }
+        fsGetDoc(fsDoc(firebaseDb, 'businesses', businessId))
+            .then((s: { data: () => Record<string, any> | undefined }) => setOffer(homeOffer(s.data())))
+            .catch(() => undefined);
+    }, [businessId]);
+
     // Open create appointment modal
     const openCreateModal = (professional: Professional) => {
         setSelectedProfessional(professional);
@@ -275,6 +290,8 @@ const ProfessionalAppointmentsScreen: React.FC = () => {
         setSelectedTime(new Date());
         setNotes('');
         setExtraSessions([]); // limpa o pacote
+        setWantsHome(false);
+        setHomeAddress('');
     };
 
     // Handle create appointment
@@ -285,6 +302,7 @@ const ProfessionalAppointmentsScreen: React.FC = () => {
         }
         const sessions = [{ date: selectedDate, time: selectedTime }, ...(sessionsCount > 1 ? extraSessions : [])];
         const duration = parseInt(String(selectedService.duration), 10) || 60;
+        const travel = offer && inHome ? offer.travelMin : 0;
         const toMin = (t: string) => { const [h, mi] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (mi || 0); };
         const hhmm = (d: Date) => d.toTimeString().slice(0, 5);
         try {
@@ -292,7 +310,7 @@ const ProfessionalAppointmentsScreen: React.FC = () => {
             for (let i = 0; i < sessions.length; i++) {
                 for (let j = i + 1; j < sessions.length; j++) {
                     if (toLocalDateString(sessions[i].date) === toLocalDateString(sessions[j].date) &&
-                        Math.abs(toMin(hhmm(sessions[i].time)) - toMin(hhmm(sessions[j].time))) < duration) {
+                        Math.abs(toMin(hhmm(sessions[i].time)) - toMin(hhmm(sessions[j].time))) < duration + travel) {
                         Alert.alert('Sessões no mesmo horário', `As sessões ${i + 1} e ${j + 1} estão no mesmo horário. Ajuste antes de salvar.`);
                         return;
                     }
@@ -306,8 +324,11 @@ const ProfessionalAppointmentsScreen: React.FC = () => {
                 const dayAppts = await getProfessionalAppointments(selectedProfessional.id, undefined, day, businessId || undefined);
                 const startMin = toMin(hhmm(s.time));
                 const endMin = startMin + duration;
-                const clash = dayAppts.find((x) => (x.status === 'scheduled' || x.status === 'confirmed') &&
-                    startMin < toMin(x.time) + (parseInt(String(x.duration), 10) || 60) && endMin > toMin(x.time));
+                const clash = dayAppts.find((x) => {
+                    const gap = Math.max(Number(x.travelMin) || 0, travel); // tempo de deslocamento
+                    return (x.status === 'scheduled' || x.status === 'confirmed') &&
+                        startMin < toMin(x.time) + (parseInt(String(x.duration), 10) || 60) + gap && endMin + gap > toMin(x.time);
+                });
                 if (clash) {
                     clashes.push(`${s.date.toLocaleDateString('pt-BR')} às ${clash.time} (${clash.clientName || 'cliente'})`);
                 }
@@ -371,6 +392,10 @@ const ProfessionalAppointmentsScreen: React.FC = () => {
                     notes: notes.trim() || '',
                     createdBy: 'owner',
                 };
+                if (offer && inHome) {
+                    appointmentData.homeVisit = { fee: offer.fee, address: homeAddress.trim(), reference: '' };
+                    appointmentData.travelMin = offer.travelMin;
+                }
                 if (packageId) {
                     appointmentData.packageId = packageId;
                 }
@@ -447,6 +472,8 @@ const ProfessionalAppointmentsScreen: React.FC = () => {
                     <Text style={styles.statusText}>{getStatusText(appointment.status)}</Text>
                 </View>
             </View>
+
+            <TransportBox appt={appointment} staff />
 
             <View style={styles.appointmentActions}>
                 <TouchableOpacity
@@ -613,6 +640,12 @@ const ProfessionalAppointmentsScreen: React.FC = () => {
                                 ))}
                             </ScrollView>
                         </View>
+
+                        {!isEdit && offer ? (
+                            <View style={styles.inputContainer}>
+                                <HomeVisitField offer={offer} inHome={inHome} onToggle={setWantsHome} address={homeAddress} onAddress={setHomeAddress} />
+                            </View>
+                        ) : null}
 
                         <View style={styles.dateTimeContainer}>
                             <View style={styles.dateTimeItem}>

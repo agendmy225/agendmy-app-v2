@@ -20,6 +20,7 @@ import { firebaseAuth } from '../../config/firebase';
 import BusinessThumb from '../../components/BusinessThumb';
 import { doc as fsDoc, firebaseDb as fsDb, updateDoc as fsUpdateDoc } from '../../config/firebase';
 import { formatLocalDate, toLocalDateString } from '../../utils/localDate';
+import { brl, extraFee, extraLabel } from '../../services/petServices';
 
 
 // Usar o tipo Appointment importado, que é mais completo
@@ -312,6 +313,7 @@ const AppointmentsScreen: React.FC = () => {
     const item = group.main;
     const isPackage = group.sessions.length > 1;
     const packageTotal = group.sessions.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+    const extra = group.sessions.reduce((sum, s) => sum + extraFee(s), 0);
     const notice = unreadNotice(group);
     return (
     <View style={styles.appointmentCardContainer}>
@@ -351,6 +353,7 @@ const AppointmentsScreen: React.FC = () => {
             </View>
           )}
           {(isPackage ? packageTotal : item.price) ? <Text style={styles.price}>{`R$ ${(isPackage ? packageTotal : item.price).toFixed(2).replace('.', ',')}`}{Number(item.discountPercentage) > 0 ? <Text style={styles.discount}>{`   -${item.discountPercentage}%`}</Text> : null}</Text> : null}
+          {extra ? <Text style={styles.serviceName}>{`+ ${extraLabel(item)} ${brl(extra)}`}</Text> : null}
           <Text style={styles.detailsHint}>Toque para ver os detalhes</Text>
         </View>
       </TouchableOpacity>

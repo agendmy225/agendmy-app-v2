@@ -17,6 +17,7 @@ import { useCategories } from '../../services/categories';
 import { colors } from '../../constants/colors';
 import { useAuth } from '../auth/context/AuthContext';
 import { getCoordinatesFromAddress } from '../../services/maps';
+import { cityCenter, isHomeOnly, PRIVATE_ADDRESS } from '../../services/petServices';
 import { getAddressFromCep, formatCep } from '../../services/cep';
 import {
   deleteImageFromFirebase,
@@ -150,6 +151,8 @@ const BusinessSettingsScreen: React.FC = () => {
     gallery: [],
     galleryVideo: '',
   });
+  // pet shop que so atende na casa do cliente: a rua fica guardada e nao aparece aqui
+  const [homeOnly, setHomeOnly] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const [saving, setSaving] = useState(false);
   const [activeSection, setActiveSection] = useState('general');
@@ -252,6 +255,7 @@ const BusinessSettingsScreen: React.FC = () => {
       if (businessDoc.exists()) {
         const businessData = businessDoc.data() as BusinessSettings;        // Garantir que todos os campos existam
         // Usar uma cópia do estado 'settings' para evitar referências stale no merge
+        setHomeOnly(isHomeOnly(businessData));
         setSettings(prevSettings => ({
           id: businessDoc.id,
           name: businessData.name || prevSettings.name,
@@ -334,12 +338,25 @@ const BusinessSettingsScreen: React.FC = () => {
       }
 
       // Preparar dados para salvar
-      const dataToSave = {
+      const dataToSave: Record<string, any> = {
         ...settings,
         updatedAt: serverTimestamp(),
       };
+      const businessDocRef = doc(firestore, 'businesses', businessId);
+      const current = (await getDoc(businessDocRef)).data() || {};
+      const onlyHome = isHomeOnly(current);
       let mapResult = ''; // onde o endereco foi achado no mapa      // Geocodificação automática do endereço
-      if (settings.address && settings.address.trim()) {
+      if (onlyHome || homeOnly) {
+        // so atende na casa do cliente: a rua nao volta para o cadastro publico
+        // (e, se a opcao mudou com esta tela aberta, nao apaga a rua que acabou de voltar)
+        PRIVATE_ADDRESS.forEach((k) => { delete dataToSave[k]; });
+        if (settings.city !== current.city || settings.state !== current.state) {
+          const center = onlyHome ? await cityCenter(settings.city, settings.state) : null;
+          if (center) {
+            dataToSave.location = center;
+          }
+        }
+      } else if (settings.address && settings.address.trim()) {
         try {
           // Concatenar endereço completo para geocodificação
           let fullAddress = settings.address.trim();
@@ -377,7 +394,6 @@ const BusinessSettingsScreen: React.FC = () => {
           );
         }
       }      // Atualizar configurações no Firestore
-      const businessDocRef = doc(firestore, 'businesses', businessId);
       await updateDoc(businessDocRef, dataToSave);
 
       setHasChanges(false);
@@ -681,63 +697,71 @@ const BusinessSettingsScreen: React.FC = () => {
           numberOfLines={4} />
       </View>
 
-      <View style={styles.inputContainer}>
-        <Text style={styles.inputLabel}>CEP</Text>
-        <TextInput
-          style={styles.input}
-          value={settings.zipCode || ''}
-          onChangeText={(value) => {
-            const formatted = formatCep(value);
-            updateSettings('zipCode', formatted);
-            const cleaned = value.replace(/\D/g, '');
-            if (cleaned.length === 8) { buscarCep(cleaned); }
-          }}
-          placeholder="00000-000"
-          keyboardType="numeric"
-          maxLength={9}
-        />
-      </View>
+      {homeOnly ? (
+        <Text style={styles.homeOnlyNote}>
+          Você atende só na casa do cliente. Os clientes veem apenas a cidade; a rua está guardada e não aparece.
+        </Text>
+      ) : (
+        <>
+          <View style={styles.inputContainer}>
+            <Text style={styles.inputLabel}>CEP</Text>
+            <TextInput
+              style={styles.input}
+              value={settings.zipCode || ''}
+              onChangeText={(value) => {
+                const formatted = formatCep(value);
+                updateSettings('zipCode', formatted);
+                const cleaned = value.replace(/\D/g, '');
+                if (cleaned.length === 8) { buscarCep(cleaned); }
+              }}
+              placeholder="00000-000"
+              keyboardType="numeric"
+              maxLength={9}
+            />
+          </View>
 
-      <View style={styles.inputContainer}>
-        <Text style={styles.inputLabel}>Rua/Avenida</Text>
-        <TextInput
-          style={styles.input}
-          value={settings.address}
-          onChangeText={(value) => updateSettings('address', value)}
-          placeholder="Nome da rua, avenida, etc."
-        />
-      </View>
+          <View style={styles.inputContainer}>
+            <Text style={styles.inputLabel}>Rua/Avenida</Text>
+            <TextInput
+              style={styles.input}
+              value={settings.address}
+              onChangeText={(value) => updateSettings('address', value)}
+              placeholder="Nome da rua, avenida, etc."
+            />
+          </View>
 
-      <View style={styles.inputContainer}>
-        <Text style={styles.inputLabel}>Número</Text>
-        <TextInput
-          style={styles.input}
-          value={settings.addressNumber}
-          onChangeText={(value) => updateSettings('addressNumber', value)}
-          placeholder="123"
-          keyboardType="numeric"
-        />
-      </View>
+          <View style={styles.inputContainer}>
+            <Text style={styles.inputLabel}>Número</Text>
+            <TextInput
+              style={styles.input}
+              value={settings.addressNumber}
+              onChangeText={(value) => updateSettings('addressNumber', value)}
+              placeholder="123"
+              keyboardType="numeric"
+            />
+          </View>
 
-      <View style={styles.inputContainer}>
-        <Text style={styles.inputLabel}>Complemento (opcional)</Text>
-        <TextInput
-          style={styles.input}
-          value={settings.addressComplement || ''}
-          onChangeText={(value) => updateSettings('addressComplement', value)}
-          placeholder="Apto, sala, andar, etc."
-        />
-      </View>
+          <View style={styles.inputContainer}>
+            <Text style={styles.inputLabel}>Complemento (opcional)</Text>
+            <TextInput
+              style={styles.input}
+              value={settings.addressComplement || ''}
+              onChangeText={(value) => updateSettings('addressComplement', value)}
+              placeholder="Apto, sala, andar, etc."
+            />
+          </View>
 
-      <View style={styles.inputContainer}>
-        <Text style={styles.inputLabel}>Bairro</Text>
-        <TextInput
-          style={styles.input}
-          value={settings.neighborhood || ''}
-          onChangeText={(value) => updateSettings('neighborhood', value)}
-          placeholder="Bairro"
-        />
-      </View>
+          <View style={styles.inputContainer}>
+            <Text style={styles.inputLabel}>Bairro</Text>
+            <TextInput
+              style={styles.input}
+              value={settings.neighborhood || ''}
+              onChangeText={(value) => updateSettings('neighborhood', value)}
+              placeholder="Bairro"
+            />
+          </View>
+        </>
+      )}
 
       <View style={styles.inputContainer}>
         <Text style={styles.inputLabel}>Cidade</Text>
@@ -1367,6 +1391,12 @@ const styles = StyleSheet.create({
   },
   inputContainer: {
     marginBottom: 15,
+  },
+  homeOnlyNote: {
+    fontSize: 14,
+    color: colors.lightText,
+    lineHeight: 20,
+    marginBottom: 16,
   },
   inputLabel: {
     fontSize: 14,

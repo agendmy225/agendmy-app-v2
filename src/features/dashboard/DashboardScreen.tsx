@@ -29,12 +29,13 @@ import CreateBusinessCard from '../business/components/CreateBusinessCard';
 import { getProfessionalsByBusiness, Professional } from '../../services/professionals';
 import { getServicesByBusiness } from '../../services/services';
 import { formatLocalDate, toLocalDateString } from '../../utils/localDate';
+import { ApptExtra, extraFee, readExtra } from '../../services/petServices';
 
 type Nav = StackNavigationProp<AppStackParamList, 'DashboardScreen'>;
 type Period = 'today' | 'week' | 'month' | 'next30' | 'lastMonth' | 'custom';
 type Tab = 'overview' | 'losses';
 
-interface Appt {
+interface Appt extends ApptExtra {
   id: string;
   date: string;
   time: string;
@@ -141,6 +142,7 @@ const DashboardScreen: React.FC = () => {
             clientName: a.clientName || 'Cliente',
             serviceName: a.serviceName || '',
             professionalName: a.professionalName || '',
+            ...readExtra(a),
           };
         }));
         setLoaded(true);
@@ -203,6 +205,7 @@ const DashboardScreen: React.FC = () => {
       cancelled: cancelled.length,
       noShow: noShow.length,
       revenue,
+      extras: completed.reduce((s, a) => s + extraFee(a), 0),
       expected: open.reduce((s, a) => s + a.price, 0),
       lost: cancelled.concat(noShow).reduce((s, a) => s + a.price, 0),
       ticket: completed.length ? revenue / completed.length : 0,
@@ -384,6 +387,7 @@ const DashboardScreen: React.FC = () => {
             <View style={styles.revenueCard}>
               <Text style={styles.revenueValue}>{brl(periodStats.revenue)}</Text>
               <Text style={styles.revenueLabel}>Recebido (atendimentos concluídos)</Text>
+              {periodStats.extras ? <Text style={styles.revenueLabel}>{`+ ${brl(periodStats.extras)} de leva e traz e deslocamento`}</Text> : null}
             </View>
             <View style={styles.statsGrid}>
               <Stat value={brl(periodStats.expected)} label="A receber (agendados)" />

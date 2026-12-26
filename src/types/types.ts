@@ -67,6 +67,7 @@ export type AppStackParamList = {
     date?: string;
     time?: string;
     sessions?: { date: string; time: string }[]; // Para pacotes com múltiplas sessões
+    home?: boolean; // atendimento na casa do cliente (pet shop que atende nos dois lugares)
   };
   Review: {
     businessId: string;
@@ -95,6 +96,8 @@ export type AppStackParamList = {
   FinancialReportsScreen: undefined; // Adicionando para navegação via Hub
   ReviewsManagementScreen: undefined; // Adicionando para navegação via Hub
   BusinessSettingsScreen: undefined; // Adicionando para navegação via Hub
+  PetTransport: undefined; // Dono de pet shop: leva e traz
+  HomeService: undefined; // Dono de pet shop: onde atende
   AdminPanel: undefined; // Painel administrativo (somente admin)
   AdminEstablishments: undefined; // Admin: lista de estabelecimentos
   AdminUsers: undefined; // Admin: lista de usuarios
