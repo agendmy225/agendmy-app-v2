@@ -39,6 +39,9 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
+/* iPhone, aberto pela Tela de Inicio: a janela nao rola, quem rola e o body (ver lib/scroll.ts) */
+html.ios-app { height: 100vh; overflow: hidden; }
+html.ios-app body { height: 100%; overflow-x: hidden; overflow-y: auto; }
 body { font-family: var(--font); font-size: 14px; line-height: 1.4; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 img { display: block; max-width: 100%; }
 a { color: inherit; text-decoration: none; }

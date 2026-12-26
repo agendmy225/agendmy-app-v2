@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { scrollToTop } from '../lib/scroll';
 import { isStaff, useAuth } from '../auth';
 import { homeOffer } from '../lib/homeService';
 import { feeText, TRANSPORT_LABEL, transportFee, transportOffer } from '../lib/petTransport';
@@ -193,7 +194,7 @@ export const Booking = () => {
       });
       setConfirm(false);
       setDone(true);
-      window.scrollTo(0, 0);
+      scrollToTop();
     } catch (e) {
       setSaveErr(friendlyError(e));
     } finally {
