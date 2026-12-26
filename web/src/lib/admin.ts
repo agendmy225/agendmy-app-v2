@@ -38,6 +38,12 @@ export const getAllUsers = async (): Promise<AdminUser[]> => {
   }).sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
 };
 
+// consultas que as telas do Admin acompanham para se atualizar sozinhas
+export const allBusinesses = () => collection(db, 'businesses');
+export const allUsers = () => collection(db, 'users');
+export const allAppointments = () => collection(db, 'appointments');
+export const allReviews = () => collectionGroup(db, 'reviews');
+
 export const updateBiz = (id: string, data: Any) => updateDoc(doc(db, 'businesses', id), data);
 
 // ---------- analytics ----------

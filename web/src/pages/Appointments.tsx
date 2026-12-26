@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { isStaff, useAuth } from '../auth';
 import type { Appointment, AppointmentStatus } from '../lib/types';
-import { cancelAppointment, getBusiness, getService, markRead, watchMyAppointments } from '../lib/data';
+import { cancelAppointment, getService, markRead, watchBusiness, watchMyAppointments } from '../lib/data';
 import { finalPrice, friendlyError, longDate, promoPct } from '../lib/format';
 import { parseDateKey, todayKey } from '../lib/schedule';
 import { Img, Sheet, Spinner, toast } from '../components/ui';
@@ -35,17 +35,9 @@ const key = (a: Appointment) => a.date + ' ' + a.time;
 const fmt = (d: string) => parseDateKey(d).toLocaleDateString('pt-BR');
 const brl = (v: number) => `R$ ${(Number(v) || 0).toFixed(2).replace('.', ',')}`;
 
-const logoCache = new Map<string, Promise<string | undefined>>();
 const Thumb = ({ businessId }: { businessId: string }) => {
   const [src, setSrc] = useState<string | undefined>();
-  useEffect(() => {
-    if (!logoCache.has(businessId)) logoCache.set(businessId, getBusiness(businessId).then((b) => b?.logo || b?.coverImage || b?.imageUrl).catch(() => undefined));
-    let alive = true;
-    logoCache.get(businessId)!.then((u) => alive && setSrc(u));
-    return () => {
-      alive = false;
-    };
-  }, [businessId]);
+  useEffect(() => watchBusiness(businessId, (b) => setSrc(b?.logo || b?.coverImage || b?.imageUrl)), [businessId]);
   return <div className="appt-thumb" style={{ background: 'var(--light-gray)', overflow: 'hidden' }}><Img src={src} /></div>;
 };
 

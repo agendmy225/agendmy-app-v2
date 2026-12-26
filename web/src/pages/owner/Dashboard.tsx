@@ -6,7 +6,7 @@ import { StaffGate } from '../../components/StaffGate';
 import { BackButton, MI, Sheet, Spinner, toast } from '../../components/ui';
 import { isOverdue, useStaffAppointments, type StaffAppt } from '../../lib/staff';
 import { OverdueNoticeView } from '../../components/OverdueNotice';
-import { getServices } from '../../lib/data';
+import { watchServices } from '../../lib/data';
 import { parseDateKey, toDateKey } from '../../lib/schedule';
 import type { Business, Professional } from '../../lib/types';
 
@@ -58,7 +58,7 @@ const Body = ({ business, professionals }: { business: Business; professionals: 
   const [pickPro, setPickPro] = useState(false);
 
   useEffect(() => {
-    getServices(business.id).then((s) => setServices(s.length)).catch(() => setServices(0));
+    return watchServices(business.id, (s) => setServices(s.length), () => setServices(0));
   }, [business.id]);
 
   const appts: StaffAppt[] = list || [];

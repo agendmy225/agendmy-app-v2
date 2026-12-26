@@ -28,7 +28,8 @@ export const Home = () => {
   const list = useFiltered();
   const nav = useNavigate();
   const [sheet, setSheet] = useState<'filter' | 'city' | null>(null);
-  const [selected, setSelected] = useState<Business | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = useMemo(() => home.businesses.find((b) => b.id === selectedId) || null, [home.businesses, selectedId]);
 
   const catName = useMemo(() => {
     const m = new Map(categories.map((c) => [c.id, c.name]));
@@ -130,7 +131,7 @@ export const Home = () => {
             ) : null}
 
             <div className="map-box">
-              <BusinessMap businesses={home.businesses} focus={list} me={me} onSelect={setSelected} onLocate={home.locate} locating={geo === 'asking'} emptyText="Nenhum estabelecimento com endereço no mapa ainda.">
+              <BusinessMap businesses={home.businesses} focus={list} me={me} onSelect={(b) => setSelectedId(b.id)} onLocate={home.locate} locating={geo === 'asking'} emptyText="Nenhum estabelecimento com endereço no mapa ainda.">
                 {selected ? (
                   <div className="map-card">
                     <Avatar src={selected.logo || selected.imageUrl} name={selected.name} className="sm round" />
@@ -139,7 +140,7 @@ export const Home = () => {
                       <div className="meta">{Number(selected.rating) > 0 ? <span className="star">{ratingText(selected.rating)}</span> : null}<span>{catName(selected.category)}</span></div>
                     </div>
                     <button className="btn small" onClick={() => nav(`/e/${selected.id}`)}>Ver</button>
-                    <button className="x" aria-label="Fechar" onClick={() => setSelected(null)}><MI n="close" size={20} /></button>
+                    <button className="x" aria-label="Fechar" onClick={() => setSelectedId(null)}><MI n="close" size={20} /></button>
                   </div>
                 ) : null}
               </BusinessMap>

@@ -7,6 +7,7 @@ import {
 import { db } from '../../firebase';
 import { Page, StaffGate } from '../../components/StaffGate';
 import { MI, Sheet, Spinner, toast } from '../../components/ui';
+import { useLiveReload } from '../../lib/live';
 import { friendlyError, toMillis } from '../../lib/format';
 import { parseDateKey, toDateKey } from '../../lib/schedule';
 
@@ -43,13 +44,16 @@ const label = (r: Report) => {
   return `Personalizado - ${a} a ${b}`;
 };
 
+const apptsQuery = (businessId: string, start: Date, end: Date) =>
+  query(collection(db, 'appointments'), where('businessId', '==', businessId),
+    where('date', '>=', toDateKey(start)), where('date', '<=', toDateKey(end)));
+
 /** Mesma conta do app (services/financialReports.ts). */
 const compute = async (businessId: string, start: Date, end: Date): Promise<Omit<Report, 'period' | 'startDate' | 'endDate'>> => {
   const b = await getDoc(doc(db, 'businesses', businessId));
   if (!b.exists()) throw new Error('Estabelecimento não encontrado.');
   const defaultRate = rate(b.get('defaultCommissionRate'));
-  const snap = await getDocs(query(collection(db, 'appointments'), where('businessId', '==', businessId),
-    where('date', '>=', toDateKey(start)), where('date', '<=', toDateKey(end))));
+  const snap = await getDocs(apptsQuery(businessId, start, end));
   const appts = snap.docs.map((d) => d.data());
   const done = appts.filter((a) => a.status === 'completed');
   const profIds = [...new Set(done.map((a) => a.professionalId).filter(Boolean))] as string[];
@@ -123,6 +127,10 @@ const Body = ({ businessId, defaultRate }: { businessId: string; defaultRate: un
   useEffect(() => {
     load();
   }, [load]);
+  useLiveReload(() => {
+    const n = new Date();
+    return [apptsQuery(businessId, new Date(n.getFullYear(), n.getMonth(), 1), new Date(n.getFullYear(), n.getMonth() + 1, 0))];
+  }, load, businessId);
 
   const generate = async () => {
     if (!(rate(defaultRate) > 0)) {

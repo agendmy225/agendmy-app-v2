@@ -4,10 +4,11 @@ import { isStaff, useAuth } from '../auth';
 import { homeOffer } from '../lib/homeService';
 import { feeText, TRANSPORT_LABEL, transportFee, transportOffer } from '../lib/petTransport';
 import type { Business, Professional, Service, TransportType } from '../lib/types';
-import { createBooking, getBusiness, getFreeSlots, getProfessionals, getService, isBookable } from '../lib/data';
+import { createBooking, isBookable, watchBusiness, watchProfessionals, watchService } from '../lib/data';
 import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, professionalsForService, promoPct, sessionsOf, shortDate } from '../lib/format';
 import { bookingDays, formatDuration, parseDateKey, parseDurationMin, resolveDayWindow, toDateKey, todayKey } from '../lib/schedule';
 import { Avatar, BackButton, MI, Sheet, Spinner, toast } from '../components/ui';
+import { agendaVersion, useFreeSlots } from '../lib/useFreeSlots';
 import { PushCard } from '../components/PushCard';
 
 interface Pick { date: string; time: string }
@@ -63,10 +64,9 @@ export const Booking = () => {
   const staffUser = isStaff(profile);
   const loc = useLocation();
   const [biz, setBiz] = useState<Business | null | undefined>(undefined);
-  const [service, setService] = useState<Service | null>(null);
-  const [allPros, setAllPros] = useState<Professional[]>([]);
-  const [slots, setSlots] = useState<string[] | null>(null);
-  const [slotsErr, setSlotsErr] = useState<string | null>(null);
+  const [service, setService] = useState<Service | null | undefined>(undefined);
+  const [prosNow, setAllPros] = useState<Professional[] | null>(null);
+  const allPros = useMemo(() => prosNow || [], [prosNow]);
   const [picks, setPicks] = useState<Pick[]>([]);
   const [confirm, setConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -81,13 +81,16 @@ export const Booking = () => {
   const date = params.get('dia');
 
   useEffect(() => {
-    Promise.all([getBusiness(id), getService(id, serviceId), getProfessionals(id)])
-      .then(([b, s, p]) => {
-        setService(s);
-        setAllPros(p);
-        setBiz(b && s ? b : null);
-      })
-      .catch(() => setBiz(null));
+    setBiz(undefined);
+    setService(undefined);
+    setAllPros(null);
+    // preco, taxas e agenda do profissional sempre os de agora
+    const stops = [
+      watchBusiness(id, setBiz),
+      watchService(id, serviceId, setService),
+      watchProfessionals(id, setAllPros, () => setAllPros([])),
+    ];
+    return () => stops.forEach((stop) => stop());
   }, [id, serviceId]);
 
   const pros = useMemo(() => (service ? professionalsForService(allPros, service) : []), [allPros, service]);
@@ -104,20 +107,21 @@ export const Booking = () => {
     setParams(p, { replace: true });
   };
 
+  const { slots, err: slotsErr } = useFreeSlots(
+    pro && date && user ? { professionalId: pro.id, date, durationMin, home: atHome } : null, agendaVersion(pro, biz), saving || done,
+  );
   useEffect(() => {
-    setSlots(null);
-    setSlotsErr(null);
-    if (!pro || !date || !user) return;
-    let alive = true;
-    getFreeSlots({ professionalId: pro.id, date, durationMin, home: atHome })
-      .then((s) => alive && setSlots(s))
-      .catch((e) => alive && setSlotsErr(friendlyError(e)));
-    return () => {
-      alive = false;
-    };
-  }, [pro, date, user, durationMin, atHome]);
+    // alguem marcou antes: tira da escolha o horario que acabou de ser ocupado
+    if (!slots || saving || done) return;
+    if (picks.some((p) => p.date === date && !slots.includes(p.time))) {
+      setPicks(picks.filter((p) => p.date !== date || slots.includes(p.time)));
+      setConfirm(false);
+      toast('O horário escolhido não está mais livre. Escolha outro.');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slots]);
 
-  if (biz === undefined) return <Spinner />;
+  if (biz === undefined || service === undefined || (biz && service && !prosNow)) return <Spinner />;
   if (!biz || !service) {
     return (
       <div className="empty" style={{ paddingTop: 80 }}>
