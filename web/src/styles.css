@@ -486,6 +486,13 @@ p { margin: 0; }
 .city-list button { display: flex; width: 100%; justify-content: space-between; padding: 12px 2px; font-size: 15px; text-align: left; }
 .city-list button + button { border-top: 1px solid var(--light-gray); }
 .city-list small { color: var(--light-text); }
+.sub-chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 14px 0; padding-right: 16px; scrollbar-width: none; }
+.sub-chips::-webkit-scrollbar { display: none; }
+.sub-row { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.sub-list .sub-row + .sub-row { border-top: 1px solid var(--light-gray); }
+.sub-row .nm { flex: 1; min-width: 0; font-size: 15px; }
+.sub-row.off .nm { color: var(--light-text); }
+.sub-row input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--gray); border-radius: 10px; font-size: 16px; }
 .cat-list button { display: flex; width: 100%; align-items: center; gap: 12px; padding: 8px 2px; font-size: 15px; text-align: left; color: var(--text); }
 .cat-list button + button { border-top: 1px solid var(--light-gray); }
 .cat-list .ic { flex: none; width: 42px; height: 42px; border-radius: 14px; background: #fbe3e8; color: var(--action); display: grid; place-items: center; }

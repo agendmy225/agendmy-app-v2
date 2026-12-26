@@ -4,6 +4,7 @@ import {
 } from 'firebase/firestore';
 import { db, getFunctionsSP } from '../firebase';
 import { watchList } from './live';
+import { readSubs } from './subcategories';
 import type { Appointment, Business, Category, HomeVisit, Professional, Review, Service, TransportInfo } from './types';
 
 type Raw = Record<string, any>;
@@ -73,7 +74,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
   ['pet-shops', 'Pet Shops', 'pets'], ['tatuagem', 'Tatuagem', 'brush'], ['academia', 'Academias', 'fitness-center'],
   ['odontologia', 'Odontologia', 'healing'], ['fisioterapia', 'Fisioterapia', 'accessibility'], ['massagem', 'Massagem', 'spa'],
   ['manicure', 'Manicure/Pedicure', 'colorize'],
-].map(([id, name, icon], i) => ({ id, name, icon, order: i + 1, active: true }));
+].map(([id, name, icon], i) => ({ id, name, icon, order: i + 1, active: true, subs: readSubs(name, undefined) }));
 
 export const watchCategories = (cb: (l: Category[]) => void) =>
   watchList(collection(db, 'categories'), (snap) => {
@@ -81,7 +82,7 @@ export const watchCategories = (cb: (l: Category[]) => void) =>
     return cb(snap.docs
       .map((s) => {
         const d = s.data();
-        return { id: s.id, name: d.name || s.id, order: Number(d.order) || 999, active: d.active !== false, icon: d.icon || 'category' };
+        return { id: s.id, name: d.name || s.id, order: Number(d.order) || 999, active: d.active !== false, icon: d.icon || 'category', subs: readSubs(d.name || s.id, d.subs) };
       })
       .filter((c) => c.active)
       .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)));
