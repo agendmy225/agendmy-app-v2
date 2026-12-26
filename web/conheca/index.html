@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>AgendMy para o seu negócio</title>
     <meta name="description" content="Encontre salões, barbearias, pet shops e outros serviços perto de você e agende pelo celular. Para o seu negócio, 30 dias grátis." />
-    <meta name="theme-color" content="#1c000e" />
+    <meta name="theme-color" content="#33001b" />
     <link rel="canonical" href="https://agendmy-b7ed5.web.app/conheca/" />
     <link rel="icon" type="image/png" href="/icons/favicon-64.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -35,8 +35,7 @@
     </header>
 
     <main id="conteudo">
-      <section class="hero band" data-p="sai">
-        <div class="floor" aria-hidden="true"><div><img src="/conheca-img/cidade.webp" width="1500" height="1200" alt="" /><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <section class="hero band" data-p>
         <div class="hero-text">
           <h1>Coloque seu negócio na vitrine da sua cidade</h1>
           <p>Seja reconhecido na sua cidade com o AgendMy, o food de serviços. O cliente procura, escolhe e marca horário como quem pede comida pelo celular. Você só confirma e atende.</p>
@@ -47,27 +46,47 @@
           <p class="fine">30 dias grátis. O cadastro não pede cartão.</p>
         </div>
         <div class="scene">
+          <svg viewBox="0 0 640 620" aria-hidden="true" preserveAspectRatio="xMidYMax meet">
+            <defs>
+              <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd3cf" /><stop offset="1" stop-color="#ff8b9b" /></linearGradient>
+              <clipPath id="arch"><path d="M110 560V270a210 210 0 0 1 420 0v290z" /></clipPath>
+            </defs>
+            <path d="M84 560V270a236 236 0 0 1 472 0v290z" fill="#ffc107" />
+            <path d="M530 560V270a210 210 0 0 0-61-148l18-19a236 236 0 0 1 69 167v290z" fill="#d99a00" />
+            <path d="M110 560V270a210 210 0 0 1 420 0v290z" fill="url(#glass)" />
+            <g clip-path="url(#arch)" fill="#fff" opacity=".38"><path d="M60 420 400 30h70L60 510zM60 560 520 40h24L60 590z" /></g>
+            <rect x="-900" y="552" width="2400" height="68" fill="#200010" />
+            <rect x="-900" y="552" width="2400" height="12" fill="#8f1a45" />
+            <g transform="translate(572 190)">
+              <rect x="-4" width="56" height="24" rx="9" fill="#f4e6e8" /><rect x="2" y="24" width="44" height="240" fill="#fff" />
+              <path d="M2 78 46 34v30L2 108zM2 150l44-44v30L2 180zM2 222l44-44v30L2 252z" fill="#c2335c" />
+              <path d="M34 24h12v240H34z" fill="#33001b" opacity=".16" />
+              <rect x="-4" y="264" width="56" height="24" rx="9" fill="#f4e6e8" />
+            </g>
+            <g transform="translate(16 452)">
+              <path d="M4 40h64l-7 60H11z" fill="#c2335c" /><path d="M46 40h22l-7 60H44z" fill="#8f1a45" />
+              <path d="M36 42C8 18 6-16 14-46c18 20 26 50 22 88z" fill="#2f9e6a" /><path d="M36 42C62 22 74-4 70-32 48-18 34 8 36 42z" fill="#23805a" /><path d="M35 42C24 0 32-46 44-70 58-36 54 6 40 42z" fill="#46b87f" />
+            </g>
+          </svg>
           <figure class="phone back"><img src="/conheca-img/pedidos.webp" width="640" height="1385" alt="Tela do estabelecimento com pedidos de horário para confirmar" /></figure>
           <figure class="phone front"><img src="/conheca-img/vitrine.webp" width="640" height="1385" alt="Tela inicial do cliente, com busca, categorias e estabelecimentos da cidade" fetchpriority="high" /></figure>
         </div>
       </section>
 
-      <section class="kinds band" data-p="passa" aria-label="Tipos de negócio">
+      <section class="kinds band" aria-label="Tipos de negócio">
         <p>Feito para <span>salões de beleza,</span> <span>barbearias,</span> <span>estética,</span> <span>pet shops,</span> <span>manicure,</span> <span>massagem,</span> <span>tatuagem,</span> <span>fisioterapia,</span> <span>personal</span> <span>e muito mais.</span></p>
       </section>
 
-      <section class="flow" data-p="prende">
-        <div class="stage band">
+      <section class="flow band">
         <h2>Para o cliente, são três passos</h2>
         <ol tabindex="0" aria-label="Como o cliente agenda">
           <li><h3>Procura</h3><p>Vê quem atende perto dele, com fotos, avaliações e promoções.</p><figure class="phone"><img src="/conheca-img/busca.webp" width="640" height="1385" loading="lazy" alt="Lista de barbearias da cidade" /></figure></li>
           <li><h3>Escolhe</h3><p>Abre a página do estabelecimento e compara serviços e preços.</p><figure class="phone"><img src="/conheca-img/pagina.webp" width="640" height="1385" loading="lazy" alt="Página de uma barbearia de exemplo, com contatos, serviços, preços e o botão Agendar" /></figure></li>
           <li><h3>Agenda</h3><p>Marca o profissional, o dia e um horário que está livre.</p><figure class="phone"><img src="/conheca-img/agendar.webp" width="640" height="1385" loading="lazy" alt="Escolha do profissional, do dia e do horário" /></figure></li>
         </ol>
-        </div>
       </section>
 
-      <section class="map band" data-p="passa">
+      <section class="map band" data-p>
         <div>
           <h2>Quem está por perto encontra você</h2>
           <p>Com a localização do celular ligada, o cliente vê no mapa os estabelecimentos em volta dele. É só tocar no pino, abrir a página e agendar.</p>
@@ -78,22 +97,12 @@
           </dl>
         </div>
         <figure>
-          <div class="city" role="img" aria-label="Mapa de uma cidade com a posição do cliente e, em volta, salão, personal, manicure, barbearia, pet shop e o seu negócio em destaque">
-            <img src="/conheca-img/cidade.webp" width="1500" height="1200" loading="lazy" alt="" />
-            <span class="me"></span>
-            <span class="pin" style="left:37.3%;top:46.7%">Salão</span>
-            <span class="pin" style="left:75.3%;top:75.0%">Pet shop</span>
-            <span class="pin" style="left:22.0%;top:71.7%">Manicure</span>
-            <span class="pin" style="left:67.3%;top:33.3%">Personal</span>
-            <span class="pin" style="left:55.3%;top:75.4%">Barbearia</span>
-            <span class="pin you" style="left:58%;top:47%"><svg><use href="#simbolo" /></svg>Seu negócio</span>
-          </div>
+          <img src="/conheca-img/mapa.webp" width="1500" height="1200" loading="lazy" alt="Mapa de uma cidade com a posição do cliente e, em volta, pinos de barbearia, salão, personal, manicure e pet shop" />
           <figcaption>Exemplo. Mapa: © OpenStreetMap e Overture Maps</figcaption>
         </figure>
       </section>
 
-      <div class="light">
-      <section class="how band" id="como-funciona" data-p="passa">
+      <section class="how band" data-p id="como-funciona">
         <figure class="phone"><img src="/conheca-img/agenda.webp" width="640" height="1385" loading="lazy" alt="Agenda do estabelecimento com os horários confirmados" /></figure>
         <div>
           <h2>Para você, é cadastrar e atender</h2>
@@ -105,7 +114,7 @@
         </div>
       </section>
 
-      <section class="feat" id="recursos" data-p="passa">
+      <section class="feat" data-p id="recursos">
         <div class="band">
           <div>
             <h2>O dia, a equipe e o caixa no mesmo lugar</h2>
@@ -121,8 +130,6 @@
           <figure class="phone"><img src="/conheca-img/painel.webp" width="640" height="1385" loading="lazy" alt="Painel do dono com receita do mês, valores a receber e comparecimento" /></figure>
         </div>
       </section>
-
-      </div>
 
       <section class="price band" id="preco">
         <h2>Comece sem pagar</h2>
@@ -145,7 +152,7 @@
         </div>
       </section>
 
-      <section class="end band" data-p="passa">
+      <section class="end band" data-p>
         <svg class="mark" aria-hidden="true"><use href="#simbolo" /></svg>
         <h2>Seja reconhecido na sua cidade</h2>
         <div class="ctas">
