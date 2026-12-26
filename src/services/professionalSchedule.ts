@@ -126,6 +126,9 @@ const getFreeSlotsLocal = async (params: {
   businessWorkingHours: any;
   ignoreAppointmentId?: string;
   stepMin?: number;
+  /** atendimento na casa do cliente: o servidor reserva o deslocamento */
+  home?: boolean;
+  travelMin?: number;
 }): Promise<string[]> => {
   const step = params.stepMin || 30;
   const duration = params.durationMin > 0 ? params.durationMin : 60;
@@ -134,12 +137,16 @@ const getFreeSlotsLocal = async (params: {
   if (!w) {
     return [];
   }
-  const busy = (await openAppointmentsOn(params.professionalId, params.date))
+  const open = await openAppointmentsOn(params.professionalId, params.date);
+  const moving = open.find((d) => d.id === params.ignoreAppointmentId);
+  const travel = Number(moving ? (moving.data() || {}).travelMin : params.travelMin) || 0;
+  const busy = open
     .filter((d) => d.id !== params.ignoreAppointmentId)
     .map((d) => {
       const a = d.data() || {};
       const s = toMinutes(a.time);
-      return [s, s + parseDurationMin(a.duration)];
+      const gap = Math.max(Number(a.travelMin) || 0, travel);
+      return [s - gap, s + parseDurationMin(a.duration) + gap];
     });
   const now = new Date();
   const isToday = params.date === toLocalDateString(now);
@@ -173,6 +180,7 @@ export const getFreeSlots = async (params: FreeSlotsParams): Promise<string[]> =
       durationMin: params.durationMin,
       stepMin: params.stepMin || 30,
       ignoreAppointmentId: params.ignoreAppointmentId || null,
+      home: params.home === true,
     });
     const slots = res && res.data ? res.data.slots : undefined;
     return Array.isArray(slots) ? slots : [];

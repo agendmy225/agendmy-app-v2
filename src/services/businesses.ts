@@ -17,6 +17,7 @@ import {
 import { firebaseDb } from '../config/firebase';
 import { getCoordinatesFromAddress } from './maps'; // Adicionado: Importa a função de geocodificação
 import Config from 'react-native-config';
+import type { HomeServiceConfig, PetTransportConfig } from './petServices';
 
 export interface Business {
   businessId: unknown;
@@ -77,6 +78,8 @@ export interface Business {
   updatedAt: Date;
   nameLowercase?: string;
   hasActivePromotions?: boolean;
+  petTransport?: PetTransportConfig; // leva e traz (so pet shops)
+  homeService?: HomeServiceConfig; // onde atende (so pet shops)
 }
 
 export interface CreateBusinessData {

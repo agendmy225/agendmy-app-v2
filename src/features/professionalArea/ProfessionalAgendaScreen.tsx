@@ -22,12 +22,14 @@ import { formatLocalDate, toLocalDateString } from '../../utils/localDate';
 import { ManualBookingModal, RescheduleModal } from './AgendaModals';
 import AgendaCalendar, { MONTH_NAMES, ymd } from './AgendaCalendar';
 import { resolveDayWindow } from '../../services/professionalSchedule';
+import { ApptExtra, brl, extraFee, extraLabel, homeOffer, readExtra } from '../../services/petServices';
+import TransportBox from '../../components/TransportBox';
 
 type Status = 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
 type FilterKey = 'today' | 'upcoming' | 'pending' | 'history';
 type ViewMode = 'list' | 'calendar';
 
-interface AgendaItem {
+interface AgendaItem extends ApptExtra {
   id: string;
   date: string;
   time: string;
@@ -142,6 +144,7 @@ const ProfessionalAgendaScreen: React.FC = () => {
             serviceName: a.serviceName || '',
             price: Number(a.price) || 0,
             duration: parseInt(String(a.duration), 10) || 60,
+            ...readExtra(a),
           };
         });
         list.sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
@@ -237,13 +240,14 @@ const ProfessionalAgendaScreen: React.FC = () => {
         </View>
         <Text style={styles.cardClient}>{item.clientName}</Text>
         <Text style={styles.cardService}>
-          {item.serviceName}{item.price ? `  -  R$ ${item.price.toFixed(2).replace('.', ',')}` : ''}
+          {item.serviceName}{item.price ? `  -  R$ ${item.price.toFixed(2).replace('.', ',')}` : ''}{extraFee(item) ? ` + ${extraLabel(item)} ${brl(extraFee(item))}` : ''}
         </Text>
         {item.clientPhone ? (
           <TouchableOpacity onPress={() => Linking.openURL(`tel:${item.clientPhone}`)}>
             <Text style={styles.phone}>{item.clientPhone}</Text>
           </TouchableOpacity>
         ) : null}
+        <TransportBox appt={item} staff />
 
         <View style={styles.actions}>
           {busy ? (
@@ -437,6 +441,7 @@ const ProfessionalAgendaScreen: React.FC = () => {
         professionalName={professionalName}
         businessId={user?.businessId || ''}
         businessName={business?.name || ''}
+        homeOffer={homeOffer(business)}
         businessWorkingHours={business?.workingHours}
         userId={user?.uid || ''}
         initialDate={encaixeDate}

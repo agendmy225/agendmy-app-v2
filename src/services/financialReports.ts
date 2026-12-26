@@ -21,6 +21,7 @@ import {
 import type { FirebaseFirestoreTypes } from '@react-native-firebase/firestore';
 import { isRevenueStatus, isCanceledStatus, toValidPrice } from '../constants/reportConfig';
 import { toLocalDateString } from '../utils/localDate';
+import { extraFee } from './petServices';
 
 export interface FinancialReport {
   id?: string;
@@ -34,6 +35,7 @@ export interface FinancialReport {
   canceledAppointments: number;
   noShowAppointments?: number;
   totalCommission?: number;
+  extraFees?: number; // leva e traz e deslocamento, fora da receita e da comissao
   professionalCommissions: {
     [professionalId: string]: {
       name: string;
@@ -127,12 +129,14 @@ export const computeFinancialData = async (businessId: string, startDate: Date, 
 
   let totalRevenue = 0;
   let totalCommission = 0;
+  let extraFees = 0;
   const professionalCommissions: FinancialReport['professionalCommissions'] = {};
   const serviceRevenue: FinancialReport['serviceRevenue'] = {};
 
   completed.forEach((a) => {
     const price = toValidPrice(a.price);
     totalRevenue += price;
+    extraFees += extraFee(a);
 
     if (a.serviceId) {
       if (!serviceRevenue[a.serviceId]) {
@@ -171,6 +175,7 @@ export const computeFinancialData = async (businessId: string, startDate: Date, 
     defaultRate,
     totalRevenue: Math.round(totalRevenue * 100) / 100,
     totalCommission: Math.round(totalCommission * 100) / 100,
+    extraFees: Math.round(extraFees * 100) / 100,
     totalAppointments: appointments.length,
     completedAppointments: completed.length,
     canceledAppointments: appointments.filter((a) => isCanceledStatus(a.status)).length,
@@ -194,6 +199,7 @@ export const generateFinancialReport = async (params: ReportParams): Promise<Fin
     endDate: Timestamp.fromDate(endDate),
     totalRevenue: data.totalRevenue,
     totalCommission: data.totalCommission,
+    extraFees: data.extraFees,
     totalAppointments: data.totalAppointments,
     completedAppointments: data.completedAppointments,
     canceledAppointments: data.canceledAppointments,

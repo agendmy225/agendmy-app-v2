@@ -37,6 +37,7 @@ import { isBusinessOpen } from '../../services/businessHours';
 import { nextDays, resolveDayWindow } from '../../services/professionalSchedule';
 import { useCachedFirebaseImage } from '../../hooks/useCachedFirebaseImage';
 import { parseLocalDate } from '../../utils/localDate';
+import { brl, homeOffer, isHomeOnly, offerText, transportOffer } from '../../services/petServices';
 // Remover imports diretos de services/favorites, usaremos o contexto
 // import { addToFavorites, removeFromFavorites, isFavorite as checkIsFavorite } from '../../services/favorites';
 
@@ -103,7 +104,13 @@ const BusinessDetailsScreen: React.FC = () => {
   // Hook para carregar imagem de capa do Firebase Storage
   const { imageSource: coverImageSource, loading: coverImageLoading } = useCachedFirebaseImage(business?.coverImage);
 
+  const ride = transportOffer(business);
+  const home = homeOffer(business);
+  const homeOnly = home?.mode === 'home';
+
   const fullAddress = useMemo(() => {
+    // so atende na casa do cliente: mostra a cidade, nunca a rua
+    if (business && isHomeOnly(business)) return [business.city, business.state].filter(Boolean).join(' - ');
     if (!business?.address) return '';
 
     // Verificar se o número já está incluído no endereço principal
@@ -544,6 +551,26 @@ const BusinessDetailsScreen: React.FC = () => {
                 {/* Lógica para exibir horário de funcionamento */}
                 <Text style={styles.hoursText}>Aberto · {business.workingHours?.monday?.start || '09:00'} - {business.workingHours?.monday?.end || '18:00'}</Text>
               </View>
+              {home ? (
+                <View style={styles.petBox}>
+                  <Icon name="home" size={22} color={colors.action} />
+                  <View style={styles.petBoxText}>
+                    <Text style={styles.petBoxTitle}>{homeOnly ? 'Atende só na sua casa' : 'Atende também na sua casa'}</Text>
+                    <Text style={styles.petBoxInfo}>
+                      {`${home.fee ? `Taxa de deslocamento: ${brl(home.fee)}.` : 'Sem taxa de deslocamento.'}${home.area ? ` Região: ${home.area}` : ''}`}
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
+              {ride ? (
+                <View style={styles.petBox}>
+                  <Icon name="directions-car" size={22} color={colors.action} />
+                  <View style={styles.petBoxText}>
+                    <Text style={styles.petBoxTitle}>Tem leva e traz</Text>
+                    <Text style={styles.petBoxInfo}>{`${offerText(ride)}${ride.area ? ` Região: ${ride.area}` : ''}`}</Text>
+                  </View>
+                </View>
+              ) : null}
               <TouchableOpacity style={styles.seeAllPhotosButton} onPress={() => setIsGalleryVisible(true)}>
                 <Text style={styles.seeAllPhotosText}>Ver todas as fotos</Text>
               </TouchableOpacity>
@@ -792,8 +819,8 @@ const BusinessDetailsScreen: React.FC = () => {
 
             {/* Localização */}
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Localização</Text>
-              {business?.location?.latitude && business?.location?.longitude ? (
+              <Text style={styles.sectionTitle}>{homeOnly ? 'Onde atende' : 'Localização'}</Text>
+              {homeOnly ? null : business?.location?.latitude && business?.location?.longitude ? (
                 <View style={styles.mapContainer}>
                   {isMapMounted ? (
                   <LeafletMap
@@ -1018,6 +1045,29 @@ const styles = StyleSheet.create({
   reviewCount: {
     fontSize: 14,
     color: colors.lightText,
+  },
+  petBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fbe3e8',
+    borderRadius: 10,
+    padding: 12,
+    marginTop: 4,
+    marginBottom: 8,
+  },
+  petBoxText: {
+    flex: 1,
+    marginLeft: 10,
+  },
+  petBoxTitle: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: colors.action,
+  },
+  petBoxInfo: {
+    fontSize: 13,
+    color: colors.text,
+    marginTop: 2,
   },
   addressRow: {
     flexDirection: 'row',

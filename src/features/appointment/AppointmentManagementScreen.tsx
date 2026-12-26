@@ -25,11 +25,13 @@ import { useAuth } from '../auth/context/AuthContext';
 import { updateAppointmentStatus } from '../../services/appointments';
 import { formatLocalDate, toLocalDateString } from '../../utils/localDate';
 import { RescheduleModal } from '../professionalArea/AgendaModals';
+import { ApptExtra, extraFee, extraLabel, readExtra } from '../../services/petServices';
+import TransportBox from '../../components/TransportBox';
 
 type Status = 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
 type Filter = 'pending' | 'upcoming' | 'today' | 'completed' | 'cancelled' | 'all';
 
-interface Appt {
+interface Appt extends ApptExtra {
   id: string;
   date: string;
   time: string;
@@ -125,6 +127,7 @@ const AppointmentManagementScreen: React.FC = () => {
             price: Number(a.price) || 0,
             duration: parseInt(String(a.duration), 10) || 60,
             packageId: a.packageId || undefined,
+            ...readExtra(a),
           };
         }));
         setLoaded(true);
@@ -253,6 +256,7 @@ const AppointmentManagementScreen: React.FC = () => {
     const isPackage = g.sessions.length > 1;
     const st = STATUS_INFO[a.status] || STATUS_INFO.scheduled;
     const total = g.sessions.reduce((sum, s) => sum + (s.status === 'cancelled' ? 0 : s.price), 0);
+    const ride = g.sessions.reduce((sum, s) => sum + (s.status === 'cancelled' ? 0 : extraFee(s)), 0);
     return (
       <View style={styles.card}>
         <View style={styles.cardTop}>
@@ -268,13 +272,14 @@ const AppointmentManagementScreen: React.FC = () => {
           )}
         </View>
         <Text style={styles.line}>{a.serviceName}{a.professionalName ? ` · com ${a.professionalName}` : ''}</Text>
-        {total ? <Text style={styles.price}>{brl(total)}</Text> : null}
+        {total || ride ? <Text style={styles.price}>{brl(total)}{ride ? ` + ${extraLabel(a)} ${brl(ride)}` : ''}</Text> : null}
         {a.clientPhone ? (
           <TouchableOpacity style={styles.phoneRow} onPress={() => Linking.openURL(`tel:${a.clientPhone}`)}>
             <Icon name="phone" size={16} color={colors.primary} />
             <Text style={styles.phone}>{a.clientPhone}</Text>
           </TouchableOpacity>
         ) : null}
+        <TransportBox appt={a} staff />
 
         {g.sessions.map((s, i) => {
           const sst = STATUS_INFO[s.status] || STATUS_INFO.scheduled;

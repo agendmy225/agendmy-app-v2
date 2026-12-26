@@ -19,6 +19,8 @@ import { colors } from '../../constants/colors';
 import { getServicesByBusiness, Service } from '../../services/services';
 import { getFreeSlots, nextDays } from '../../services/professionalSchedule';
 import { parseLocalDate } from '../../utils/localDate';
+import type { HomeOffer } from '../../services/petServices';
+import HomeVisitField from '../../components/HomeVisitField';
 
 const WEEK = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'];
 
@@ -28,10 +30,12 @@ const SlotPicker: React.FC<{
   businessWorkingHours: any;
   durationMin: number;
   ignoreAppointmentId?: string;
+  home?: boolean;
+  travelMin?: number;
   date: string | null;
   time: string | null;
   onChange: (date: string | null, time: string | null) => void;
-}> = ({ professionalId, businessWorkingHours, durationMin, ignoreAppointmentId, date, time, onChange }) => {
+}> = ({ professionalId, businessWorkingHours, durationMin, ignoreAppointmentId, home, travelMin, date, time, onChange }) => {
   const baseDays = nextDays(30);
   const days = date && !baseDays.includes(date) && date > baseDays[0] ? [...baseDays, date] : baseDays;
   const dayScrollRef = useRef<ScrollView>(null);
@@ -56,12 +60,12 @@ const SlotPicker: React.FC<{
       return;
     }
     setLoading(true);
-    getFreeSlots({ professionalId, date, durationMin, businessWorkingHours, ignoreAppointmentId })
+    getFreeSlots({ professionalId, date, durationMin, businessWorkingHours, ignoreAppointmentId, home, travelMin })
       .then((s) => { if (active) { setSlots(s); } })
       .catch(() => { if (active) { setSlots([]); } })
       .finally(() => { if (active) { setLoading(false); } });
     return () => { active = false; };
-  }, [professionalId, date, durationMin, businessWorkingHours, ignoreAppointmentId]);
+  }, [professionalId, date, durationMin, businessWorkingHours, ignoreAppointmentId, home, travelMin]);
 
   return (
     <View>
@@ -196,11 +200,17 @@ export const ManualBookingModal: React.FC<{
   businessWorkingHours: any;
   userId: string;
   initialDate?: string;
+  /** pet shop que atende na casa do cliente */
+  homeOffer?: HomeOffer | null;
 }> = (p) => {
   const [services, setServices] = useState<Service[]>([]);
   const [service, setService] = useState<Service | null>(null);
   const [clientName, setClientName] = useState('');
   const [clientPhone, setClientPhone] = useState('');
+  const [wantsHome, setWantsHome] = useState(false);
+  const [address, setAddress] = useState('');
+  const offer = p.homeOffer || null;
+  const inHome = !!offer && (offer.mode === 'home' || wantsHome);
   const [date, setDate] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -212,6 +222,8 @@ export const ManualBookingModal: React.FC<{
     setService(null);
     setClientName('');
     setClientPhone('');
+    setWantsHome(false);
+    setAddress('');
     setDate(p.initialDate || null);
     setTime(null);
     getServicesByBusiness(p.businessId).then(setServices).catch(() => setServices([]));
@@ -245,6 +257,9 @@ export const ManualBookingModal: React.FC<{
         time,
         status: 'confirmed',
         notes: '',
+        ...(offer && inHome
+          ? { homeVisit: { fee: offer.fee, address: address.trim(), reference: '' }, travelMin: offer.travelMin }
+          : {}),
         createdBy: 'professional',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -284,8 +299,20 @@ export const ManualBookingModal: React.FC<{
               ))}
             </View>
 
+            {offer ? (
+              <HomeVisitField
+                offer={offer}
+                inHome={inHome}
+                onToggle={(v) => { setWantsHome(v); setTime(null); }}
+                address={address}
+                onAddress={setAddress}
+              />
+            ) : null}
+
             {service && (
               <SlotPicker
+                home={inHome}
+                travelMin={offer && inHome ? offer.travelMin : 0}
                 professionalId={p.professionalId}
                 businessWorkingHours={p.businessWorkingHours}
                 durationMin={duration}

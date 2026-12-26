@@ -61,6 +61,8 @@ import ProfessionalAppointmentsScreen from '../features/appointment/Professional
 import ServiceManagementScreen from '../features/service/ServiceManagementScreen';
 import ReviewsManagementScreen from '../features/reviews/ReviewsManagementScreen';
 import BusinessSettingsScreen from '../features/business/BusinessSettingsScreen';
+import PetTransportScreen from '../features/business/PetTransportScreen';
+import HomeServiceScreen from '../features/business/HomeServiceScreen';
 
 // Loading Screen — exibida enquanto o estado de auth é verificado
 const LoadingScreen: React.FC = () => (
@@ -201,6 +203,8 @@ const AppNavigator: React.FC = () => {
               <Stack.Screen name="ServiceManagement" component={ServiceManagementScreen} />
               <Stack.Screen name="ReviewsManagementScreen" component={ReviewsManagementScreen} />
               <Stack.Screen name="BusinessSettingsScreen" component={BusinessSettingsScreen} />
+              <Stack.Screen name="PetTransport" component={PetTransportScreen} />
+              <Stack.Screen name="HomeService" component={HomeServiceScreen} />
               <Stack.Screen name="AdminPanel" component={AdminPanelScreen} />
               <Stack.Screen name="AdminEstablishments" component={AdminEstablishmentsScreen} />
               <Stack.Screen name="AdminUsers" component={AdminUsersScreen} />
