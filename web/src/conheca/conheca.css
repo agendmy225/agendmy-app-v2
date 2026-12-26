@@ -11,7 +11,7 @@ body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.55 Roboto, s
 h1, h2, h3, p, ol, dl, dd, figure { margin: 0; padding: 0; }
 h1, h2, .logo, .price b, .kinds p { font-family: 'Baloo 2', Roboto, sans-serif; font-weight: 700; }
 h1, h2 { line-height: 1.05; letter-spacing: -.01em; text-wrap: balance; }
-h1 { font-size: clamp(38px, 5vw, 60px); }
+h1 { font-size: clamp(36px, 4.5vw, 54px); }
 h2 { font-size: clamp(32px, 3.8vw, 46px); }
 h3, dt, summary { font-size: 19px; font-weight: 700; line-height: 1.3; }
 img { display: block; width: 100%; height: auto; }
@@ -53,6 +53,13 @@ a { color: inherit; }
 .kinds { background: var(--red); color: #fff; padding-block: 30px; }
 .kinds p { font-size: clamp(23px, 2.7vw, 32px); line-height: 1.3; text-wrap: pretty; }
 .kinds span { white-space: nowrap; }
+
+.flow { background: var(--blush); padding-block: 88px 0; overflow: hidden; }
+.flow ol { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px; margin-top: 40px; }
+.flow li { display: grid; grid-template-rows: auto 1fr auto; }
+.flow li p { color: var(--soft); margin: 4px 0 28px; max-width: 24em; }
+.flow h3 { font: 700 26px/1.2 'Baloo 2', sans-serif; color: var(--red); }
+.flow .phone { width: min(290px, 100%); height: 470px; overflow: hidden; border-radius: 36px 36px 0 0; padding-bottom: 0; }
 
 .how { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 88px; align-items: center; padding-block: 88px; }
 .how ol { list-style: none; counter-reset: n; margin-top: 36px; }
@@ -104,6 +111,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: 4px 22px; }
   .scene .phone img { border-radius: 21px; }
   .scene .front { top: 14%; }
   .scene .back { top: 24%; }
+  .flow { padding-top: 60px; }
+  .flow ol { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; }
+  .flow li { flex: 0 0 min(270px, 74vw); scroll-snap-align: start; }
   .how { grid-template-columns: minmax(0, 1fr); gap: 48px; padding-block: 60px; }
   .how .phone { order: 1; width: min(270px, 76%); margin-inline: auto; }
   .how li { padding-left: 62px; }

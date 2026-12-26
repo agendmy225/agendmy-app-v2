@@ -70,14 +70,15 @@ export const watchReviews = (businessId: string, max: number, cb: (list: Review[
 
 export const DEFAULT_CATEGORIES: Category[] = [
   ['saloes-beleza', 'Salões de Beleza', 'content-cut'], ['barbearias', 'Barbearias', 'storefront'], ['estetica', 'Estética', 'spa'],
-  ['pet-shops', 'Pet Shops', 'pets'], ['tatuagem', 'Tatuagem', 'brush'], ['academia', 'Academias', 'fitness-center'],
+  ['pet-shops', 'Pet Shops', 'pets'], ['tatuagem', 'Tatuagem', 'brush'], ['academia', 'Personal', 'fitness-center'],
   ['odontologia', 'Odontologia', 'healing'], ['fisioterapia', 'Fisioterapia', 'accessibility'], ['massagem', 'Massagem', 'spa'],
   ['manicure', 'Manicure/Pedicure', 'colorize'],
-].map(([id, name, icon], i) => ({ id, name, icon, order: i + 1, active: true }));
+  // Odontologia fica de fora por enquanto (da para reativar em Admin > Categorias)
+].map(([id, name, icon], i) => ({ id, name, icon, order: i + 1, active: id !== 'odontologia' }));
 
 export const watchCategories = (cb: (l: Category[]) => void) =>
   watchList(collection(db, 'categories'), (snap) => {
-    if (snap.empty) return cb(DEFAULT_CATEGORIES);
+    if (snap.empty) return cb(DEFAULT_CATEGORIES.filter((c) => c.active));
     return cb(snap.docs
       .map((s) => {
         const d = s.data();
@@ -85,7 +86,7 @@ export const watchCategories = (cb: (l: Category[]) => void) =>
       })
       .filter((c) => c.active)
       .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)));
-  }, () => cb(DEFAULT_CATEGORIES));
+  }, () => cb(DEFAULT_CATEGORIES.filter((c) => c.active)));
 
 /** Agendamentos do cliente em tempo real. */
 export const watchMyAppointments = (uid: string, cb: (list: Appointment[]) => void, onErr: (e: unknown) => void) =>
