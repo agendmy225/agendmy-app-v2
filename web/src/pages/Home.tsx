@@ -7,6 +7,7 @@ import { lastUserType, useAuth } from '../auth';
 import { activeFilterCount, useFiltered, useHome } from '../lib/home';
 import { sortRecent, sortTopRated } from '../lib/cityLocation';
 import { isFeatured } from '../lib/featured';
+import { scrollToTop } from '../lib/scroll';
 import type { Business } from '../lib/types';
 import { ratingText } from '../lib/format';
 import { BusinessMap } from '../components/LazyMap';
@@ -88,7 +89,7 @@ export const Home = () => {
         </div>
         {profile?.userType === 'owner' ? <SubscriptionBanner /> : null}
         <InstallBanner />
-        {!searching ? <BannerCarousel slides={slides} onCategory={(c) => { setCategory(c); window.scrollTo({ top: 0 }); }} /> : null}
+        {!searching ? <BannerCarousel slides={slides} onCategory={(c) => { setCategory(c); scrollToTop(); }} /> : null}
 
         {error ? (
           <div className="empty"><MI n="error-outline" size={48} color="var(--error)" /><p style={{ color: 'var(--error)', margin: '12px 0' }}>{error}</p><button className="btn" onClick={home.reload}>Tentar Novamente</button></div>

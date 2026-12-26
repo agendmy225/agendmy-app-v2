@@ -3,6 +3,7 @@ import { agendmyRatingOf } from '../lib/agendmyRating';
 import { Seal } from '../components/Seal';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { scrollToTop } from '../lib/scroll';
 import { homeOffer } from '../lib/homeService';
 import { offerText, transportOffer } from '../lib/petTransport';
 import type { Business, Professional, Review, Service } from '../lib/types';
@@ -63,7 +64,7 @@ export const BusinessPage = () => {
   }, [user, id, isClient]);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    scrollToTop();
     setBiz(undefined);
     setServices([]);
     setPros([]);

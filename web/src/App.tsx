@@ -8,6 +8,7 @@ import { BusinessPage } from './pages/BusinessPage';
 import { TabBar } from './components/TabBar';
 import { ManageBar } from './components/ManageBar';
 import { useManaged } from './lib/adminView';
+import { scrollToTop } from './lib/scroll';
 
 // Telas carregadas so quando abertas (o site abre mais rapido).
 const named = (load: () => Promise<unknown>, name: string) =>
@@ -73,7 +74,7 @@ const Shell = () => {
   const managing = !!useManaged() && profile?.role === 'admin';
   const bare = /^\/(entrar|cadastro|auth)/.test(loc.pathname) || /\/agendar\//.test(loc.pathname) || /^\/mensagens\/./.test(loc.pathname);
   useEffect(() => {
-    if (!/^\/e\//.test(loc.pathname)) window.scrollTo(0, 0);
+    if (!/^\/e\//.test(loc.pathname)) scrollToTop();
   }, [loc.pathname]);
   return (
     <div className={`app${managing ? ' managing' : ''}`} style={bare ? { paddingBottom: 0 } : undefined}>
