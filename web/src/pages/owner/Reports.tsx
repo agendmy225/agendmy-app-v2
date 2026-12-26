@@ -13,6 +13,8 @@ import { parseDateKey, toDateKey } from '../../lib/schedule';
 type Period = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom';
 interface Report {
   id?: string; period: Period; startDate: unknown; endDate: unknown; createdAt?: unknown;
+  /** taxas de leva e traz e de deslocamento: a parte da receita dos servicos, sem comissao */
+  transportRevenue?: number;
   totalRevenue: number; totalCommission?: number; totalAppointments: number; completedAppointments: number; canceledAppointments: number; noShowAppointments?: number;
   professionalCommissions: Record<string, { name: string; totalRevenue: number; appointmentsCount: number; commission: number; commissionRate?: number }>;
   serviceRevenue: Record<string, { name: string; totalRevenue: number; appointmentsCount: number }>;
@@ -84,6 +86,7 @@ const compute = async (businessId: string, start: Date, end: Date): Promise<Omit
   });
   return {
     totalRevenue: Math.round(totalRevenue * 100) / 100,
+    transportRevenue: Math.round(done.reduce((s, a) => s + price(a.transport?.fee) + price(a.homeVisit?.fee), 0) * 100) / 100,
     totalCommission: Math.round(totalCommission * 100) / 100,
     totalAppointments: appts.length,
     completedAppointments: done.length,
@@ -199,6 +202,7 @@ const Body = ({ businessId, defaultRate }: { businessId: string; defaultRate: un
           <p style={{ color: 'var(--light-text)', marginTop: -6, marginBottom: 10 }}>{sel.id === 'ao-vivo' ? 'Mês atual (ao vivo)' : label(sel)}</p>
           <h3 className="rep-h">Resumo</h3>
           <div className="rep-line"><span>Receita Total</span><b>{brl(sel.totalRevenue)}</b></div>
+          {sel.transportRevenue ? <div className="rep-line"><span>Leva e traz e deslocamento (à parte, sem comissão)</span><b>{brl(sel.transportRevenue)}</b></div> : null}
           {sel.totalCommission ? <div className="rep-line"><span>Comissões</span><b>{brl(sel.totalCommission)}</b></div> : null}
           <div className="rep-line"><span>Agendamentos Totais</span><b>{sel.totalAppointments}</b></div>
           <div className="rep-line"><span>Agendamentos Concluídos</span><b>{sel.completedAppointments}</b></div>

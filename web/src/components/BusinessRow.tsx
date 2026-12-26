@@ -1,3 +1,4 @@
+import { isHomeOnly } from '../lib/homeService';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Business } from '../lib/types';
@@ -11,7 +12,7 @@ import { useImage } from '../lib/images';
 import { Img, MI } from './ui';
 
 export const distanceText = (b: Business, me?: { lat?: number; lon?: number }) => {
-  if (!me || typeof me.lat !== 'number' || typeof me.lon !== 'number' || !b.location) return null;
+  if (!me || typeof me.lat !== 'number' || typeof me.lon !== 'number' || !b.location || isHomeOnly(b)) return null;
   const km = distanceKm(me.lat, me.lon, b.location.latitude, b.location.longitude);
   return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(km < 10 ? 1 : 0).replace('.', ',')} km`;
 };
