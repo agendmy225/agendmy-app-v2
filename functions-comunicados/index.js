@@ -141,6 +141,10 @@ exports.rotinaAssinaturas = onSchedule(
     const db = admin.firestore();
     const Timestamp = admin.firestore.Timestamp;
     const now = Date.now();
+    // com a cobranca desligada (Admin > Inadimplentes) ninguem tem como pagar: nao avisa,
+    // nao marca atraso e nao suspende. A tolerancia so comeca a contar depois de ligar.
+    const config = await db.collection('cobrancaConfig').doc('geral').get();
+    const billingOpen = config.exists && config.get('aberta') === true;
     const snap = await db.collection('businesses').get();
     let changed = 0;
 
@@ -169,6 +173,14 @@ exports.rotinaAssinaturas = onSchedule(
           continue;
         }
 
+        if (!billingOpen) {
+          if (sub.status === 'past_due') {
+            await docSnap.ref.update({ 'subscription.overdueSince': Timestamp.fromMillis(now) });
+            changed++;
+          }
+          continue;
+        }
+
         const lastNotice = sub.lastNotice || '';
         const setNotice = (key) => (key !== lastNotice ? { 'subscription.lastNotice': key } : null);
 
@@ -179,7 +191,7 @@ exports.rotinaAssinaturas = onSchedule(
           if (now >= end) {
             await docSnap.ref.update({
               'subscription.status': 'past_due',
-              'subscription.overdueSince': Timestamp.fromMillis(end),
+              'subscription.overdueSince': Timestamp.fromMillis(now),
               'subscription.lastNotice': 'trial-ended',
             });
             await notifyUser(ownerId, 'Seu teste gratis terminou',
@@ -202,7 +214,7 @@ exports.rotinaAssinaturas = onSchedule(
           if (manualUntil && now > manualUntil && !sub.preapprovalId) {
             await docSnap.ref.update({
               'subscription.status': 'past_due',
-              'subscription.overdueSince': Timestamp.fromMillis(manualUntil),
+              'subscription.overdueSince': Timestamp.fromMillis(now),
               'subscription.manualUntil': null,
             });
             changed++;
