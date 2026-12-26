@@ -78,9 +78,9 @@ const PortfolioCard = ({ pro, onEdit, onView }: { pro: Professional; onEdit: () 
 };
 
 export const MyArea = () => {
-  const leave = useLeave();
   const { user } = useAuth();
   const supportUnread = useSupportUnread(user?.uid);
+  const leave = useLeave();
   const [sheet, setSheet] = useState<'portfolio' | 'view' | null>(null);
   return (
     <StaffGate role="professional">
