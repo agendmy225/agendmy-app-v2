@@ -179,7 +179,9 @@ export const AdminOverdue = () => {
     if (!window.confirm(msg)) return;
     setBusy(r.b.id);
     try {
-      await updateDoc(doc(db, 'businesses', r.b.id), data);
+      // liberar, dar mais teste ou isentar tambem tira a suspensao por falta de pagamento
+      const back = r.b.raw.suspendedForPayment === true && data['subscription.exempt'] !== false ? { suspendedForPayment: false, active: true } : {};
+      await updateDoc(doc(db, 'businesses', r.b.id), { ...data, ...back });
       await load();
     } catch {
       toast('Não foi possível atualizar este negócio.');
@@ -198,7 +200,7 @@ export const AdminOverdue = () => {
   };
   const exempt = (r: ORow) => (r.v.exempt
     ? run(r, `"${r.b.name}" volta a pagar mensalidade. Confirmar?`, { 'subscription.exempt': false })
-    : run(r, `"${r.b.name}" não vai pagar mensalidade nem ser suspenso. Confirmar?`, { 'subscription.exempt': true, 'subscription.overdueSince': null }));
+    : run(r, `"${r.b.name}" não vai pagar mensalidade nem ser suspenso. Confirmar?`, { 'subscription.exempt': true, 'subscription.overdueSince': null, ...(r.v.status === 'suspended' ? { 'subscription.status': 'active' } : {}) }));
   const all = rows || [];
   const count = (k: OF) => all.filter((r) => oMatch(r.v, k)).length;
   return (
