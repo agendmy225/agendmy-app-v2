@@ -7,6 +7,7 @@ import { usePromoInfo } from '../lib/promos';
 import { agendmyRatingOf } from '../lib/agendmyRating';
 import { Seal } from './Seal';
 import { distanceKm } from '../lib/cityLocation';
+import { requestedArea } from '../lib/categoryRequest';
 import { useHome } from '../lib/home';
 import { useImage } from '../lib/images';
 import { Img, MI } from './ui';
@@ -54,7 +55,7 @@ export const InfoCard = ({ b, catName }: { b: Business; catName?: string }) => {
           </div>
         ) : null}
         <h3>{b.name || 'Nome não disponível'}</h3>
-        <p>{catName || b.category || 'Serviços'}</p>
+        <p>{requestedArea(b) || catName || b.category || 'Serviços'}</p>
         {Number(b.appointmentsCount) > 0 ? <div className="ic-appts"><MI n="event_available" size={13} />{apptsText(Number(b.appointmentsCount))}</div> : null}
         {Number(b.rating) > 0 || b.recommended ? (
           <div className="ic-foot">

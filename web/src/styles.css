@@ -747,6 +747,7 @@ p { margin: 0; }
 .rank-bar { height: 8px; background: var(--light-gray); border-radius: 4px; margin-top: 3px; overflow: hidden; }
 .rank-bar i { display: block; height: 100%; background: var(--primary); border-radius: 4px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 5px; margin-right: 8px; vertical-align: middle; }
+.req-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .adm-move { display: flex; flex-direction: column; }
 .adm-move button:disabled { opacity: 0.25; }
 .icon-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 6px 0 14px; }

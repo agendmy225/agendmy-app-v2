@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { lastUserType, useAuth } from '../auth';
 import { activeFilterCount, useFiltered, useHome } from '../lib/home';
 import { sortRecent, sortTopRated } from '../lib/cityLocation';
+import { requestedArea } from '../lib/categoryRequest';
 import { isFeatured } from '../lib/featured';
 import { scrollToTop } from '../lib/scroll';
 import type { Business } from '../lib/types';
@@ -138,7 +139,7 @@ export const Home = () => {
                     <Avatar src={selected.logo || selected.imageUrl} name={selected.name} className="sm round" />
                     <div className="grow">
                       <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selected.name}</strong>
-                      <div className="meta">{Number(selected.rating) > 0 ? <span className="star">{ratingText(selected.rating)}</span> : null}<span>{catName(selected.category)}</span></div>
+                      <div className="meta">{Number(selected.rating) > 0 ? <span className="star">{ratingText(selected.rating)}</span> : null}<span>{requestedArea(selected) || catName(selected.category)}</span></div>
                     </div>
                     <button className="btn small" onClick={() => nav(`/e/${selected.id}`)}>Ver</button>
                     <button className="x" aria-label="Fechar" onClick={() => setSelectedId(null)}><MI n="close" size={20} /></button>

@@ -59,7 +59,7 @@ export const getAnalytics = async () => {
     getDocs(collection(db, 'appointments')).then((s) => s.docs.map((d) => d.data())).catch(() => [] as Any[]),
     getDocs(collection(db, 'categories')).then((s) => (s.empty ? DEFAULT_CATEGORIES : s.docs.map((d) => ({ id: d.id, name: d.get('name') || d.id }) as Category))).catch(() => DEFAULT_CATEGORIES),
   ]);
-  const catName = new Map(cats.map((c) => [c.id, c.name]));
+  const catName = new Map([['outros', 'Outros'], ...cats.map((c): [string, string] => [c.id, c.name])]);
   const st = new Map<string, number>(); const ci = new Map<string, number>(); const ca = new Map<string, number>();
   const withoutCity: string[] = [];
   biz.forEach((b) => {
@@ -131,11 +131,15 @@ export const saveCategory = async (all: Category[], fromDb: boolean, input: { id
   const name = input.name.trim();
   if (!name) throw new Error('Informe o nome da categoria.');
   await seed(fromDb);
-  if (input.id) return updateDoc(doc(db, 'categories', input.id), { name, icon: input.icon, updatedAt: serverTimestamp() });
+  if (input.id) {
+    await updateDoc(doc(db, 'categories', input.id), { name, icon: input.icon, updatedAt: serverTimestamp() });
+    return { id: input.id, name };
+  }
   let id = slugify(name) || `categoria-${Date.now()}`;
   if (all.some((c) => c.id === id)) id = `${id}-${Date.now().toString(36)}`;
   const max = all.reduce((m, c) => Math.max(m, c.order || 0), 0);
-  return setDoc(doc(db, 'categories', id), { name, icon: input.icon, order: max + 1, active: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  await setDoc(doc(db, 'categories', id), { name, icon: input.icon, order: max + 1, active: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  return { id, name };
 };
 export const setCategoryActive = async (fromDb: boolean, id: string, active: boolean) => {
   await seed(fromDb);

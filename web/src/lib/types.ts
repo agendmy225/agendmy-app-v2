@@ -32,6 +32,8 @@ export interface Business {
   imageUrl?: string;
   location?: { latitude: number; longitude: number; address?: string; city?: string };
   category?: string;
+  /** area escrita pelo dono quando a dele nao esta na lista (category fica "outros") */
+  categoryRequest?: { text: string; at?: unknown };
   rating?: number;
   reviewCount?: number;
   workingHours?: Record<string, DayHours>;

@@ -1,6 +1,7 @@
 // Estado da tela inicial: estabelecimentos, cidade do cliente e filtros.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Business, Category } from './types';
+import { requestedArea, withOther } from './categoryRequest';
 import { watchActiveBusinesses, watchCategories } from './data';
 import {
   DEFAULT_FILTERS, applyExtraFilters, filterByScope, getCityFromCoordinates, normalizeText, type BusinessFilters,
@@ -76,8 +77,9 @@ export const HomeProvider = ({ children }: { children: ReactNode }) => {
   const [rawBusinesses, setBusinesses] = useState<Business[]>(() => read<Business[]>('agendmy.cache.biz', []));
   const [loading, setLoading] = useState(() => read<Business[]>('agendmy.cache.biz', []).length === 0);
   const [error, setError] = useState<string | null>(null);
-  const [categories, setCategories] = useState<Category[]>(() => read<Category[]>('agendmy.cache.cat', []));
-  const businesses = useMemo(() => withCategoryId(rawBusinesses, categories), [rawBusinesses, categories]);
+  const [rawCategories, setCategories] = useState<Category[]>(() => read<Category[]>('agendmy.cache.cat', []));
+  const businesses = useMemo(() => withCategoryId(rawBusinesses, rawCategories), [rawBusinesses, rawCategories]);
+  const categories = useMemo(() => withOther(rawCategories, businesses), [rawCategories, businesses]);
   const [place, setPlace] = useState<Place>(() => read<Place>('agendmy.place', {}));
   const [geo, setGeo] = useState<GeoState>('idle');
   const [search, setSearch] = useState('');
@@ -194,7 +196,7 @@ export const useFiltered = () => {
     if (category) list = list.filter((b) => b.category === category);
     const q = normalizeText(search);
     if (q) {
-      list = list.filter((b) => normalizeText([b.name, b.description, b.neighborhood, b.city, b.address].filter(Boolean).join(' ')).includes(q));
+      list = list.filter((b) => normalizeText([b.name, b.description, requestedArea(b), b.neighborhood, b.city, b.address].filter(Boolean).join(' ')).includes(q));
     }
     return list;
   }, [businesses, filters, place, search, category]);
