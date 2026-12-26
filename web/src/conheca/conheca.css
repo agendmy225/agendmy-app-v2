@@ -189,8 +189,8 @@ html { scroll-padding-top: 76px; }
 .price .fine { margin-top: 12px; }
 .price > .btn, .end > .btn { min-height: 60px; font-size: 19px; }
 .ask p { color: var(--soft); margin: 14px 0 18px; }
-.wa { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 22px; border: 2px solid var(--wine); border-radius: 14px; background: #fff; color: var(--wine); font: 700 17px/1.2 Roboto, sans-serif; text-decoration: none; }
-.wa svg { width: 24px; height: 24px; flex: none; }
+.wa { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 22px; border-radius: 14px; background: #25d366; color: #0b2417; font: 700 17px/1.2 Roboto, sans-serif; text-decoration: none; }
+.wa svg { width: 26px; height: 26px; flex: none; }
 .bar { display: none; }
 @media (max-width: 860px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 28px 44px; }
