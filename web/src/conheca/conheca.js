@@ -90,7 +90,7 @@ if (!parado && 'IntersectionObserver' in window) {
   const entrada = new IntersectionObserver((itens) => itens.forEach((i) => {
     if (i.isIntersecting) { i.target.classList.add('on'); entrada.unobserve(i.target); }
   }), { rootMargin: '0px 0px -6% 0px' });
-  $$('.kinds p, .film h2, .film p, .film figure, .flow h2, .flow li, .map h2, .map h2 + p, .map dl > div, .how h2, .how li, .feat h2, .feat dl > div, .price h2, .price li, .price > .btn, .faq h2, details, .end h2, .end .ctas').forEach((el) => {
+  $$('.kinds p, .flow h2, .flow li, .map h2, .map h2 + p, .map dl > div, .how h2, .how li, .feat h2, .feat dl > div, .price h2, .price li, .price .day, .price > .btn, .ask > *, details, .end h2, .end > .btn').forEach((el) => {
     el.classList.add('sobe');
     if (el.matches('.flow li, .price li')) el.style.setProperty('--espera', `${[...el.parentElement.children].indexOf(el) * 0.12}s`);
     entrada.observe(el);
@@ -99,4 +99,14 @@ if (!parado && 'IntersectionObserver' in window) {
   addEventListener('scroll', pede, { passive: true });
   addEventListener('resize', pede);
   desenha();
+
+  // Barra do celular: aparece quando nenhum outro botao de cadastro esta na tela.
+  const barra = document.querySelector('.bar');
+  const botoes = $$('.hero-text .btn, .price > .btn, .end > .btn');
+  const vistos = botoes.map(() => false);
+  const vigia = new IntersectionObserver((itens) => {
+    itens.forEach((i) => { vistos[botoes.indexOf(i.target)] = i.isIntersecting; });
+    barra.classList.toggle('on', !vistos.includes(true));
+  });
+  botoes.forEach((el) => vigia.observe(el));
 }

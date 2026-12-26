@@ -32,44 +32,22 @@
         <a href="#duvidas">Dúvidas</a>
       </nav>
       <a class="enter" href="/entrar">Entrar</a>
+      <a class="btn small" href="/cadastro?tipo=estabelecimento">Começar grátis</a>
     </header>
 
     <main id="conteudo">
-      <section class="hero band" data-p>
+      <section class="hero band">
         <div class="hero-text">
-          <h1>Coloque seu negócio na vitrine da sua cidade</h1>
-          <p>Seja reconhecido na sua cidade com o AgendMy, o food de serviços. O cliente procura, escolhe e marca horário como quem pede comida pelo celular. Você só confirma e atende.</p>
-          <div class="ctas">
-            <a class="btn" href="/cadastro?tipo=estabelecimento">Colocar meu negócio grátis</a>
-            <a class="btn line" href="/">Sou cliente, quero agendar</a>
-          </div>
-          <p class="fine">30 dias grátis. O cadastro não pede cartão.</p>
+          <h1>Receba agendamentos pelo celular, até enquanto você atende</h1>
+          <p>Coloque seu negócio na vitrine da sua cidade. Para o cliente, é como pedir comida pelo celular, só que para marcar horário.</p>
+          <a class="btn" href="/cadastro?tipo=estabelecimento">Começar 30 dias grátis</a>
+          <p class="fine">Sem cartão no cadastro. <a href="/">Sou cliente, quero agendar</a></p>
         </div>
-        <div class="scene">
-          <svg viewBox="0 0 640 620" aria-hidden="true" preserveAspectRatio="xMidYMax meet">
-            <defs>
-              <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd3cf" /><stop offset="1" stop-color="#ff8b9b" /></linearGradient>
-              <clipPath id="arch"><path d="M110 560V270a210 210 0 0 1 420 0v290z" /></clipPath>
-            </defs>
-            <path d="M84 560V270a236 236 0 0 1 472 0v290z" fill="#ffc107" />
-            <path d="M530 560V270a210 210 0 0 0-61-148l18-19a236 236 0 0 1 69 167v290z" fill="#d99a00" />
-            <path d="M110 560V270a210 210 0 0 1 420 0v290z" fill="url(#glass)" />
-            <g clip-path="url(#arch)" fill="#fff" opacity=".38"><path d="M60 420 400 30h70L60 510zM60 560 520 40h24L60 590z" /></g>
-            <rect x="-900" y="552" width="2400" height="68" fill="#200010" />
-            <rect x="-900" y="552" width="2400" height="12" fill="#8f1a45" />
-            <g transform="translate(572 190)">
-              <rect x="-4" width="56" height="24" rx="9" fill="#f4e6e8" /><rect x="2" y="24" width="44" height="240" fill="#fff" />
-              <path d="M2 78 46 34v30L2 108zM2 150l44-44v30L2 180zM2 222l44-44v30L2 252z" fill="#c2335c" />
-              <path d="M34 24h12v240H34z" fill="#33001b" opacity=".16" />
-              <rect x="-4" y="264" width="56" height="24" rx="9" fill="#f4e6e8" />
-            </g>
-            <g transform="translate(16 452)">
-              <path d="M4 40h64l-7 60H11z" fill="#c2335c" /><path d="M46 40h22l-7 60H44z" fill="#8f1a45" />
-              <path d="M36 42C8 18 6-16 14-46c18 20 26 50 22 88z" fill="#2f9e6a" /><path d="M36 42C62 22 74-4 70-32 48-18 34 8 36 42z" fill="#23805a" /><path d="M35 42C24 0 32-46 44-70 58-36 54 6 40 42z" fill="#46b87f" />
-            </g>
-          </svg>
-          <figure class="phone back"><img src="/conheca-img/pedidos.webp" width="640" height="1385" alt="Tela do estabelecimento com pedidos de horário para confirmar" /></figure>
-          <figure class="phone front"><img src="/conheca-img/vitrine.webp" width="640" height="1385" alt="Tela inicial do cliente, com busca, categorias e estabelecimentos da cidade" fetchpriority="high" /></figure>
+        <div class="film">
+          <figure>
+          <video src="/conheca-img/agendamento.mp4" poster="/conheca-img/agendamento.webp" data-figura="/conheca-img/agendamento-anim.webp" width="864" height="1080" autoplay muted loop playsinline preload="metadata" aria-label="Vídeo sem som: o cliente vê no mapa os estabelecimentos por perto, abre uma barbearia, escolhe o corte, marca o dia e a hora, e o dono recebe e confirma pelo celular"></video>
+          <button type="button" hidden>Pausar</button>
+        </figure>
         </div>
       </section>
 
@@ -77,19 +55,37 @@
         <p>Feito para <span>salões de beleza,</span> <span>barbearias,</span> <span>estética,</span> <span>pet shops,</span> <span>manicure,</span> <span>massagem,</span> <span>tatuagem,</span> <span>fisioterapia,</span> <span>personal</span> <span>e muito mais.</span></p>
       </section>
 
-      <section class="film band">
-        <div>
-          <h2>Veja um agendamento do começo ao fim</h2>
-          <p>O cliente encontra a barbearia no mapa, marca o corte e o pedido chega na mesma hora no celular do dono.</p>
+      <section class="feat" data-p id="recursos">
+        <div class="band">
+          <div>
+            <h2>O dia, a equipe e o caixa no mesmo lugar</h2>
+            <dl>
+              <div><dt>Agenda por profissional</dt><dd>Cada um entra com a própria conta, vê os seus horários e bloqueia os dias de folga.</dd></div>
+              <div><dt>Encaixe</dt><dd>Chegou alguém sem marcar? Coloque na agenda e o horário fica ocupado.</dd></div>
+              <div><dt>Lembrete no celular</dt><dd>O cliente que ativa as notificações recebe um aviso antes do horário.</dd></div>
+              <div><dt>Receita e comissões</dt><dd>Veja o que entrou, o que falta receber e quanto cabe a cada profissional.</dd></div>
+              <div><dt>Promoções e pacotes</dt><dd>Dê desconto em um serviço ou venda várias sessões de uma vez.</dd></div>
+              <div><dt>Leva e traz para pets</dt><dd>Pet shops podem buscar o animal ou atender na casa do cliente, com taxa própria.</dd></div>
+            </dl>
+          </div>
+          <figure class="phone"><img src="/conheca-img/painel.webp" width="640" height="1385" loading="lazy" alt="Painel do dono com receita do mês, valores a receber e comparecimento" /></figure>
         </div>
-        <figure>
-          <video src="/conheca-img/agendamento.mp4" poster="/conheca-img/agendamento.webp" data-figura="/conheca-img/agendamento-anim.webp" width="864" height="1080" autoplay muted loop playsinline preload="metadata" aria-label="Vídeo sem som: o cliente vê no mapa os estabelecimentos por perto, abre uma barbearia, escolhe o corte, marca o dia e a hora, e o dono recebe e confirma pelo celular"></video>
-          <button type="button" hidden>Pausar</button>
-        </figure>
+      </section>
+
+      <section class="how band" data-p id="como-funciona">
+        <figure class="phone"><img src="/conheca-img/agenda.webp" width="640" height="1385" loading="lazy" alt="Agenda do estabelecimento com os horários confirmados" /></figure>
+        <div>
+          <h2>Para você, é cadastrar e atender</h2>
+          <ol>
+            <li><h3>Monte a página do seu negócio</h3><p>Coloque fotos, serviços, preços, profissionais e horário de funcionamento. Dá para fazer tudo pelo celular.</p></li>
+            <li><h3>Mande o link para seus clientes</h3><p>Compartilhe no WhatsApp ou na bio do Instagram. Quem procura no AgendMy também encontra você na lista e no mapa da cidade.</p></li>
+            <li><h3>Confirme e atenda</h3><p>O pedido aparece na sua agenda na hora. Você confirma, remarca ou recusa, e o cliente acompanha pelo celular.</p></li>
+          </ol>
+        </div>
       </section>
 
       <section class="flow band">
-        <h2>Para o cliente, são três passos</h2>
+        <h2>Para o seu cliente, são três passos</h2>
         <ol tabindex="0" aria-label="Como o cliente agenda">
           <li><h3>Procura</h3><p>Vê quem atende perto dele, com fotos, avaliações e promoções.</p><figure class="phone"><img src="/conheca-img/busca.webp" width="640" height="1385" loading="lazy" alt="Lista de barbearias da cidade" /></figure></li>
           <li><h3>Escolhe</h3><p>Abre a página do estabelecimento e compara serviços e preços.</p><figure class="phone"><img src="/conheca-img/pagina.webp" width="640" height="1385" loading="lazy" alt="Página de uma barbearia de exemplo, com contatos, serviços, preços e o botão Agendar" /></figure></li>
@@ -113,47 +109,26 @@
         </figure>
       </section>
 
-      <section class="how band" data-p id="como-funciona">
-        <figure class="phone"><img src="/conheca-img/agenda.webp" width="640" height="1385" loading="lazy" alt="Agenda do estabelecimento com os horários confirmados" /></figure>
-        <div>
-          <h2>Para você, é cadastrar e atender</h2>
-          <ol>
-            <li><h3>Monte a página do seu negócio</h3><p>Coloque fotos, serviços, preços, profissionais e horário de funcionamento. Dá para fazer tudo pelo celular.</p></li>
-            <li><h3>Mande o link para seus clientes</h3><p>Compartilhe no WhatsApp ou na bio do Instagram. Quem procura no AgendMy também encontra você na lista e no mapa da cidade.</p></li>
-            <li><h3>Confirme e atenda</h3><p>O pedido aparece na sua agenda na hora. Você confirma, remarca ou recusa, e o cliente acompanha pelo celular.</p></li>
-          </ol>
-        </div>
-      </section>
-
-      <section class="feat" data-p id="recursos">
-        <div class="band">
-          <div>
-            <h2>O dia, a equipe e o caixa no mesmo lugar</h2>
-            <dl>
-              <div><dt>Agenda por profissional</dt><dd>Cada um entra com a própria conta, vê os seus horários e bloqueia os dias de folga.</dd></div>
-              <div><dt>Encaixe</dt><dd>Chegou alguém sem marcar? Coloque na agenda e o horário fica ocupado.</dd></div>
-              <div><dt>Lembrete no celular</dt><dd>O cliente que ativa as notificações recebe um aviso antes do horário.</dd></div>
-              <div><dt>Receita e comissões</dt><dd>Veja o que entrou, o que falta receber e quanto cabe a cada profissional.</dd></div>
-              <div><dt>Promoções e pacotes</dt><dd>Dê desconto em um serviço ou venda várias sessões de uma vez.</dd></div>
-              <div><dt>Leva e traz para pets</dt><dd>Pet shops podem buscar o animal ou atender na casa do cliente, com taxa própria.</dd></div>
-            </dl>
-          </div>
-          <figure class="phone"><img src="/conheca-img/painel.webp" width="640" height="1385" loading="lazy" alt="Painel do dono com receita do mês, valores a receber e comparecimento" /></figure>
-        </div>
-      </section>
-
       <section class="price band" id="preco">
         <h2>Comece sem pagar</h2>
+        <p class="day">Depois do teste, <strong>menos de R$ 2 por dia.</strong></p>
         <ol>
           <li><b>R$ 0</b><h3>Primeiros 30 dias</h3><p>Use tudo e veja se combina com o seu negócio.</p></li>
           <li><b>R$ 39,90<small>por mês</small></b><h3>2 meses seguintes</h3><p>Preço menor para você pegar o ritmo.</p></li>
           <li><b>R$ 59,90<small>por mês</small></b><h3>Depois disso</h3><p>Um valor por estabelecimento, com todos os recursos.</p></li>
         </ol>
-        <a class="btn" href="/cadastro?tipo=estabelecimento">Criar minha conta grátis</a>
+        <a class="btn" href="/cadastro?tipo=estabelecimento">Começar 30 dias grátis</a>
+        <p class="fine">O cadastro não pede cartão.</p>
       </section>
 
       <section class="faq band" id="duvidas">
-        <h2>Dúvidas comuns</h2>
+        <div class="ask">
+          <h2>Dúvidas comuns</h2>
+          <!-- Falta o numero do WhatsApp. Ao receber, trocar DDDNUMERO e tirar o comentario.
+          <p>Prefere perguntar antes de se cadastrar?</p>
+          <a class="wa" href="https://wa.me/55DDDNUMERO"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3zM8 7.6h8v1.8H8zm0 3.2h8v1.8H8zm0 3.2h5v1.8H8z"/></svg>Tirar dúvidas no WhatsApp</a>
+          -->
+        </div>
         <div>
           <details open><summary>Preciso baixar algum aplicativo?</summary><p>Não. O AgendMy abre no navegador do iPhone, do Android e do computador. Se quiser, você adiciona o ícone à tela inicial e ele funciona como um aplicativo.</p></details>
           <details><summary>O cliente paga pelo AgendMy?</summary><p>Não. O cliente agenda pelo AgendMy e paga direto a você, do jeito que já faz hoje.</p></details>
@@ -166,12 +141,11 @@
       <section class="end band" data-p>
         <svg class="mark" aria-hidden="true"><use href="#simbolo" /></svg>
         <h2>Seja reconhecido na sua cidade</h2>
-        <div class="ctas">
-          <a class="btn" href="/cadastro?tipo=estabelecimento">Colocar meu negócio grátis</a>
-          <a class="btn line" href="/">Sou cliente, quero agendar</a>
-        </div>
+        <a class="btn" href="/cadastro?tipo=estabelecimento">Começar 30 dias grátis</a>
       </section>
     </main>
+
+    <div class="bar"><a class="btn" href="/cadastro?tipo=estabelecimento">Começar 30 dias grátis</a></div>
 
     <footer class="band">
       <span class="logo"><svg aria-hidden="true"><use href="#simbolo" /></svg><span>Agend<b>My</b></span></span>

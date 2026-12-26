@@ -173,3 +173,33 @@ footer nav { display: flex; flex-wrap: wrap; gap: 4px 22px; }
 .anda .how li:not(.chegou)::before { background: #ffd5db; color: var(--wine); }
 .anda .how li:not(:last-child)::after { background: linear-gradient(var(--wine), var(--wine)) no-repeat 0 0 / 100% 0 #f1c6cd; transition: background-size .8s; }
 .anda .how li.cheio:not(:last-child)::after { background-size: 100% 100%; }
+
+/* Modelo de conversao */
+html { scroll-padding-top: 76px; }
+.top { position: sticky; top: 0; z-index: 6; }
+.btn.small { min-height: 44px; padding: 8px 18px; border-radius: 12px; }
+.hero { overflow: clip; grid-template-columns: minmax(0, 1.15fr) minmax(0, 440px); gap: 72px; align-items: center; padding-block: 48px 64px; }
+.hero-text { padding-block: 0; }
+.hero-text .btn { min-height: 62px; padding-inline: 34px; font-size: 20px; border-radius: 16px; }
+.hero-text .fine a { text-underline-offset: 4px; white-space: nowrap; }
+.hero .film { display: block; padding: 0; }
+.hero .film button:not([hidden]) { background: rgba(255, 255, 255, .14); color: #fff; }
+.price .day { max-width: none; margin-top: 12px; font-size: clamp(21px, 2.4vw, 28px); line-height: 1.3; color: var(--ink); }
+.price .day strong { color: var(--wine); }
+.price .fine { margin-top: 12px; }
+.price > .btn, .end > .btn { min-height: 60px; font-size: 19px; }
+.ask p { color: var(--soft); margin: 14px 0 18px; }
+.wa { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 22px; border: 2px solid var(--wine); border-radius: 14px; background: #fff; color: var(--wine); font: 700 17px/1.2 Roboto, sans-serif; text-decoration: none; }
+.wa svg { width: 24px; height: 24px; flex: none; }
+.bar { display: none; }
+@media (max-width: 860px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 28px 44px; }
+  .hero-text .btn { width: 100%; }
+  .top .btn { display: none; }
+  .bar { display: block; position: fixed; inset: auto 0 0; z-index: 7; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--night); }
+  .bar .btn { width: 100%; }
+  .anda .bar { transform: translateY(110%); visibility: hidden; transition: transform .3s, visibility .3s; }
+  .anda .bar.on { transform: none; visibility: visible; }
+  footer { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+  .end > .btn { width: 100%; }
+}
