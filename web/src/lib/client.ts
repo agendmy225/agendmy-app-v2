@@ -32,12 +32,6 @@ export const toggleFavorite = async (uid: string, b: Business, isFav: boolean) =
   });
 };
 
-/** O cliente ja teve atendimento concluido neste estabelecimento? (regra do app para liberar "Avaliar") */
-export const hasCompletedHere = async (uid: string, businessId: string) => {
-  const s = await getDocs(query(collection(db, 'appointments'), where('clientId', '==', uid)));
-  return s.docs.some((d) => d.get('businessId') === businessId && d.get('status') === 'completed');
-};
-
 export interface NewReview {
   businessId: string; userId: string; userName: string; rating: number; comment: string;
   serviceId?: string; appointmentId?: string; professionalId?: string; professionalName?: string; professionalRating?: number;

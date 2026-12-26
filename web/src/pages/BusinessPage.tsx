@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { homeOffer } from '../lib/homeService';
 import { offerText, transportOffer } from '../lib/petTransport';
 import type { Business, Professional, Review, Service } from '../lib/types';
-import { getBusiness, getReviews, getServices, isBookable, watchProfessionals } from '../lib/data';
+import { isBookable, watchBusiness, watchMyAppointments, watchProfessionals, watchReviews, watchServices } from '../lib/data';
 import {
   byPrice, directionsUrl, finalPrice, fullAddress, instagramUrl, money, professionalsForService, promoActive, ratingText, sessionsOf, toMillis, whatsappUrl,
 } from '../lib/format';
@@ -14,7 +14,7 @@ import { formatDurationSafe } from '../lib/format';
 import { BusinessMap } from '../components/LazyMap';
 import { Avatar, BackButton, CoverPhoto, Img, MI, Sheet, Spinner, Stars, toast } from '../components/ui';
 import { useAuth } from '../auth';
-import { hasCompletedHere, toggleFavorite, useFavorites } from '../lib/client';
+import { toggleFavorite, useFavorites } from '../lib/client';
 import { openChatWith } from '../lib/chat';
 import { GalleryImage, PhotoViewer, ProPortfolio, Video } from '../components/ProPortfolio';
 
@@ -41,7 +41,7 @@ export const BusinessPage = () => {
   const [services, setServices] = useState<Service[]>([]);
   const [pros, setPros] = useState<Professional[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
-  const [cat, setCat] = useState('Todos');
+  const [catPick, setCat] = useState('Todos');
   const [allReviews, setAllReviews] = useState(false);
   const [viewer, setViewer] = useState<string | null>(null);
   const [photos, setPhotos] = useState(false);
@@ -56,21 +56,26 @@ export const BusinessPage = () => {
   const isClient = !profile || (profile.userType !== 'owner' && profile.userType !== 'professional');
 
   useEffect(() => {
-    if (user && isClient) hasCompletedHere(user.uid, id).then(setCanReview).catch(() => setCanReview(false));
+    setCanReview(false);
+    if (!user || !isClient) return undefined;
+    // regra do app para liberar "Avaliar": ja teve atendimento concluido aqui
+    return watchMyAppointments(user.uid, (l) => setCanReview(l.some((a) => a.businessId === id && a.status === 'completed')), () => setCanReview(false));
   }, [user, id, isClient]);
 
   useEffect(() => {
-    let alive = true;
     window.scrollTo(0, 0);
     setBiz(undefined);
-    getBusiness(id).then((b) => alive && setBiz(b)).catch(() => alive && setBiz(null));
-    getServices(id).then((s) => alive && setServices([...s].sort(byPrice))).catch(() => undefined);
-    const stopPros = watchProfessionals(id, setPros);
-    getReviews(id, 50).then((r) => alive && setReviews(r)).catch(() => undefined);
-    return () => {
-      alive = false;
-      stopPros();
-    };
+    setServices([]);
+    setPros([]);
+    setReviews([]);
+    // tudo em tempo real: o que o dono muda aparece na pagina aberta
+    const stops = [
+      watchBusiness(id, setBiz),
+      watchServices(id, (s) => setServices([...s].sort(byPrice))),
+      watchProfessionals(id, setPros),
+      watchReviews(id, 50, setReviews),
+    ];
+    return () => stops.forEach((stop) => stop());
   }, [id]);
 
   useEffect(() => {
@@ -86,6 +91,7 @@ export const BusinessPage = () => {
   }, [biz]);
 
   const cats = useMemo(() => ['Todos', ...new Set(services.map((s) => s.category).filter(Boolean) as string[])], [services]);
+  const cat = cats.includes(catPick) ? catPick : 'Todos'; // a categoria escolhida pode sair do ar
   const shownServices = cat === 'Todos' ? services : services.filter((s) => s.category === cat);
   const mapList = useMemo(() => (biz ? [biz] : []), [biz]);
 

@@ -1,7 +1,7 @@
 // Painel Admin: ficha do estabelecimento, login das pessoas e conversas de suporte.
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { doc, getDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
+import { doc, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../auth';
 import { MI, Sheet, Spinner, toast } from '../../components/ui';
@@ -148,9 +148,9 @@ const useUserDoc = (uid?: string) => {
   useEffect(() => {
     if (!uid) return;
     setU(undefined);
-    getDoc(doc(db, 'users', uid)).then((s) => setU(s.exists()
+    return onSnapshot(doc(db, 'users', uid), (s) => setU(s.exists()
       ? { name: s.get('name') || s.get('displayName') || '', userType: s.get('userType'), businessId: s.get('businessId') || undefined, admin: s.get('role') === 'admin' }
-      : null)).catch(() => setU(null));
+      : null), () => setU(null));
   }, [uid]);
   return u;
 };

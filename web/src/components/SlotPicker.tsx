@@ -1,36 +1,31 @@
 // Escolha de dia + horario livre (remarcar e encaixe).
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { Business, Professional } from '../lib/types';
-import { getFreeSlots } from '../lib/data';
-import { friendlyError } from '../lib/format';
+import { agendaVersion, useFreeSlots } from '../lib/useFreeSlots';
 import { bookingDays, parseDateKey, resolveDayWindow, todayKey } from '../lib/schedule';
-import { Spinner } from './ui';
+import { Spinner, toast } from './ui';
 
 const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
-export const SlotPicker = ({ professional, business, durationMin, ignoreAppointmentId, home, date, time, onChange }: {
+export const SlotPicker = ({ professional, business, durationMin, ignoreAppointmentId, home, paused, date, time, onChange }: {
   professional: Professional; business: Business | null; durationMin: number; ignoreAppointmentId?: string; home?: boolean;
+  /** salvando: nao confere os horarios de novo */
+  paused?: boolean;
   date: string | null; time: string | null; onChange: (date: string | null, time: string | null) => void;
 }) => {
   const days = useMemo(
     () => bookingDays().filter((d) => resolveDayWindow(professional, business?.workingHours, d)),
     [professional, business],
   );
-  const [slots, setSlots] = useState<string[] | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-
+  const { slots, err } = useFreeSlots(
+    date ? { professionalId: professional.id, date, durationMin, ignoreAppointmentId, home } : null, agendaVersion(professional, business), paused,
+  );
   useEffect(() => {
-    setSlots(null);
-    setErr(null);
-    if (!date) return;
-    let alive = true;
-    getFreeSlots({ professionalId: professional.id, date, durationMin, ignoreAppointmentId, home })
-      .then((s) => alive && setSlots(s))
-      .catch((e) => alive && setErr(friendlyError(e)));
-    return () => {
-      alive = false;
-    };
-  }, [professional.id, date, durationMin, ignoreAppointmentId, home]);
+    if (!slots || !time || paused || slots.includes(time)) return;
+    onChange(date, null);
+    toast('O horário escolhido não está mais livre. Escolha outro.');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slots]);
 
   const today = todayKey();
   return (
