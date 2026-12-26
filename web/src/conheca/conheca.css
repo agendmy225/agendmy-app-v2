@@ -59,7 +59,7 @@ a { color: inherit; }
 
 .film { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); gap: 72px; align-items: center; padding-block: 88px; }
 .film p { margin-top: 18px; font-size: 19px; color: var(--soft); max-width: 27em; }
-.film video { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 28px; background: #ffd5db; }
+.film video, .film img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 28px; background: #ffd5db; }
 .film button[hidden] { display: none; }
 .film button:not([hidden]) { display: block; margin: 12px auto 0; min-height: 44px; padding: 8px 22px; border: 0; border-radius: 22px; background: #ffd5db; color: var(--wine); font: 700 15px/1 Roboto, sans-serif; cursor: pointer; }
 
@@ -133,7 +133,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 4px 22px; }
   .scene .back { top: 24%; }
   .film { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 60px; }
   .film p { font-size: 18px; }
-  .film video { border-radius: 22px; }
+  .film video, .film img { border-radius: 22px; }
   .flow { padding-top: 60px; }
   .flow ol { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; }
   .flow li { flex: 0 0 min(270px, 74vw); scroll-snap-align: start; }

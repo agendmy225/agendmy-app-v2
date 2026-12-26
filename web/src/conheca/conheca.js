@@ -4,33 +4,59 @@ const $$ = (seletor) => [...document.querySelectorAll(seletor)];
 
 const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Video: roda sozinho enquanto aparece na tela. O botao pausa e, se o celular
-// impedir o inicio automatico (modo de pouca energia), serve para tocar.
+// Video: roda sozinho enquanto aparece na tela, e o botao pausa. Alguns celulares nao deixam
+// video comecar sem toque (modo de pouca energia, pagina aberta dentro de outro aplicativo).
+// Nesse caso entra a mesma cena em imagem animada, que nunca e bloqueada.
 const video = document.querySelector('.film video');
 const botao = document.querySelector('.film button');
-let pausou = parado;
-const rotulo = () => { botao.textContent = video.paused ? 'Tocar' : 'Pausar'; };
-const toca = () => video.play().catch(rotulo);
+let pausou = false;
+let visivel = false;
+let figura = null;
+const figuraNaTela = () => Boolean(figura && figura.isConnected);
+const rotulo = () => { botao.textContent = pausou ? 'Tocar' : 'Pausar'; };
+const tiraFigura = () => {
+  if (figuraNaTela()) figura.replaceWith(video);
+};
+const usaFigura = () => {
+  if (pausou || figura) return;
+  figura = new Image(video.width, video.height);
+  figura.alt = video.getAttribute('aria-label');
+  figura.onload = () => {
+    if (!pausou && video.paused) video.replaceWith(figura);
+  };
+  figura.onerror = () => { pausou = true; rotulo(); };
+  figura.src = video.dataset.figura;
+};
+const toca = () => {
+  video.play().catch((erro) => { if (erro.name === 'NotAllowedError') usaFigura(); });
+};
 video.muted = true;
-if (parado) {
-  video.autoplay = false;
-  video.pause();
-}
-video.addEventListener('play', rotulo);
-video.addEventListener('pause', rotulo);
 botao.addEventListener('click', () => {
-  pausou = !video.paused;
-  if (pausou) video.pause();
-  else toca();
+  pausou = !pausou;
+  if (pausou) {
+    tiraFigura();
+    video.pause();
+  } else {
+    // depois de um toque o video de verdade e permitido
+    figura = null;
+    toca();
+  }
+  rotulo();
 });
 botao.hidden = false;
 rotulo();
 if ('IntersectionObserver' in window) {
   new IntersectionObserver(([i]) => {
-    if (!i.isIntersecting) video.pause();
-    else if (!pausou) toca();
+    visivel = i.isIntersecting;
+    if (figuraNaTela()) return;
+    if (!visivel) video.pause();
+    else if (!pausou) {
+      toca();
+      // sem erro e mesmo assim parado: alguns navegadores so ignoram o pedido
+      setTimeout(() => { if (visivel && !pausou && video.paused) usaFigura(); }, 1500);
+    }
   }, { threshold: 0.25 }).observe(video);
-}
+} else toca();
 
 if (!parado && 'IntersectionObserver' in window) {
   html.classList.add('anda');
