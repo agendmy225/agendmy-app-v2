@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { Business, Professional } from '../lib/types';
 import { saveSchedule, updatePro, type WeekSchedule } from '../lib/owner';
 import { checkVideo, pickFile, pickFiles, prepareImage, removeFile, uploadBlob } from '../lib/upload';
-import { friendlyError, shortDate } from '../lib/format';
+import { cleanInstagram, friendlyError, shortDate } from '../lib/format';
 import { todayKey } from '../lib/schedule';
 import { useImage } from '../lib/images';
 import { Avatar, Img, MI, Sheet, toast } from './ui';
@@ -112,6 +112,41 @@ export const ScheduleEditor = ({ pro, business }: { pro: Professional; business:
         {!blocked.filter((b) => b >= todayKey()).length ? <span style={{ fontSize: 14, color: 'var(--cafe-2)' }}>Nenhuma data bloqueada.</span> : null}
       </div>
       <div className="save-bar"><button className="btn block" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar horários'}</button></div>
+    </>
+  );
+};
+
+const MAX_BIO = 500;
+/** Texto de apresentacao e Instagram, editados pelo proprio profissional. */
+export const AboutEditor = ({ pro, onDone }: { pro: Professional; onDone: () => void }) => {
+  const [bio, setBio] = useState(pro.bio || '');
+  const [insta, setInsta] = useState(pro.instagram || '');
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    const instagram = cleanInstagram(insta);
+    if (instagram === undefined) return toast('Confira o Instagram: use só o nome do perfil, como @seuperfil.');
+    if (bio.trim().length > MAX_BIO) return toast(`A apresentação pode ter até ${MAX_BIO} letras.`);
+    setBusy(true);
+    try {
+      await updatePro(pro.id, { bio: bio.trim(), instagram });
+      toast('Apresentação salva');
+      onDone();
+    } catch (e) {
+      toast(friendlyError(e));
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <p className="hint"><MI n="storefront" size={16} />Os clientes veem na sua galeria, na página do estabelecimento.</p>
+      <label className="field"><span>Apresentação</span>
+        <textarea rows={5} maxLength={MAX_BIO} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Conte sua experiência e o que você faz de melhor" />
+        <small className="count">{bio.length} de {MAX_BIO}</small>
+      </label>
+      <label className="field"><span>Instagram</span>
+        <input value={insta} onChange={(e) => setInsta(e.target.value)} placeholder="@seuperfil" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+      </label>
+      <button className="btn block" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar'}</button>
     </>
   );
 };

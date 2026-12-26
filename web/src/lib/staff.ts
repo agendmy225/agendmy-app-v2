@@ -6,7 +6,7 @@ import {
 import { db } from '../firebase';
 import type { Profile } from '../auth';
 import { mapBusiness } from './data';
-import type { AppointmentStatus, Business, Professional } from './types';
+import type { AppointmentStatus, Business, HomeVisit, Professional, TransportInfo } from './types';
 import { parseDateKey, parseDurationMin } from './schedule';
 
 export interface StaffAppt {
@@ -26,6 +26,10 @@ export interface StaffAppt {
   duration: string | number;
   status: AppointmentStatus;
   packageId?: string;
+  transport?: TransportInfo;
+  homeVisit?: HomeVisit;
+  /** minutos reservados antes e depois do atendimento em casa */
+  travelMin?: number;
   createdBy?: string;
   notes?: string;
 }
@@ -154,6 +158,7 @@ export const createWalkIn = (data: {
   businessId: string; businessName: string; serviceId: string; serviceName: string; price: number; duration: number;
   professionalId: string; professionalName: string; userId: string; clientName: string; clientPhone: string;
   date: string; time: string; createdBy: 'owner' | 'professional';
+  homeVisit?: HomeVisit; travelMin?: number;
 }) => addDoc(collection(db, 'appointments'), {
   businessId: data.businessId,
   businessName: data.businessName,
@@ -170,6 +175,7 @@ export const createWalkIn = (data: {
   time: data.time,
   status: 'confirmed',
   notes: '',
+  ...(data.homeVisit ? { homeVisit: data.homeVisit, travelMin: data.travelMin || 0 } : {}),
   createdBy: data.createdBy,
   createdAt: serverTimestamp(),
   updatedAt: serverTimestamp(),

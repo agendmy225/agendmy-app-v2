@@ -49,6 +49,10 @@ type BusinessDetailsScreenRouteProp = RouteProp<
   'BusinessDetails'
 >;
 
+// do mais barato para o mais caro (preco com promocao); sem preco vai para o fim (igual ao site)
+const priceOf = (s: Service) => (s.isPromotionActive && Number(s.promotionalPrice) > 0 ? Number(s.promotionalPrice) : Number(s.price)) || Infinity;
+const byPrice = (a: Service, b: Service) => (priceOf(a) === priceOf(b) ? a.name.localeCompare(b.name) : priceOf(a) - priceOf(b));
+
 const BusinessDetailsScreen: React.FC = () => {
   const navigation = useNavigation<BusinessDetailsScreenNavigationProp>();
   const route = useRoute<BusinessDetailsScreenRouteProp>();
@@ -159,7 +163,7 @@ const BusinessDetailsScreen: React.FC = () => {
             }
 
             setBusiness(businessData);
-            setServices(servicesData);
+            setServices([...servicesData].sort(byPrice));
             setProfessionals(professionalsData);
             setReviews(reviewsData);
             setCanReview(hasCompletedAppointment);

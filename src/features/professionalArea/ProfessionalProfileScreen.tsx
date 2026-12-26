@@ -12,7 +12,9 @@ import { AppStackParamList } from '../../types/types';
 import { useAuth } from '../auth/context/AuthContext';
 import { useResolvedFirebaseUrl } from '../../hooks/useResolvedFirebaseUrl';
 import ProfessionalPortfolioModal from '../professional/ProfessionalPortfolioModal';
+import Clipboard from '@react-native-clipboard/clipboard';
 import PortfolioEditor from './PortfolioEditor';
+import AboutEditor from './AboutEditor';
 import { selectAndUploadImage } from '../../services/imageUpload';
 
 const ProfessionalProfileScreen: React.FC = () => {
@@ -22,6 +24,7 @@ const ProfessionalProfileScreen: React.FC = () => {
   const [prof, setProf] = useState<Record<string, any> | null>(null);
   const [showPortfolio, setShowPortfolio] = useState(false);
   const [showEditor, setShowEditor] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const professionalId = (user as any)?.professionalId as string | undefined;
   const photo = useResolvedFirebaseUrl(prof?.image || null);
@@ -69,9 +72,17 @@ const ProfessionalProfileScreen: React.FC = () => {
     }
   };
 
+  // link que abre os servicos dele no site, para colar na bio do Instagram
+  const copyLink = () => {
+    Clipboard.setString(`https://agendmy-b7ed5.web.app/p/${professionalId}`);
+    Alert.alert('Link copiado', 'No Instagram, toque em Editar perfil, depois em Links e em Adicionar link externo. Cole o link e salve.');
+  };
+
   const items = [
     { icon: 'photo-library', label: 'Ver meu portfólio', onPress: () => setShowPortfolio(true), show: !!prof },
     { icon: 'collections', label: 'Editar meu portfólio (fotos e vídeo)', onPress: () => setShowEditor(true), show: !!prof },
+    { icon: 'format-quote', label: 'Apresentação e Instagram', onPress: () => setShowAbout(true), show: !!prof },
+    { icon: 'link', label: 'Copiar link para a bio do Instagram', onPress: copyLink, show: !!prof },
     { icon: 'campaign', label: 'Comunicados', onPress: () => navigation.navigate('Announcements'), show: true },
     { icon: 'edit', label: 'Editar Perfil', onPress: () => navigation.navigate('EditProfile'), show: true },
     { icon: 'help-outline', label: 'Suporte', onPress: () => navigation.navigate('Support'), show: true },
@@ -139,6 +150,16 @@ const ProfessionalProfileScreen: React.FC = () => {
           uid={user.uid}
           photos={Array.isArray(prof.portfolioImages) ? prof.portfolioImages : []}
           video={prof.portfolioVideo || ''}
+        />
+      ) : null}
+
+      {showAbout && prof && professionalId ? (
+        <AboutEditor
+          visible={showAbout}
+          onClose={() => setShowAbout(false)}
+          professionalId={professionalId}
+          bio={prof.bio || ''}
+          instagram={prof.instagram || ''}
         />
       ) : null}
 

@@ -40,6 +40,13 @@ export const directionsUrl = (b: Business): string | null => {
   return a ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(a)}` : null;
 };
 
+/** "@perfil", "perfil" ou o link do Instagram viram "@perfil". Vazio: null. Invalido: undefined. */
+export const cleanInstagram = (text: string): string | null | undefined => {
+  const h = text.trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '').replace(/^@/, '').trim();
+  if (!text.trim()) return null;
+  return /^[A-Za-z0-9._]{1,30}$/.test(h) ? `@${h}` : undefined;
+};
+
 export const instagramUrl = (handle?: string) => {
   if (!handle) return null;
   const h = handle.trim();
@@ -55,6 +62,9 @@ export const whatsappUrl = (phone?: string) => {
 
 export const promoActive = (s: Service) => !!(s.isPromotionActive && Number(s.promotionalPrice) > 0);
 export const finalPrice = (s: Service) => (promoActive(s) ? Number(s.promotionalPrice) : Number(s.price) || 0);
+/** Do mais barato para o mais caro (preco com promocao); sem preco vai para o fim. */
+export const byPrice = (a: Service, b: Service) =>
+  (finalPrice(a) || Infinity) === (finalPrice(b) || Infinity) ? a.name.localeCompare(b.name) : (finalPrice(a) || Infinity) - (finalPrice(b) || Infinity);
 /** Desconto da promoção em %, ou 0 quando não há desconto de verdade. */
 export const promoPct = (s: Service): number => {
   const old = Number(s.price) || 0;
@@ -103,3 +113,13 @@ export const friendlyError = (e: unknown): string => {
 
 /** Duracao para exibir: usa o texto do dono quando nao da para converter. */
 export const formatDurationSafe = (d: unknown) => formatDuration(d) || String(d || '');
+
+/** Valor para o campo de texto: 25 vira "25,00" */
+export const inputMoney = (v?: number) => (Number(v) || 0).toFixed(2).replace('.', ',');
+/** "25", "25,00", "R$ 1.025,00"; vazio, invalido ou acima de 1.000: null */
+export const parseMoney = (text: string) => {
+  const t = text.replace(/R\$|\s/g, '');
+  if (!/^(\d+|\d{1,3}(\.\d{3})+)([.,]\d{1,2})?$/.test(t)) return null;
+  const v = Number(t.includes(',') || /\.\d{3}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t);
+  return v <= 1000 ? v : null;
+};

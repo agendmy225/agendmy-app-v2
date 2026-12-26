@@ -3,6 +3,16 @@ export interface DayHours { open?: boolean; start?: string; end?: string }
 /** Nota dada pelo AgendMy (1 a 5 em cada item); score e a media */
 export interface AgendmyRating { service: number; place: number; punctuality: number; score: number; at?: unknown }
 
+/** Leva e traz do pet shop: valores definidos pelo dono */
+export interface PetTransportConfig { enabled?: boolean; roundTrip?: number; oneWay?: number; area?: string }
+/** Onde o pet shop atende: no proprio endereco, na casa do cliente ou nos dois */
+export interface HomeServiceConfig { mode?: 'shop' | 'home' | 'both'; fee?: number; travelMin?: number; area?: string }
+/** Atendimento na casa do cliente; a taxa fica fora de "price" (nao entra na comissao) */
+export interface HomeVisit { fee: number; address: string; reference?: string }
+export type TransportType = 'both' | 'pickup' | 'dropoff';
+/** Leva e traz escolhido no agendamento; a taxa fica fora de "price" (nao entra na comissao) */
+export interface TransportInfo { type: TransportType; fee: number; address: string; reference?: string }
+
 export interface Business {
   id: string;
   name: string;
@@ -31,12 +41,14 @@ export interface Business {
   /** selo AgendMy recomenda (calculado pelo Admin) */
   recommended?: boolean;
   agendmyRating?: AgendmyRating;
-  /** destaque da tela inicial escolhido pelo Admin (sem valor: automatico, quem tem promocao) */
+  /** destaque da tela inicial escolhido pelo Admin (sem valor: automatico, quem tem o selo) */
   featuredMode?: 'on' | 'off' | 'auto';
   /** agendamentos validos (mantido pela funcao contarAgendamentos) */
   appointmentsCount?: number;
   gallery?: string[];
   galleryVideo?: string;
+  petTransport?: PetTransportConfig;
+  homeService?: HomeServiceConfig;
   createdAt?: unknown;
 }
 
@@ -104,6 +116,9 @@ export interface Appointment {
   duration: string;
   status: AppointmentStatus;
   packageId?: string;
+  transport?: TransportInfo;
+  homeVisit?: HomeVisit;
+  travelMin?: number;
   clientUnread?: boolean;
 }
 
