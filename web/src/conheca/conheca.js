@@ -2,7 +2,37 @@
 const html = document.documentElement;
 const $$ = (seletor) => [...document.querySelectorAll(seletor)];
 
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Video: roda sozinho enquanto aparece na tela. O botao pausa e, se o celular
+// impedir o inicio automatico (modo de pouca energia), serve para tocar.
+const video = document.querySelector('.film video');
+const botao = document.querySelector('.film button');
+let pausou = parado;
+const rotulo = () => { botao.textContent = video.paused ? 'Tocar' : 'Pausar'; };
+const toca = () => video.play().catch(rotulo);
+video.muted = true;
+if (parado) {
+  video.autoplay = false;
+  video.pause();
+}
+video.addEventListener('play', rotulo);
+video.addEventListener('pause', rotulo);
+botao.addEventListener('click', () => {
+  pausou = !video.paused;
+  if (pausou) video.pause();
+  else toca();
+});
+botao.hidden = false;
+rotulo();
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(([i]) => {
+    if (!i.isIntersecting) video.pause();
+    else if (!pausou) toca();
+  }, { threshold: 0.25 }).observe(video);
+}
+
+if (!parado && 'IntersectionObserver' in window) {
   html.classList.add('anda');
 
   // Trechos com data-p recebem --p enquanto estao na tela.
@@ -34,7 +64,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
   const entrada = new IntersectionObserver((itens) => itens.forEach((i) => {
     if (i.isIntersecting) { i.target.classList.add('on'); entrada.unobserve(i.target); }
   }), { rootMargin: '0px 0px -6% 0px' });
-  $$('.kinds p, .flow h2, .flow li, .map h2, .map h2 + p, .map dl > div, .how h2, .how li, .feat h2, .feat dl > div, .price h2, .price li, .price > .btn, .faq h2, details, .end h2, .end .ctas').forEach((el) => {
+  $$('.kinds p, .film h2, .film p, .film figure, .flow h2, .flow li, .map h2, .map h2 + p, .map dl > div, .how h2, .how li, .feat h2, .feat dl > div, .price h2, .price li, .price > .btn, .faq h2, details, .end h2, .end .ctas').forEach((el) => {
     el.classList.add('sobe');
     if (el.matches('.flow li, .price li')) el.style.setProperty('--espera', `${[...el.parentElement.children].indexOf(el) * 0.12}s`);
     entrada.observe(el);
