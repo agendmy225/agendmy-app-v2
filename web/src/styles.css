@@ -486,6 +486,10 @@ p { margin: 0; }
 .city-list button { display: flex; width: 100%; justify-content: space-between; padding: 12px 2px; font-size: 15px; text-align: left; }
 .city-list button + button { border-top: 1px solid var(--light-gray); }
 .city-list small { color: var(--light-text); }
+.cat-list button { display: flex; width: 100%; align-items: center; gap: 12px; padding: 8px 2px; font-size: 15px; text-align: left; color: var(--text); }
+.cat-list button + button { border-top: 1px solid var(--light-gray); }
+.cat-list .ic { flex: none; width: 42px; height: 42px; border-radius: 14px; background: #fbe3e8; color: var(--action); display: grid; place-items: center; }
+.cat-list .nm { flex: 1; min-width: 0; }
 .viewer { position: fixed; inset: 0; z-index: 3000; background: rgba(0, 0, 0, 0.92); display: grid; place-items: center; padding: 16px; }
 .viewer img { max-height: 90dvh; border-radius: 6px; }
 .viewer .circle-btn { position: absolute; top: calc(var(--safe-top) + 12px); right: 12px; }

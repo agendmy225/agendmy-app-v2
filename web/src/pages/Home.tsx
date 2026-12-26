@@ -13,7 +13,7 @@ import type { Business } from '../lib/types';
 import { ratingText } from '../lib/format';
 import { BusinessMap } from '../components/LazyMap';
 import { InfoCard } from '../components/BusinessRow';
-import { CitySheet, FilterSheet } from '../components/HomeSheets';
+import { CategorySheet, CitySheet, FilterSheet } from '../components/HomeSheets';
 import { InstallBanner } from '../components/InstallBanner';
 import { BannerCarousel, type Slide } from '../components/BannerCarousel';
 import { watchActiveBanners, type Banner } from '../lib/banners';
@@ -29,7 +29,7 @@ export const Home = () => {
   const { loading, error, categories, place, geo, filters, search, setSearch, category, setCategory } = home;
   const list = useFiltered();
   const nav = useNavigate();
-  const [sheet, setSheet] = useState<'filter' | 'city' | null>(null);
+  const [sheet, setSheet] = useState<'filter' | 'city' | 'cats' | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = useMemo(() => home.businesses.find((b) => b.id === selectedId) || null, [home.businesses, selectedId]);
 
@@ -110,7 +110,7 @@ export const Home = () => {
         ) : (
           <>
             <div className="cats" role="group" aria-label="Categorias">
-              <button className={`cat${!category ? ' active' : ''}`} onClick={() => setCategory(null)}>
+              <button className="cat active" aria-haspopup="dialog" onClick={() => setSheet('cats')}>
                 <span className="ic"><MI n="apps" /></span><span className="nm">Todos</span>
               </button>
               {categories.map((c) => (
@@ -181,6 +181,7 @@ export const Home = () => {
 
       {sheet === 'filter' ? <FilterSheet onClose={() => setSheet(null)} /> : null}
       {sheet === 'city' ? <CitySheet onClose={() => setSheet(null)} /> : null}
+      {sheet === 'cats' ? <CategorySheet onClose={() => setSheet(null)} onPick={(c) => { setCategory(c); scrollToTop(); }} /> : null}
     </div>
   );
 };
