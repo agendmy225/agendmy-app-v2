@@ -26,7 +26,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // PRECO: este e o unico lugar para trocar (a tela do site mostra o que esta aqui).
 // introMonths = 0 cobra fullPrice desde o primeiro mes. Quem ja assina no cartao passa
 // para o preco novo na conferencia diaria: avise os donos antes de publicar a troca.
-const PLAN = { introPrice: 49.9, introMonths: 3, fullPrice: 99.9 };
+const PLAN = { introPrice: 39.9, introMonths: 2, fullPrice: 59.9 };
 const PIX_VALID_MS = 3 * DAY_MS;
 // o cartao e cobrado algumas horas depois do vencimento: espera antes de marcar atraso
 const CARD_SLACK_MS = 2 * DAY_MS;
