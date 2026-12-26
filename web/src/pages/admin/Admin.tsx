@@ -77,7 +77,7 @@ const SECTIONS = [
   ['category', 'Categorias', 'Gerenciar categorias de serviço', '/admin/categorias'],
   ['view-carousel', 'Propagandas', 'Carrossel do topo da tela inicial', '/admin/propagandas'],
   ['verified', 'Selo AgendMy', 'Quem é recomendado e dar ou tirar o selo', '/admin/selo'],
-  ['support-agent', 'Suporte', 'Conversas com os donos', '/admin/suporte'],
+  ['support-agent', 'Suporte', 'Conversas com donos, clientes e profissionais', '/admin/suporte'],
   ['campaign', 'Comunicados', 'Enviar notificações', '/admin/comunicados'],
 ];
 export const AdminPanel = () => (

@@ -2,6 +2,7 @@
 import {
   addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where,
 } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
 import { db } from '../firebase';
 
 export interface ChatMsg { id: string; senderId: string; text: string; createdAt?: { toDate?: () => Date; seconds?: number } }
@@ -38,6 +39,13 @@ export const watchChats = (uid: string, cb: (l: Chat[]) => void) =>
 
 export const watchChat = (id: string, cb: (c: Chat | null) => void) =>
   onSnapshot(doc(db, 'chats', id), (s) => cb(s.exists() ? ({ id: s.id, ...s.data() } as Chat) : null), () => cb(null));
+
+/** Quantas respostas do suporte a pessoa ainda nao leu. */
+export const useSupportUnread = (uid?: string) => {
+  const [n, setN] = useState(0);
+  useEffect(() => (uid ? watchChat(SUPPORT + uid, (c) => setN(Number((c?.unread || {})[uid] || 0))) : setN(0)), [uid]);
+  return n;
+};
 
 export const watchMessages = (chatId: string, cb: (l: ChatMsg[]) => void) =>
   onSnapshot(query(collection(db, 'chats', chatId, 'messages'), orderBy('createdAt', 'asc')),
@@ -81,6 +89,22 @@ export const userName = (uid: string) => {
     }).catch(() => ''));
   }
   return names.get(uid)!;
+};
+
+export type SupportKind = 'client' | 'professional' | 'owner';
+const kinds = new Map<string, Promise<SupportKind>>();
+/** Tipo da conta de quem fala com o suporte (sem tipo no cadastro = cliente). */
+export const supportKind = (uid: string) => {
+  if (!kinds.has(uid)) {
+    kinds.set(uid, getDoc(doc(db, 'users', uid)).then((s): SupportKind => {
+      const t = s.get('userType');
+      return t === 'owner' || t === 'professional' ? t : 'client';
+    }).catch((): SupportKind => {
+      kinds.delete(uid); // sem internet: tenta de novo na proxima vez
+      return 'client';
+    }));
+  }
+  return kinds.get(uid)!;
 };
 
 export const msgDate = (v: unknown): Date | null => {
