@@ -61,6 +61,15 @@ a { color: inherit; }
 .flow h3 { font: 700 26px/1.2 'Baloo 2', sans-serif; color: var(--red); }
 .flow .phone { width: min(290px, 100%); height: 470px; overflow: hidden; border-radius: 36px 36px 0 0; padding-bottom: 0; }
 
+.map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 64px; background: var(--wine); color: #fff; padding-right: 0; }
+.map > div { padding-block: 80px; }
+.map p { margin: 18px 0 30px; font-size: 19px; color: #ffdfe3; }
+.map dl { display: grid; gap: 20px; }
+.map dd { color: #ffdfe3; }
+.map figure { position: relative; min-height: 420px; }
+.map img { position: absolute; inset: 0; height: 100%; object-fit: cover; }
+.map figcaption { position: absolute; right: 0; bottom: 0; padding: 4px 10px; background: rgba(255, 255, 255, .88); color: var(--ink); font-size: 13px; }
+
 .how { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 88px; align-items: center; padding-block: 88px; }
 .how ol { list-style: none; counter-reset: n; margin-top: 36px; }
 .how li { counter-increment: n; position: relative; padding: 0 0 32px 72px; }
@@ -114,6 +123,10 @@ footer nav { display: flex; flex-wrap: wrap; gap: 4px 22px; }
   .flow { padding-top: 60px; }
   .flow ol { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; }
   .flow li { flex: 0 0 min(270px, 74vw); scroll-snap-align: start; }
+  .map { grid-template-columns: minmax(0, 1fr); gap: 0; padding-inline: 0; }
+  .map > div { padding: 60px 20px 40px; }
+  .map p { font-size: 18px; }
+  .map figure { min-height: 0; aspect-ratio: 1 / 1; }
   .how { grid-template-columns: minmax(0, 1fr); gap: 48px; padding-block: 60px; }
   .how .phone { order: 1; width: min(270px, 76%); margin-inline: auto; }
   .how li { padding-left: 62px; }
