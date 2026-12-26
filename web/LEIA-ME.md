@@ -29,3 +29,4 @@ Sem ele, o site usa a chave do Android como reserva.
 - /e/ID/agendar/SERV   agendar um serviço
 - /agendamentos        agendamentos do cliente
 - /conta               conta e instalar o app
+- /conheca             página de apresentação para donos (conheca/index.html e src/conheca/conheca.css)
