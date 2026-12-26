@@ -14,8 +14,9 @@ import {
 import { normalizeText } from '../../lib/cityLocation';
 import { recalcRatings } from '../../lib/reviews';
 import { fmtDate, subscriptionView, type SubView } from '../../lib/subscription';
+import { useLiveReload } from '../../lib/live';
 import {
-  countDevices, getAllBusinesses, getAllReviews, getAllUsers, getAnalytics, moveCategory, saveCategory, sendAnnouncement,
+  allAppointments, allBusinesses, allReviews, allUsers, countDevices, getAllBusinesses, getAllReviews, getAllUsers, getAnalytics, moveCategory, saveCategory, sendAnnouncement,
   setCategoryActive, updateBiz, watchAllCategories, watchAnnouncements,
   type AdminAnn, type AdminBiz, type AdminReview, type AdminUser, type Analytics, type Audience, type RankItem,
 } from '../../lib/admin';
@@ -100,9 +101,11 @@ export const AdminEstablishments = () => {
   const [list, setList] = useState<AdminBiz[] | null>(null);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  useEffect(() => {
-    getAllBusinesses().then(setList).catch(() => setList([]));
+  const load = useCallback(() => {
+    getAllBusinesses().then(setList).catch(() => setList((l) => l || []));
   }, []);
+  useEffect(load, [load]);
+  useLiveReload(() => [allBusinesses()], load);
   const toggle = async (b: AdminBiz) => {
     if (!window.confirm(`Deseja ${b.active ? 'desativar' : 'ativar'} o estabelecimento "${b.name}"?`)) return;
     setBusy(b.id);
@@ -170,6 +173,7 @@ export const AdminOverdue = () => {
   useEffect(() => {
     load().catch(() => setRows([]));
   }, [load]);
+  useLiveReload(() => [allBusinesses(), allUsers()], () => { load().catch(() => undefined); });
   const run = async (r: ORow, msg: string, data: Record<string, unknown>) => {
     if (!window.confirm(msg)) return;
     setBusy(r.b.id);
@@ -236,9 +240,11 @@ export const AdminUsers = () => {
   const [list, setList] = useState<AdminUser[] | null>(null);
   const [q, setQ] = useState('');
   const [f, setF] = useState<UF>('all');
-  useEffect(() => {
-    getAllUsers().then(setList).catch(() => setList([]));
+  const load = useCallback(() => {
+    getAllUsers().then(setList).catch(() => setList((l) => l || []));
   }, []);
+  useEffect(load, [load]);
+  useLiveReload(() => [allUsers()], load);
   const all = list || [];
   const n = (k: UF) => (k === 'all' ? all.length : all.filter((u) => u.userType === k).length);
   const t = normalizeText(q);
@@ -294,6 +300,7 @@ export const AdminAnalytics = () => {
     getAnalytics().then((d) => { setData(d); setErr(false); }).catch(() => setErr(true)).finally(() => setBusy(false));
   }, []);
   useEffect(load, [load]);
+  useLiveReload(() => [allBusinesses(), allUsers(), allAppointments()], load);
   return (
     <AdminGate>
       <Header icon="insights" title="Analytics" sub="Visão geral do AgendMy" />
@@ -358,9 +365,10 @@ export const AdminReviews = () => {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const load = useCallback(() => {
-    getAllReviews().then((l) => { setList(l); setErr(false); }).catch(() => { setErr(true); setList([]); });
+    getAllReviews().then((l) => { setList(l); setErr(false); }).catch(() => { setErr(true); setList((l) => l || []); });
   }, []);
   useEffect(load, [load]);
+  useLiveReload(() => [allReviews(), allBusinesses()], load);
   const setStatus = async (r: AdminReview, status: 'approved' | 'rejected') => {
     if (!window.confirm(status === 'approved'
       ? `Colocar no ar a avaliação de ${r.userName} em "${r.businessName}"? As estrelas dela entram na nota.`
@@ -433,13 +441,15 @@ export const AdminCategories = () => {
   const [form, setForm] = useState<{ id?: string; name: string; icon: string } | null>(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => watchAllCategories((l, db0) => { setCats(l); setFromDb(db0); }), []);
-  useEffect(() => {
+  const loadCounts = useCallback(() => {
     getAllBusinesses().then((l) => {
       const m = new Map<string, number>();
       l.forEach((b) => b.category && m.set(b.category, (m.get(b.category) || 0) + 1));
       setCounts(m);
     }).catch(() => undefined);
   }, []);
+  useEffect(loadCounts, [loadCounts]);
+  useLiveReload(() => [allBusinesses()], loadCounts);
   const list = cats || [];
   const act = async (id: string, fn: () => Promise<unknown>, msg: string) => {
     setBusy(id);
@@ -535,6 +545,9 @@ export const AdminSeals = () => {
       })
       .catch(() => { setErr(true); setRows([]); });
   }, []);
+  useLiveReload(() => [allBusinesses(), allAppointments(), allReviews()], () => {
+    loadSealRows().then((l) => { setRows(l); setErr(false); }).catch(() => undefined);
+  });
   const change = async (r: SealRow, mode: SealMode) => {
     if (mode === r.mode) return;
     setBusy(r.b.id);
@@ -606,9 +619,11 @@ export const AdminBanners = () => {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   useEffect(() => watchBanners((l) => { setList(l); setFailed(false); }, () => { setList([]); setFailed(true); }), []);
-  useEffect(() => {
+  const loadBizs = useCallback(() => {
     getAllBusinesses().then((l) => setBizs(l.filter((b) => b.active))).catch(() => undefined);
   }, []);
+  useEffect(loadBizs, [loadBizs]);
+  useLiveReload(() => [allBusinesses()], loadBizs);
   const all = list || [];
   const bizName = (l: string) => bizs.find((b) => `/e/${b.id}` === l)?.name;
   const linkText = (l: string) => {

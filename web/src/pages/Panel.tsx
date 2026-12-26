@@ -4,7 +4,7 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import type { AppointmentStatus, Professional, Service } from '../lib/types';
 import { createWalkIn, isOverdue, overdueText, reschedule, setStatus, useStaffAppointments, useStaffContext, type StaffAppt } from '../lib/staff';
-import { getServices } from '../lib/data';
+import { watchServices } from '../lib/data';
 import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, professionalsForService, shortDate, whatsappUrl } from '../lib/format';
 import { parseDateKey, parseDurationMin, resolveDayWindow, toDateKey, todayKey } from '../lib/schedule';
 import { Avatar, MI, Sheet, Spinner, toast } from '../components/ui';
@@ -438,7 +438,7 @@ const MoveSheet = ({ appt, professional, business, onClose }: {
       <h2>Remarcar</h2>
       <p><strong>{appt.clientName}</strong>, {appt.serviceName}. Hoje está em {shortDate(appt.date)}, {appt.time}.</p>
       <SlotPicker professional={professional} business={business} durationMin={parseDurationMin(appt.duration)}
-        ignoreAppointmentId={appt.id} date={date} time={time} onChange={(d, t) => { setDate(d); setTime(t); }} />
+        ignoreAppointmentId={appt.id} paused={busy} date={date} time={time} onChange={(d, t) => { setDate(d); setTime(t); }} />
       <div className="actions">
         <button className="btn ghost" disabled={busy} onClick={onClose}>Voltar</button>
         <button className="btn" disabled={!date || !time || busy} onClick={save}>{busy ? 'Salvando…' : 'Remarcar'}</button>
@@ -466,7 +466,7 @@ const WalkInSheet = (p: {
   const [address, setAddress] = useState('');
 
   useEffect(() => {
-    getServices(p.businessId).then(setServices).catch(() => setServices([]));
+    return watchServices(p.businessId, setServices, () => setServices([]));
   }, [p.businessId]);
 
   const pro = p.professionals.find((x) => x.id === proId) || null;
@@ -538,7 +538,7 @@ const WalkInSheet = (p: {
             </label>
           ) : null}
           {service ? (
-            <SlotPicker professional={pro} business={p.business} durationMin={parseDurationMin(service.duration)} home={!!offer && inHome}
+            <SlotPicker professional={pro} business={p.business} durationMin={parseDurationMin(service.duration)} home={!!offer && inHome} paused={busy}
               date={date} time={time} onChange={(d, t) => { setDate(d); setTime(t); }} />
           ) : null}
         </>

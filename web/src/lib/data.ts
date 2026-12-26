@@ -1,8 +1,9 @@
 // Leitura e escrita no Firestore: mesmas colecoes e regras do aplicativo.
 import {
-  collection, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where,
+  collection, doc, getDoc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where,
 } from 'firebase/firestore';
 import { db, getFunctionsSP } from '../firebase';
+import { watchList } from './live';
 import type { Appointment, Business, Category, HomeVisit, Professional, Review, Service, TransportInfo } from './types';
 
 type Raw = Record<string, any>;
@@ -31,40 +32,41 @@ export const mapBusiness = (id: string, data: Raw): Business => {
 
 export const isBookable = (b: Business) => b.active !== false && b.suspendedForPayment !== true;
 
-export const getActiveBusinesses = async (max = 100): Promise<Business[]> => {
-  const snap = await getDocs(query(collection(db, 'businesses'), where('active', '==', true), orderBy('createdAt', 'desc'), limit(max)));
-  return snap.docs.map((s) => mapBusiness(s.id, s.data())).filter((b) => b.suspendedForPayment !== true);
-};
+/** Estabelecimentos da tela inicial em tempo real. fromCache: sem internet, veio do aparelho. */
+export const watchActiveBusinesses = (max: number, cb: (l: Business[], fromCache: boolean) => void, onErr: () => void) =>
+  watchList(query(collection(db, 'businesses'), where('active', '==', true), orderBy('createdAt', 'desc'), limit(max)),
+    (snap) => cb(snap.docs.map((s) => mapBusiness(s.id, s.data())).filter((b) => b.suspendedForPayment !== true), snap.metadata.fromCache), onErr);
 
 export const getBusiness = async (id: string): Promise<Business | null> => {
   const s = await getDoc(doc(db, 'businesses', id));
   return s.exists() ? mapBusiness(s.id, s.data()) : null;
 };
 
-export const getServices = async (businessId: string): Promise<Service[]> => {
-  const snap = await getDocs(query(collection(db, 'businesses', businessId, 'services'), where('active', '==', true), orderBy('name')));
-  return snap.docs.map((s) => ({ id: s.id, ...s.data() }) as Service);
-};
+export const watchBusiness = (id: string, cb: (b: Business | null) => void) =>
+  onSnapshot(doc(db, 'businesses', id), (s) => cb(s.exists() ? mapBusiness(s.id, s.data()) : null), () => cb(null));
+
+/** Servicos ativos em tempo real (preco, promocao, servico novo). */
+export const watchServices = (businessId: string, cb: (list: Service[]) => void, onErr?: () => void) =>
+  watchList(query(collection(db, 'businesses', businessId, 'services'), where('active', '==', true), orderBy('name')),
+    (snap) => cb(snap.docs.map((s) => ({ id: s.id, ...s.data() }) as Service)), onErr);
 
 export const getService = async (businessId: string, serviceId: string): Promise<Service | null> => {
   const s = await getDoc(doc(db, 'businesses', businessId, 'services', serviceId));
   return s.exists() ? ({ id: s.id, ...s.data() } as Service) : null;
 };
 
-export const getProfessionals = async (businessId: string): Promise<Professional[]> => {
-  const snap = await getDocs(query(collection(db, 'professionals'), where('businessId', '==', businessId), where('active', '==', true), orderBy('name')));
-  return snap.docs.map((s) => ({ id: s.id, ...s.data() }) as Professional);
-};
+export const watchService = (businessId: string, serviceId: string, cb: (s: Service | null) => void) =>
+  onSnapshot(doc(db, 'businesses', businessId, 'services', serviceId),
+    (s) => cb(s.exists() ? ({ id: s.id, ...s.data() } as Service) : null), () => cb(null));
 
 /** Profissionais em tempo real: foto de perfil e galeria mudam sozinhas na pagina aberta. */
-export const watchProfessionals = (businessId: string, cb: (list: Professional[]) => void) =>
-  onSnapshot(query(collection(db, 'professionals'), where('businessId', '==', businessId), where('active', '==', true), orderBy('name')),
-    (snap) => cb(snap.docs.map((s) => ({ id: s.id, ...s.data() }) as Professional)), () => undefined);
+export const watchProfessionals = (businessId: string, cb: (list: Professional[]) => void, onErr?: () => void) =>
+  watchList(query(collection(db, 'professionals'), where('businessId', '==', businessId), where('active', '==', true), orderBy('name')),
+    (snap) => cb(snap.docs.map((s) => ({ id: s.id, ...s.data() }) as Professional)), onErr);
 
-export const getReviews = async (businessId: string, max = 20): Promise<Review[]> => {
-  const snap = await getDocs(query(collection(db, 'businesses', businessId, 'reviews'), where('status', '==', 'approved'), orderBy('date', 'desc'), limit(max)));
-  return snap.docs.map((s) => ({ id: s.id, ...s.data() }) as Review);
-};
+export const watchReviews = (businessId: string, max: number, cb: (list: Review[]) => void) =>
+  watchList(query(collection(db, 'businesses', businessId, 'reviews'), where('status', '==', 'approved'), orderBy('date', 'desc'), limit(max)),
+    (snap) => cb(snap.docs.map((s) => ({ id: s.id, ...s.data() }) as Review)));
 
 export const DEFAULT_CATEGORIES: Category[] = [
   ['saloes-beleza', 'Salões de Beleza', 'content-cut'], ['barbearias', 'Barbearias', 'storefront'], ['estetica', 'Estética', 'spa'],
@@ -73,21 +75,17 @@ export const DEFAULT_CATEGORIES: Category[] = [
   ['manicure', 'Manicure/Pedicure', 'colorize'],
 ].map(([id, name, icon], i) => ({ id, name, icon, order: i + 1, active: true }));
 
-export const getCategories = async (): Promise<Category[]> => {
-  try {
-    const snap = await getDocs(collection(db, 'categories'));
-    if (snap.empty) return DEFAULT_CATEGORIES;
-    return snap.docs
+export const watchCategories = (cb: (l: Category[]) => void) =>
+  watchList(collection(db, 'categories'), (snap) => {
+    if (snap.empty) return cb(DEFAULT_CATEGORIES);
+    return cb(snap.docs
       .map((s) => {
         const d = s.data();
         return { id: s.id, name: d.name || s.id, order: Number(d.order) || 999, active: d.active !== false, icon: d.icon || 'category' };
       })
       .filter((c) => c.active)
-      .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
-  } catch {
-    return DEFAULT_CATEGORIES;
-  }
-};
+      .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)));
+  }, () => cb(DEFAULT_CATEGORIES));
 
 /** Agendamentos do cliente em tempo real. */
 export const watchMyAppointments = (uid: string, cb: (list: Appointment[]) => void, onErr: (e: unknown) => void) =>

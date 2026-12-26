@@ -4,7 +4,7 @@ import {
   browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail,
   setPersistence, signInWithEmailAndPassword, signOut, updateProfile, type User,
 } from 'firebase/auth';
-import { addDoc, collection, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc, type DocumentData } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { stopManaging, useManaged } from './lib/adminView';
 
@@ -28,20 +28,21 @@ interface AuthValue {
 
 const Ctx = createContext<AuthValue | null>(null);
 
+const toProfile = (u: User, d: DocumentData): Profile => ({
+  uid: u.uid,
+  name: d.name || u.displayName || '',
+  email: d.email || u.email || '',
+  phone: d.phone || '',
+  userType: d.userType,
+  businessId: d.businessId || undefined,
+  professionalId: d.professionalId || undefined,
+  role: d.role === 'admin' ? 'admin' : undefined,
+  photoURL: d.photoURL || u.photoURL || undefined,
+});
+
 const loadProfile = async (u: User): Promise<Profile> => {
   const s = await getDoc(doc(db, 'users', u.uid)).catch(() => null);
-  const d = s && s.exists() ? s.data() : {};
-  return {
-    uid: u.uid,
-    name: d.name || u.displayName || '',
-    email: d.email || u.email || '',
-    phone: d.phone || '',
-    userType: d.userType,
-    businessId: d.businessId || undefined,
-    professionalId: d.professionalId || undefined,
-    role: d.role === 'admin' ? 'admin' : undefined,
-    photoURL: d.photoURL || u.photoURL || undefined,
-  };
+  return toProfile(u, s && s.exists() ? s.data() : {});
 };
 
 const LAST_TYPE_KEY = 'agendmy:lastUserType';
@@ -83,6 +84,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setProfile((prev) => (prev && prev.uid === u.uid && ((prev.name && !p.name) || (prev.userType && !p.userType)) ? prev : p));
     setReady(true);
   }), []);
+
+  // nome, foto e vinculo da conta em tempo real (trocados em outro aparelho ou pelo Admin).
+  // So atualiza um perfil ja carregado: no meio do cadastro, quem manda e o proprio cadastro.
+  useEffect(() => {
+    if (!user) return undefined;
+    return onSnapshot(doc(db, 'users', user.uid), (s) => {
+      if (!s.exists()) return;
+      const p = toProfile(user, s.data());
+      setProfile((prev) => (!prev || prev.uid !== p.uid || !prev.userType || !p.userType
+        || JSON.stringify(prev) === JSON.stringify(p) ? prev : p));
+    }, () => undefined);
+  }, [user]);
 
   const login = async (email: string, password: string, opts: { remember?: boolean; type?: UserType } = {}): Promise<Profile> => {
     await setPersistence(auth, opts.remember === false ? browserSessionPersistence : browserLocalPersistence).catch(() => undefined);

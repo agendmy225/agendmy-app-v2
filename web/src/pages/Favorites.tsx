@@ -2,12 +2,22 @@
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { useFavorites } from '../lib/client';
+import { useHome } from '../lib/home';
 import { Img, MI, Spinner } from '../components/ui';
 
 export const Favorites = () => {
   const { user, ready } = useAuth();
   const nav = useNavigate();
-  const list = useFavorites(user?.uid);
+  const saved = useFavorites(user?.uid);
+  const { businesses } = useHome();
+  // o favorito guarda uma copia de quando foi salvo: mostra a foto, o nome e a nota de agora
+  const list = saved && saved.map((f) => {
+    const b = businesses.find((x) => x.id === f.businessId);
+    return b ? {
+      ...f, businessName: b.name || f.businessName, businessImage: b.imageUrl || b.coverImage || b.logo || f.businessImage,
+      businessRating: Number(b.rating) || 0, businessAddress: b.address || '',
+    } : f;
+  });
   if (!ready) return <Spinner />;
   if (!user) return <Navigate to="/entrar?volta=%2Ffavoritos" replace />;
   return (

@@ -1,7 +1,7 @@
 // Estado da tela inicial: estabelecimentos, cidade do cliente e filtros.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Business, Category } from './types';
-import { getActiveBusinesses, getCategories } from './data';
+import { watchActiveBusinesses, watchCategories } from './data';
 import {
   DEFAULT_FILTERS, applyExtraFilters, filterByScope, getCityFromCoordinates, normalizeText, type BusinessFilters,
 } from './cityLocation';
@@ -84,24 +84,33 @@ export const HomeProvider = ({ children }: { children: ReactNode }) => {
   const [category, setCategory] = useState<string | null>(null);
   const [filters, setFiltersState] = useState<BusinessFilters>(() => read('agendmy.filters', DEFAULT_FILTERS));
 
-  const load = useCallback(() => {
+  // em tempo real: estabelecimento, foto, nota ou promocao nova aparece sem recarregar
+  const [attempt, setAttempt] = useState(0);
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  useEffect(() => {
     setError(null);
-    getActiveBusinesses(500)
-      .then((l) => {
-        setBusinesses(l);
-        write('agendmy.cache.biz', l);
-      })
-      .catch(() => {
-        if (!read<Business[]>('agendmy.cache.biz', []).length) setError('Não foi possível carregar os estabelecimentos. Verifique a internet e tente de novo.');
-      })
-      .finally(() => setLoading(false));
-    getCategories().then((c) => {
+    const saved = () => read<Business[]>('agendmy.cache.biz', []).length > 0;
+    const fail = () => {
+      if (!saved()) setError('Não foi possível carregar os estabelecimentos. Verifique a internet e tente de novo.');
+      setLoading(false);
+    };
+    const stopBiz = watchActiveBusinesses(500, (l, fromCache) => {
+      // sem internet: fica a ultima lista completa que este aparelho viu
+      if (fromCache && (saved() || !l.length)) return fail();
+      setBusinesses(l);
+      setError(null);
+      setLoading(false);
+      if (!fromCache) write('agendmy.cache.biz', l);
+    }, fail);
+    const stopCats = watchCategories((c) => {
       setCategories(c);
       write('agendmy.cache.cat', c);
     });
-  }, []);
-
-  useEffect(load, [load]);
+    return () => {
+      stopBiz();
+      stopCats();
+    };
+  }, [attempt]);
 
   const savePlace = (p: Place) => {
     setPlace(p);
@@ -164,7 +173,7 @@ export const HomeProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const value: HomeValue = {
-    businesses, loading, error, categories, place, geo, filters, setFilters, locate, chooseCity, cities, reload: load,
+    businesses, loading, error, categories, place, geo, filters, setFilters, locate, chooseCity, cities, reload,
     search, setSearch, category, setCategory,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
