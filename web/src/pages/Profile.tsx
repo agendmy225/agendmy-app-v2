@@ -6,7 +6,7 @@ import { doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { useAuth } from '../auth';
 import { MI, Spinner, toast } from '../components/ui';
-import { openSupportChat } from '../lib/chat';
+import { openSupportChat, useSupportUnread } from '../lib/chat';
 import { friendlyError } from '../lib/format';
 import { useImage } from '../lib/images';
 import { pickFile, prepareImage, uploadBlob } from '../lib/upload';
@@ -136,7 +136,9 @@ export const Support = () => {
   const { profile } = useAuth();
   const nav = useNavigate();
   const [opening, setOpening] = useState(false);
-  const canChat = profile?.userType === 'owner' && profile.role !== 'admin';
+  // dono, cliente e profissional conversam com o suporte; o admin e o proprio suporte
+  const canChat = !!profile && profile.role !== 'admin';
+  const unread = useSupportUnread(canChat ? profile.uid : undefined);
   const chat = async () => {
     if (!profile) return;
     setOpening(true);
@@ -165,7 +167,7 @@ export const Support = () => {
       <div className="screen-header" style={{ background: '#fff' }}><Back to={back} /><h1>Suporte</h1></div>
       <div className="form-page">
         {canChat ? (
-          <button className="btn block" style={{ gap: 8, marginBottom: 20 }} disabled={opening} onClick={chat}><MI n="support-agent" size={20} /> {opening ? 'Abrindo…' : 'Conversar com o suporte'}</button>
+          <button className="btn block" style={{ gap: 8, marginBottom: 20 }} disabled={opening} onClick={chat}><MI n="support-agent" size={20} /> {opening ? 'Abrindo…' : 'Conversar com o suporte'}{unread ? <span className="menu-badge" style={{ background: '#fff', color: 'var(--primary)' }}>{unread > 99 ? '99+' : unread}</span> : null}</button>
         ) : null}
         <h2 className="form-title" style={{ marginTop: 0 }}>Como podemos ajudar?</h2>
         <p className="hint" style={{ marginBottom: 12, fontSize: 14 }}>Selecione um tópico abaixo ou entre em contato diretamente conosco.</p>

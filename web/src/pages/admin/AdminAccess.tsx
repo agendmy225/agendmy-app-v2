@@ -1,6 +1,6 @@
 // Painel Admin: ficha do estabelecimento, login das pessoas e conversas de suporte.
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { doc, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../auth';
@@ -8,7 +8,7 @@ import { MI, Sheet, Spinner, toast } from '../../components/ui';
 import { updateBiz } from '../../lib/admin';
 import { startManaging } from '../../lib/adminView';
 import { accountError, changeEmail, changePassword, getAccount, randomPassword, type AccountInfo } from '../../lib/accounts';
-import { isSupportChat, msgDate, openSupportChat, watchChats, type Chat } from '../../lib/chat';
+import { isSupportChat, msgDate, openSupportChat, supportKind, watchChats, type Chat, type SupportKind } from '../../lib/chat';
 import { featuredModeOf, isFeatured, setFeaturedMode, type FeaturedMode } from '../../lib/featured';
 import { friendlyError, ratingText } from '../../lib/format';
 import { subscriptionView } from '../../lib/subscription';
@@ -279,18 +279,48 @@ export const AdminBusiness = () => {
 };
 
 // ---------------- Suporte ----------------
+const SUPPORT_TABS: [SupportKind, string, string][] = [
+  ['client', 'clientes', 'Clientes'],
+  ['owner', 'donos', 'Donos'],
+  ['professional', 'profissionais', 'Profissionais'],
+];
+
 export const AdminSupport = () => {
   const { user } = useAuth();
   const [list, setList] = useState<Chat[] | null>(null);
   useEffect(() => (user ? watchChats(user.uid, (l) => setList(l.filter((c) => isSupportChat(c.id)))) : undefined), [user]);
+  // a aba fica no endereco: ao voltar de uma conversa, continua na mesma
+  const [params, setParams] = useSearchParams();
+  const tab = SUPPORT_TABS.find((t) => t[1] === params.get('aba'))?.[0] || 'client';
+  const [kinds, setKinds] = useState<Record<string, SupportKind>>({});
+  useEffect(() => {
+    let on = true;
+    const ids = [...new Set((list || []).map((c) => c.ownerId || ''))].filter(Boolean);
+    if (list) Promise.all(ids.map(async (id) => [id, await supportKind(id)] as const)).then((r) => on && setKinds(Object.fromEntries(r)));
+    return () => { on = false; };
+  }, [list]);
+  const loading = !list || list.some((c) => c.ownerId && !kinds[c.ownerId]);
+  const isNew = (c: Chat) => !!user && Number((c.unread || {})[user.uid]) > 0;
+  const of = (k: SupportKind) => (list || []).filter((c) => (kinds[c.ownerId || ''] || 'client') === k);
+  const shown = of(tab);
   const time = (c: Chat) => msgDate(c.lastMessage?.createdAt || c.updatedAt)?.getTime() || 0;
-  const unread = (list || []).filter((c) => user && Number((c.unread || {})[user.uid]) > 0).length;
+  const unread = (list || []).filter(isNew).length;
   return (
     <AdminGate>
-      <Header icon="support-agent" title="Suporte" sub={unread ? `${unread} conversa(s) com mensagem nova` : 'Conversas com os donos'} />
-      <p className="hint" style={{ padding: '12px 16px' }}>Para começar uma conversa, abra o <Link className="link-btn" to="/admin/estabelecimentos">estabelecimento</Link> e toque em Enviar mensagem.</p>
-      {list === null || !user ? <Spinner /> : !list.length ? <p className="empty-text">Nenhuma conversa ainda.</p>
-        : [...list].sort((a, b) => time(b) - time(a)).map((c) => <ChatRow key={c.id} c={c} me={user.uid} isClient={false} />)}
+      <Header icon="support-agent" title="Suporte" sub={unread ? `${unread} conversa(s) com mensagem nova` : 'Donos, clientes e profissionais'} />
+      <div className="tabs2" role="tablist">
+        {SUPPORT_TABS.map(([k, slug, label]) => {
+          const n = loading ? 0 : of(k).filter(isNew).length;
+          return (
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setParams({ aba: slug }, { replace: true })}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{label}{n ? <span className="menu-badge">{n > 99 ? '99+' : n}</span> : null}</span>
+            </button>
+          );
+        })}
+      </div>
+      {tab === 'owner' ? <p className="hint" style={{ display: 'block', padding: '12px 16px' }}>Para começar uma conversa, abra o <Link className="link-btn" style={{ display: 'inline' }} to="/admin/estabelecimentos">estabelecimento</Link> e toque em Enviar mensagem.</p> : null}
+      {loading || !user ? <Spinner /> : !shown.length ? <p className="empty-text">Nenhuma conversa ainda.</p>
+        : [...shown].sort((a, b) => time(b) - time(a)).map((c) => <ChatRow key={c.id} c={c} me={user.uid} isClient={false} />)}
     </AdminGate>
   );
 };

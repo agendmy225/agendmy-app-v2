@@ -112,7 +112,7 @@ export const Account = () => {
         <MenuItem icon="favorite" label="Favoritos" to="/favoritos" />
         <MenuItem icon="chat" label="Minhas Conversas" to="/mensagens" badge={unread} />
         <MenuItem icon="schedule" label="Meus Agendamentos" to="/agendamentos" />
-        <MenuItem icon="help-outline" label="Suporte" to="/suporte" />
+        <MenuItem icon="help-outline" label="Suporte" sub="Fale direto com a nossa equipe" to="/suporte" />
         <CommonMenu />
       </div>
       <button className="logout-btn" onClick={leave}>Sair da Conta</button>

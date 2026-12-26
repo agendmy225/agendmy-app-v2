@@ -1,5 +1,7 @@
 // Profissional: Meus Horarios e Perfil (iguais as abas do app).
 import { useState } from 'react';
+import { useAuth } from '../auth';
+import { useSupportUnread } from '../lib/chat';
 import { useLeave } from '../lib/leave';
 import { StaffGate } from '../components/StaffGate';
 import { AboutEditor, changeProPhoto, PortfolioEditor, ScheduleEditor } from '../components/ProEditors';
@@ -107,6 +109,8 @@ const PortfolioCard = ({ pro, onEdit, onView }: { pro: Professional; onEdit: () 
 };
 
 export const MyArea = () => {
+  const { user } = useAuth();
+  const supportUnread = useSupportUnread(user?.uid);
   const leave = useLeave();
   const [sheet, setSheet] = useState<'portfolio' | 'view' | 'about' | 'link' | null>(null);
   return (
@@ -122,7 +126,7 @@ export const MyArea = () => {
             <MenuItem icon="storefront" label="Página do estabelecimento" sub={business.name} to={`/e/${business.id}`} />
             <MenuItem icon="campaign" label="Comunicados" to="/comunicados" />
             <MenuItem icon="edit" label="Editar Perfil" sub="Nome, telefone, e-mail e senha" to="/editar-perfil" />
-            <MenuItem icon="help-outline" label="Suporte" to="/suporte" />
+            <MenuItem icon="help-outline" label="Suporte" sub="Fale direto com a nossa equipe" to="/suporte" badge={supportUnread} />
             <CommonMenu />
           </div>
           <button className="logout-btn" onClick={leave}>Sair da Conta</button>
