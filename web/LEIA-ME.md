@@ -14,7 +14,7 @@ O código do aplicativo (src/, android/, ios/) não é usado nem alterado por es
 
     firebase deploy --only hosting
 
-Endereço: https://agendmy-b7ed5.web.app
+Endereço: https://agendmy.com.br
 
 ## Configuração do Firebase
 

@@ -17,7 +17,7 @@ const PERIODS: [Period, string][] = [
 const brl = (v: number) => `R$ ${(Number(v) || 0).toFixed(2).replace('.', ',')}`;
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const fmt = (d: string) => parseDateKey(d).toLocaleDateString('pt-BR');
-const SITE = 'https://agendmy-b7ed5.web.app';
+const SITE = 'https://agendmy.com.br';
 
 const range = (p: Period, a: string, b: string) => {
   const n = new Date();
