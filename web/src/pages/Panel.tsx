@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import type { AppointmentStatus, Professional, Service } from '../lib/types';
-import { createWalkIn, isOverdue, overdueText, reschedule, setStatus, useStaffAppointments, useStaffContext, type StaffAppt } from '../lib/staff';
+import { createWalkIn, isOverdue, overdueText, reschedule, setStatus, showsProEarnings, useStaffAppointments, useStaffContext, type StaffAppt } from '../lib/staff';
 import { watchServices } from '../lib/data';
 import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, professionalsForService, shortDate, whatsappUrl } from '../lib/format';
 import { parseDateKey, parseDurationMin, resolveDayWindow, toDateKey, todayKey } from '../lib/schedule';
@@ -135,6 +135,8 @@ export const Panel = () => {
     return <div className="empty" style={{ paddingTop: 80 }}><p>{isOwner ? 'Nenhum estabelecimento encontrado. Crie seu estabelecimento em Meu Negócio.' : 'Você ainda não está ligado a um estabelecimento.'}</p></div>;
   }
   const business = ctx.business;
+  // o dono sempre ve os valores; o profissional so se o dono deixar
+  const showSums = isOwner || showsProEarnings(business);
 
   const runAction = async () => {
     if (!action) return;
@@ -285,7 +287,7 @@ export const Panel = () => {
         <div className="day-sum">
           <div className="nums">
             <div><b>{todays.length}</b><span>{todays.length === 1 ? 'atendimento hoje' : 'atendimentos hoje'}</span></div>
-            <div><b>{brl(todays.reduce((s, a) => s + (Number(a.price) || 0), 0))}</b><span>previsto para hoje</span></div>
+            {showSums ? <div><b>{brl(todays.reduce((s, a) => s + (Number(a.price) || 0), 0))}</b><span>previsto para hoje</span></div> : null}
           </div>
           <div className="next">
             <MI n="schedule" size={18} />
@@ -313,13 +315,13 @@ export const Panel = () => {
       {error ? <div className="notice err">{error}</div> : null}
       {overdue.length > 0 && filter !== 'overdue' ? (
         <div className="notice overdue">
-          <b>Atendimentos sem finalizar.</b> {overdueText(overdue.length, overdueValue)}{' '}
+          <b>Atendimentos sem finalizar.</b> {overdueText(overdue.length, showSums ? overdueValue : null)}{' '}
           <button className="link-btn" onClick={() => { setView('lista'); setFilter('overdue'); }}>Finalizar agora</button>
         </div>
       ) : null}
       {filter === 'overdue' && view === 'lista' && overdue.length > 0 ? (
         <div className="notice overdue">
-          Estes atendimentos já passaram. Toque em <b>Concluir</b> se o cliente foi atendido (o valor entra na soma da semana e do mês) ou em <b>Não veio</b> se ele faltou.
+          Estes atendimentos já passaram. Toque em <b>Concluir</b> se o cliente foi atendido{showSums ? ' (o valor entra na soma da semana e do mês)' : ''} ou em <b>Não veio</b> se ele faltou.
           {overdue.length > 1 ? <div style={{ marginTop: 8 }}><button className="abtn ok" onClick={() => setBulk(true)}>Concluir todos ({overdue.length})</button></div> : null}
         </div>
       ) : null}
@@ -394,7 +396,7 @@ export const Panel = () => {
       {bulk ? (
         <Sheet onClose={() => !busy && setBulk(false)} label="Concluir todos">
           <h2>Concluir {overdue.length} atendimentos?</h2>
-          <p style={{ textAlign: 'center' }}>Todos os atendimentos que já passaram serão marcados como concluídos e {brl(overdueValue)} entra na receita. Se algum cliente faltou, marque ele como <b>Não veio</b> antes.</p>
+          <p style={{ textAlign: 'center' }}>Todos os atendimentos que já passaram serão marcados como concluídos{showSums ? ` e ${brl(overdueValue)} entra na receita` : ''}. Se algum cliente faltou, marque ele como <b>Não veio</b> antes.</p>
           <div className="actions">
             <button className="btn ghost" disabled={busy} onClick={() => setBulk(false)}>Voltar</button>
             <button className="btn ok" disabled={busy} onClick={runBulk}>{busy ? 'Salvando…' : 'Concluir todos'}</button>

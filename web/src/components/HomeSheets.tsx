@@ -87,3 +87,23 @@ export const CitySheet = ({ onClose }: { onClose: () => void }) => {
     </Sheet>
   );
 };
+
+/** Botao "Todos" da home: lista com todas as categorias para o cliente escolher. */
+export const CategorySheet = ({ onClose, onPick }: { onClose: () => void; onPick: (id: string) => void }) => {
+  const { categories } = useHome();
+  return (
+    <Sheet onClose={onClose} label="Escolher categoria">
+      <h2>Escolha uma categoria</h2>
+      <div className="cat-list">
+        {categories.map((c) => (
+          <button key={c.id} onClick={() => { onPick(c.id); onClose(); }}>
+            <span className="ic"><MI n={c.icon || 'category'} /></span>
+            <span className="nm">{c.name}</span>
+            <MI n="chevron-right" size={22} />
+          </button>
+        ))}
+        {!categories.length ? <p className="empty">Nenhuma categoria encontrada.</p> : null}
+      </div>
+    </Sheet>
+  );
+};

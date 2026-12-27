@@ -1,6 +1,8 @@
 // Estado da tela inicial: estabelecimentos, cidade do cliente e filtros.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Business, Category } from './types';
+import { activeSubs, specialties } from './subcategories';
+import { requestedArea, withOther } from './categoryRequest';
 import { watchActiveBusinesses, watchCategories } from './data';
 import {
   DEFAULT_FILTERS, applyExtraFilters, filterByScope, getCityFromCoordinates, normalizeText, type BusinessFilters,
@@ -39,6 +41,9 @@ interface HomeValue {
   setSearch: (s: string) => void;
   category: string | null;
   setCategory: (c: string | null) => void;
+  /** subcategoria escolhida dentro da categoria */
+  sub: string | null;
+  setSub: (s: string | null) => void;
 }
 
 const Ctx = createContext<HomeValue | null>(null);
@@ -76,12 +81,20 @@ export const HomeProvider = ({ children }: { children: ReactNode }) => {
   const [rawBusinesses, setBusinesses] = useState<Business[]>(() => read<Business[]>('agendmy.cache.biz', []));
   const [loading, setLoading] = useState(() => read<Business[]>('agendmy.cache.biz', []).length === 0);
   const [error, setError] = useState<string | null>(null);
-  const [categories, setCategories] = useState<Category[]>(() => read<Category[]>('agendmy.cache.cat', []));
-  const businesses = useMemo(() => withCategoryId(rawBusinesses, categories), [rawBusinesses, categories]);
+  const [rawCategories, setCategories] = useState<Category[]>(() => read<Category[]>('agendmy.cache.cat', []));
+  const businesses = useMemo(() => withCategoryId(rawBusinesses, rawCategories), [rawBusinesses, rawCategories]);
+  const categories = useMemo(() => withOther(rawCategories, businesses), [rawCategories, businesses]);
   const [place, setPlace] = useState<Place>(() => read<Place>('agendmy.place', {}));
   const [geo, setGeo] = useState<GeoState>('idle');
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState<string | null>(null);
+  const [category, pickCategory] = useState<string | null>(null);
+  const [subPick, setSub] = useState<string | null>(null);
+  const setCategory = useCallback((c: string | null) => {
+    pickCategory(c);
+    setSub(null);
+  }, []);
+  // o Admin pode desligar a subcategoria com a tela aberta
+  const sub = activeSubs(categories.find((c) => c.id === category)).some((s) => s.id === subPick) ? subPick : null;
   const [filters, setFiltersState] = useState<BusinessFilters>(() => read('agendmy.filters', DEFAULT_FILTERS));
 
   // em tempo real: estabelecimento, foto, nota ou promocao nova aparece sem recarregar
@@ -174,7 +187,7 @@ export const HomeProvider = ({ children }: { children: ReactNode }) => {
 
   const value: HomeValue = {
     businesses, loading, error, categories, place, geo, filters, setFilters, locate, chooseCity, cities, reload,
-    search, setSearch, category, setCategory,
+    search, setSearch, category, setCategory, sub, setSub,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 };
@@ -185,19 +198,19 @@ export const useHome = () => {
   return v;
 };
 
-/** Lista final: area + nota/promocao + categoria + busca. */
+/** Lista final: area + nota/promocao + categoria + busca. A subcategoria e aplicada na tela inicial. */
 export const useFiltered = () => {
-  const { businesses, filters, place, search, category } = useHome();
+  const { businesses, categories, filters, place, search, category } = useHome();
   return useMemo(() => {
     let list = filterByScope(businesses, filters.scope, place);
     list = applyExtraFilters(list, filters);
     if (category) list = list.filter((b) => b.category === category);
     const q = normalizeText(search);
     if (q) {
-      list = list.filter((b) => normalizeText([b.name, b.description, b.neighborhood, b.city, b.address].filter(Boolean).join(' ')).includes(q));
+      list = list.filter((b) => normalizeText([b.name, b.description, requestedArea(b), ...specialties(b, categories), b.neighborhood, b.city, b.address].filter(Boolean).join(' ')).includes(q));
     }
     return list;
-  }, [businesses, filters, place, search, category]);
+  }, [businesses, categories, filters, place, search, category]);
 };
 
 export const activeFilterCount = (f: BusinessFilters) =>

@@ -5,8 +5,9 @@ import { Avatar, MI, Sheet, Spinner, toast } from '../../components/ui';
 import { PortfolioEditor, ScheduleEditor } from '../../components/ProEditors';
 import {
   createInvite, createPro, deletePro, inviteMessage, planLimit, removeAccess, revokeInvite, updatePro, useBusinessPros, watchInvites,
-  type Invite, type Pro,
+  saveBusiness, type Invite, type Pro,
 } from '../../lib/owner';
+import { showsProEarnings } from '../../lib/staff';
 import { friendlyError, ratingText } from '../../lib/format';
 import type { Business } from '../../lib/types';
 
@@ -18,6 +19,34 @@ const useInvites = (businessId: string) => {
 
 const accessLabel = (p: Pro, inv: Invite[]) =>
   p.appAccess && p.accessUserId ? 'Acessa a agenda' : inv.some((i) => i.professionalId === p.id) ? 'Convite enviado' : 'Sem acesso à agenda';
+
+/** Liga ou desliga, para toda a equipe, a soma dos valores na agenda do profissional. */
+const EarningsSwitch = ({ business }: { business: Business }) => {
+  const on = showsProEarnings(business);
+  const [busy, setBusy] = useState(false);
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      await saveBusiness(business.id, { showProEarnings: !on });
+      toast(on ? 'Os profissionais não veem mais os valores' : 'Os profissionais agora veem os próprios valores');
+    } catch (e) {
+      toast(friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="card" style={{ margin: '14px 0 0' }}>
+      <div className="toggle-row">
+        <span>Profissionais veem os próprios valores</span>
+        <button className="switch" role="switch" aria-checked={on} aria-label="Profissionais veem os próprios valores" disabled={busy} onClick={toggle} />
+      </div>
+      <p style={{ fontSize: 13, color: 'var(--light-text)' }}>
+        {on ? 'Cada um vê na agenda a soma em reais dos próprios atendimentos.' : 'A soma em reais não aparece na agenda deles. O preço de cada serviço continua aparecendo.'}
+      </p>
+    </div>
+  );
+};
 
 const List = ({ business }: { business: Business }) => {
   const pros = useBusinessPros(business.id);
@@ -66,6 +95,7 @@ const List = ({ business }: { business: Business }) => {
           ))}
         </div>
       )}
+      {pros.length ? <EarningsSwitch business={business} /> : null}
       <div className="save-bar"><button className="btn block" onClick={() => setAdding(true)}>+ Novo profissional</button></div>
       {adding ? (
         <Sheet onClose={() => !busy && setAdding(false)} label="Novo profissional">
