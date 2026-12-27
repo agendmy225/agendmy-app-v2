@@ -34,6 +34,10 @@ export interface Business {
   category?: string;
   /** area escrita pelo dono quando a dele nao esta na lista (category fica "outros") */
   categoryRequest?: { text: string; at?: unknown };
+  /** especialidades: codigos das subcategorias da categoria dele */
+  subcategories?: string[];
+  /** especialidade escrita pelo dono, esperando a resposta do Admin */
+  subcategoryRequest?: { text: string; category: string; at?: unknown };
   rating?: number;
   reviewCount?: number;
   workingHours?: Record<string, DayHours>;
@@ -124,4 +128,5 @@ export interface Appointment {
   clientUnread?: boolean;
 }
 
-export interface Category { id: string; name: string; order: number; active: boolean; icon?: string }
+export interface Subcategory { id: string; name: string; active: boolean }
+export interface Category { id: string; name: string; order: number; active: boolean; icon?: string; subs?: Subcategory[] }

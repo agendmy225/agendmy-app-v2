@@ -22,6 +22,8 @@ import {
   type AdminAnn, type AdminBiz, type AdminReview, type AdminUser, type Analytics, type Audience, type RankItem,
 } from '../../lib/admin';
 import type { Category } from '../../lib/types';
+import { activeSubs } from '../../lib/subcategories';
+import { SubRequests, SubsSheet, useSubRequests } from './AdminSubs';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 const fdt = (d: Date | null) => (d ? `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}` : 'agora');
@@ -92,7 +94,7 @@ const useAreaRequests = () => {
 };
 
 export const AdminPanel = () => {
-  const requests = useAreaRequests().length;
+  const requests = useAreaRequests().length + useSubRequests().length;
   return (
     <AdminGate>
       <Header icon="admin-panel-settings" title="Painel Admin" sub="Controle geral do AgendMy" back="/negocio" />
@@ -455,6 +457,9 @@ export const AdminCategories = () => {
   const [form, setForm] = useState<{ id?: string; name: string; icon: string; request?: AreaRequest } | null>(null);
   const { user } = useAuth();
   const requests = useAreaRequests();
+  const subRequests = useSubRequests();
+  const [subsOf, setSubsOf] = useState<string | null>(null);
+  const subsCat = (cats || []).find((c) => c.id === subsOf);
   const [fit, setFit] = useState<{ request: AreaRequest; category: string } | null>(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => watchAllCategories((l, db0) => { setCats(l); setFromDb(db0); }), []);
@@ -547,6 +552,7 @@ export const AdminCategories = () => {
               <p className="sub-note" style={{ marginTop: 4 }}>Enquanto você não responde, eles aparecem para os clientes em "Outros".</p>
             </section>
           ) : null}
+          <SubRequests categories={list} fromDb={fromDb} requests={subRequests} />
           <button className="btn" style={{ width: '100%', marginBottom: 12, gap: 6 }} onClick={() => setForm({ name: '', icon: 'category' })}><MI n="add" size={20} /> Nova categoria</button>
           {list.map((c, i) => (
             <div key={c.id} className="adm-card row">
@@ -555,6 +561,7 @@ export const AdminCategories = () => {
                 <b className="ell">{c.name}</b>
                 <small className="ell">{counts.get(c.id) || 0} estabelecimento(s) - código: {c.id}</small>
                 <small style={{ color: c.active ? 'var(--success)' : 'var(--light-text)', fontWeight: 600 }}>{c.active ? 'Ativa' : 'Desativada'}</small>
+                {c.id !== OTHER_ID ? <button className="link-btn" style={{ fontSize: 13, marginTop: 4 }} onClick={() => setSubsOf(c.id)}>Subcategorias ({activeSubs(c).length})</button> : null}
               </div>
               {busy === c.id ? <Spinner /> : (
                 <>
@@ -571,6 +578,7 @@ export const AdminCategories = () => {
           <p className="sub-note">Categorias desativadas somem dos filtros e do cadastro de negócios, mas os estabelecimentos que já usam continuam com ela. As mudanças aparecem nos celulares na hora.</p>
         </div>
       )}
+      {subsCat ? <SubsSheet category={subsCat} fromDb={fromDb} onClose={() => setSubsOf(null)} /> : null}
       {fit ? (
         <Sheet onClose={() => setFit(null)} label="Encaixar o pedido">
           <h2>Encaixar "{fit.request.area}"</h2>
