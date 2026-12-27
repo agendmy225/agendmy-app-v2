@@ -5,6 +5,8 @@ import { toast } from '../../components/ui';
 import { geocode, lookupCep, saveBusiness } from '../../lib/owner';
 import { friendlyError } from '../../lib/format';
 import { cityLocation, isHomeOnly, PRIVATE_ADDRESS } from '../../lib/homeService';
+import { OTHER_ID, requestFields } from '../../lib/categoryRequest';
+import { normalizeText } from '../../lib/cityLocation';
 import { useHome } from '../../lib/home';
 import type { Business } from '../../lib/types';
 
@@ -15,6 +17,12 @@ type F = Record<(typeof FIELDS)[number], string>;
 const Form = ({ business }: { business: Business & { email?: string } }) => {
   const { categories } = useHome();
   const [f, setF] = useState<F>(() => Object.fromEntries(FIELDS.map((k) => [k, String((business as unknown as Record<string, unknown>)[k] || '')])) as F);
+  const [area, setArea] = useState(business.categoryRequest?.text || '');
+  // o Admin pode responder ao pedido com esta tela aberta: salvar nao pode desfazer a resposta
+  useEffect(() => {
+    setF((p) => ({ ...p, category: business.category || '' }));
+    setArea(business.categoryRequest?.text || '');
+  }, [business.category, business.categoryRequest?.text]);
   const [busy, setBusy] = useState(false);
   const [cepMsg, setCepMsg] = useState<string | null>(null);
   const [mapMsg, setMapMsg] = useState<string | null>(null);
@@ -41,11 +49,19 @@ const Form = ({ business }: { business: Business & { email?: string } }) => {
   const save = async () => {
     if (!f.name.trim()) return toast('Digite o nome do estabelecimento.');
     if (!f.category) return toast('Escolha a categoria.');
+    let category = f.category;
+    if (category === OTHER_ID) {
+      if (area.trim().length < 3) return toast('Escreva a sua área.');
+      const same = categories.find((c) => c.id !== OTHER_ID && normalizeText(c.name) === normalizeText(area));
+      if (same) category = same.id;
+    }
     if (!f.city.trim() || !f.state.trim()) return toast('Preencha a cidade e o estado (UF).');
     setBusy(true);
     setMapMsg(null);
     try {
       const data: Record<string, unknown> = Object.fromEntries(FIELDS.map((k) => [k, f[k].trim()]));
+      data.category = category;
+      Object.assign(data, requestFields(business, category, area.trim()));
       data.state = f.state.trim().toUpperCase().slice(0, 2);
       data.nameLowercase = f.name.trim().toLowerCase();
       if (homeOnly) {
@@ -91,9 +107,18 @@ const Form = ({ business }: { business: Business & { email?: string } }) => {
       <label className="field"><span>Categoria</span>
         <select className="field-select" value={f.category} onChange={(e) => set('category', e.target.value)}>
           <option value="">Escolha</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {categories.filter((c) => c.id !== OTHER_ID).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          <option value={OTHER_ID}>Não achei a minha área</option>
         </select>
       </label>
+      {f.category === OTHER_ID ? (
+        <>
+          <label className="field"><span>Qual é a sua área?</span>
+            <input value={area} maxLength={40} onChange={(e) => setArea(e.target.value)} placeholder="Ex.: Adestrador" />
+          </label>
+          <p className="hint">{business.categoryRequest ? 'Recebemos o seu pedido. Você já aparece' : 'Ao salvar, você aparece'} para os clientes em "Outros", com a área que escrever aqui. Vamos avisar pelo Suporte quando a sua categoria for definida.</p>
+        </>
+      ) : null}
 
       <h2 className="form-title">Contato</h2>
       {input('phone', 'Telefone ou WhatsApp', { type: 'tel', inputMode: 'tel', placeholder: '(16) 99999-9999' })}
