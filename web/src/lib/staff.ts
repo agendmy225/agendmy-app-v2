@@ -141,10 +141,14 @@ export const isOverdue = (a: Pick<StaffAppt, 'date' | 'time' | 'duration' | 'sta
   return end.getTime() <= now.getTime();
 };
 
-/** Banner padrao: "voce esqueceu de finalizar N atendimentos". */
-export const overdueText = (n: number, value: number) =>
+/** O dono escolhe se os profissionais veem a soma dos proprios valores. Vale para todas as categorias. */
+export const showsProEarnings = (b: Pick<Business, 'showProEarnings'>) => b.showProEarnings !== false;
+
+/** Banner padrao: "voce esqueceu de finalizar N atendimentos". value null: sem falar de valores. */
+export const overdueText = (n: number, value: number | null) =>
   `${n > 1 ? `${n} atendimentos já passaram e não foram finalizados` : '1 atendimento já passou e não foi finalizado'}` +
-  `${value ? ` (R$ ${value.toFixed(2).replace('.', ',')})` : ''}. Enquanto não marcar como concluído ou falta, esse valor não entra na soma da semana e do mês.`;
+  (value === null ? '. Marque cada um como concluído ou falta.'
+    : `${value ? ` (R$ ${value.toFixed(2).replace('.', ',')})` : ''}. Enquanto não marcar como concluído ou falta, esse valor não entra na soma da semana e do mês.`);
 
 export const setStatus = (id: string, status: AppointmentStatus) =>
   updateDoc(doc(db, 'appointments', id), { status, updatedAt: serverTimestamp() });

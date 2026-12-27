@@ -55,6 +55,8 @@ export interface Business {
   galleryVideo?: string;
   petTransport?: PetTransportConfig;
   homeService?: HomeServiceConfig;
+  /** profissional ve a soma dos valores dele na agenda (sem valor: ligado) */
+  showProEarnings?: boolean;
   createdAt?: unknown;
 }
 
