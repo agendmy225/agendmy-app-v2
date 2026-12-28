@@ -4,7 +4,7 @@ import {
   browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail,
   setPersistence, signInWithEmailAndPassword, signOut, updateProfile, type User,
 } from 'firebase/auth';
-import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc, type DocumentData } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch, type DocumentData } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { stopManaging, useManaged } from './lib/adminView';
 
@@ -21,6 +21,8 @@ interface AuthValue {
   ready: boolean;
   login: (email: string, password: string, opts?: { remember?: boolean; type?: UserType }) => Promise<Profile>;
   signup: (name: string, email: string, password: string, phone: string, type?: UserType, extra?: { establishmentName?: string; inviteCode?: string }) => Promise<void>;
+  /** profissional que ja tem conta entra em um estabelecimento com o codigo de convite */
+  joinWithCode: (code: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -43,6 +45,29 @@ const toProfile = (u: User, d: DocumentData): Profile => ({
 const loadProfile = async (u: User): Promise<Profile> => {
   const s = await getDoc(doc(db, 'users', u.uid)).catch(() => null);
   return toProfile(u, s && s.exists() ? s.data() : {});
+};
+
+interface Invite { businessId: string; professionalId: string; code: string }
+const BAD_INVITE = 'Código de convite inválido ou já utilizado. Peça um novo código ao estabelecimento.';
+const readInvite = async (typed: string): Promise<Invite> => {
+  const code = typed.trim().toUpperCase();
+  const snap = code ? await getDoc(doc(db, 'professionalInvites', code)).catch(() => null) : null;
+  const inv = snap && snap.exists() ? snap.data() : null;
+  if (!inv || inv.status !== 'pending' || !inv.businessId || !inv.professionalId) throw new Error(BAD_INVITE);
+  return { businessId: inv.businessId, professionalId: inv.professionalId, code };
+};
+/** Conta, profissional e convite mudam juntos: se um falhar, nenhum fica pela metade. */
+const linkInvite = async (uid: string, inv: Invite, account: DocumentData) => {
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'users', uid), { ...account, businessId: inv.businessId, professionalId: inv.professionalId }, { merge: true });
+  batch.update(doc(db, 'professionals', inv.professionalId), {
+    accessUserId: uid, appAccess: true, inviteCode: inv.code, updatedAt: serverTimestamp(),
+  });
+  batch.update(doc(db, 'professionalInvites', inv.code), { status: 'used', usedBy: uid, usedAt: serverTimestamp() });
+  await batch.commit().catch((e) => {
+    // convite de um profissional que o dono ja excluiu
+    throw ['permission-denied', 'not-found'].includes(e?.code) ? new Error(BAD_INVITE) : e;
+  });
 };
 
 const LAST_TYPE_KEY = 'agendmy:lastUserType';
@@ -119,31 +144,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await updateProfile(u, { displayName: name.trim() });
 
     // profissional: o convite precisa ser valido (mesma regra do app)
-    let link: { businessId: string; professionalId: string; code: string } | null = null;
+    let link: Invite | null = null;
     if (type === 'professional') {
-      const code = (extra.inviteCode || '').trim().toUpperCase();
-      const snap = code ? await getDoc(doc(db, 'professionalInvites', code)).catch(() => null) : null;
-      const inv = snap && snap.exists() ? snap.data() : null;
-      if (!inv || inv.status !== 'pending' || !inv.businessId || !inv.professionalId) {
+      try {
+        link = await readInvite(extra.inviteCode || '');
+      } catch (e) {
         await u.delete().catch(() => undefined);
-        throw new Error('Código de convite inválido ou já utilizado. Peça um novo código ao estabelecimento.');
+        throw e;
       }
-      link = { businessId: inv.businessId, professionalId: inv.professionalId, code };
     }
 
     const data: Record<string, unknown> = {
       uid: u.uid, name: name.trim(), email: email.trim(), userType: type, createdAt: serverTimestamp(),
     };
     if (phone.trim()) data.phone = phone.trim();
-    await setDoc(doc(db, 'users', u.uid), data);
+    if (link) {
+      try {
+        await linkInvite(u.uid, link, data);
+      } catch (e) {
+        await u.delete().catch(() => undefined);
+        throw e;
+      }
+    } else {
+      await setDoc(doc(db, 'users', u.uid), data);
+    }
     const p: Profile = { uid: u.uid, name: name.trim(), email: email.trim(), phone: phone.trim(), userType: type };
 
     if (link) {
-      await updateDoc(doc(db, 'users', u.uid), { businessId: link.businessId, professionalId: link.professionalId });
-      await updateDoc(doc(db, 'professionals', link.professionalId), {
-        accessUserId: u.uid, appAccess: true, inviteCode: link.code, updatedAt: serverTimestamp(),
-      });
-      await updateDoc(doc(db, 'professionalInvites', link.code), { status: 'used', usedBy: u.uid, usedAt: serverTimestamp() });
       p.businessId = link.businessId;
       p.professionalId = link.professionalId;
     }
@@ -163,7 +190,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           saturday: { open: true, start: '09:00', end: '14:00' },
         },
         policies: { cancellationTimeLimit: 24, cancellationFee: 0, noShowFee: 0, advanceBookingLimit: 30 },
-        notifications: { confirmationEnabled: true, reminderEnabled: true, reminderTime: 60 },
+        notifications: { confirmationEnabled: true, reminderEnabled: true, reminderTime: 24 },
         paymentMethods: { cash: true, creditCard: false, debitCard: false, pix: false, transfer: false, inApp: false },
         defaultCommissionRate: 0,
         createdAt: serverTimestamp(),
@@ -180,6 +207,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setProfile(p);
   };
 
+  const joinWithCode = async (code: string) => {
+    const u = auth.currentUser;
+    if (!u) throw new Error('Entre na sua conta primeiro.');
+    await linkInvite(u.uid, await readInvite(code), {});
+    setProfile(await loadProfile(u));
+  };
+
   // admin cuidando do negocio de um dono: as telas do estabelecimento abrem com o negocio escolhido
   const managed = useManaged();
   const viewProfile = useMemo<Profile | null>(
@@ -188,7 +222,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const value: AuthValue = {
-    user, profile: viewProfile, ready, login, signup,
+    user, profile: viewProfile, ready, login, signup, joinWithCode,
     resetPassword: (email) => sendPasswordResetEmail(auth, email.trim()),
     refreshProfile: async () => {
       if (auth.currentUser) setProfile(await loadProfile(auth.currentUser));

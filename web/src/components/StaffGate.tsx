@@ -4,6 +4,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth, type Profile } from '../auth';
 import { useStaffContext, type StaffContext } from '../lib/staff';
 import type { Business } from '../lib/types';
+import { NoBusiness } from './InviteCode';
 import { BackButton, Spinner } from './ui';
 
 export const Page = ({ title, sub, children, back = '/negocio', action }: {
@@ -35,9 +36,7 @@ export const StaffGate = ({ role, children }: {
     return <Navigate to="/" replace />;
   }
   if (ctx.loading) return <Spinner />;
-  if (ctx.noAccess) {
-    return <div className="empty" style={{ paddingTop: 80 }}><h3>Acesso desativado</h3><p>O estabelecimento desligou o seu acesso.</p></div>;
-  }
+  if (t === 'professional' && (ctx.noAccess || ctx.proMissing || !ctx.business)) return <NoBusiness off={ctx.noAccess} />;
   if (!ctx.business) {
     return <div className="empty" style={{ paddingTop: 80 }}><h3>Estabelecimento não encontrado</h3><p>Esta conta não está ligada a um estabelecimento.</p></div>;
   }

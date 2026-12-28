@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Page, StaffGate } from '../../components/StaffGate';
 import { Sheet, Spinner, toast } from '../../components/ui';
-import { createService, promoPrice, refreshPromoFlag, updateService, useBusinessPros, watchAllServices, type Pro } from '../../lib/owner';
-import { finalPrice, formatDurationSafe, friendlyError, money, promoActive, sessionsOf } from '../../lib/format';
+import { createService, deleteService, promoPrice, refreshPromoFlag, updateService, useBusinessPros, watchAllServices, type Pro } from '../../lib/owner';
+import { finalPrice, formatDurationSafe, friendlyError, inputMoney, money, parseMoney, promoActive, sessionsOf, validDuration } from '../../lib/format';
+import { normalizeText } from '../../lib/cityLocation';
 import type { Business, Service } from '../../lib/types';
 
 const DURS = ['15 min', '30 min', '45 min', '1h', '1h30', '2h', '3h'];
 
-const Editor = ({ business, service, pros, categories, onClose }: {
-  business: Business; service: Service | null; pros: Pro[]; categories: string[]; onClose: () => void;
+const Editor = ({ business, service, pros, categories, names, onClose }: {
+  business: Business; service: Service | null; pros: Pro[]; categories: string[];
+  /** nomes dos outros servicos, para nao repetir */
+  names: string[]; onClose: () => void;
 }) => {
   const [name, setName] = useState(service?.name || '');
   const [description, setDescription] = useState(service?.description || '');
-  const [price, setPrice] = useState(service ? String(service.price).replace('.', ',') : '');
+  const [price, setPrice] = useState(service ? inputMoney(service.price) : '');
   const [duration, setDuration] = useState(service ? String(service.duration) : '');
   const [category, setCategory] = useState(service?.category || '');
   const [sessions, setSessions] = useState(String(service?.numSessions || 1));
@@ -21,15 +24,18 @@ const Editor = ({ business, service, pros, categories, onClose }: {
   const [discount, setDiscount] = useState(String(service?.discountPercentage || 10));
   const [active, setActive] = useState(service ? service.active !== false : true);
   const [busy, setBusy] = useState(false);
+  const [askDel, setAskDel] = useState(false);
 
-  const p = Number(price.replace(/\./g, '').replace(',', '.')) || 0;
-  const pct = Math.min(100, Math.max(0, Number(discount) || 0));
+  const p = parseMoney(price, 100000) || 0;
+  const pct = Math.min(100, Math.max(0, Number(discount.replace(',', '.')) || 0));
   const n = Math.max(1, Math.floor(Number(sessions) || 1));
 
   const save = async () => {
     if (!name.trim()) return toast('Digite o nome do serviço.');
+    if (names.some((x) => normalizeText(x) === normalizeText(name))) return toast('Já existe um serviço com esse nome.');
     if (p <= 0) return toast('Digite um preço válido.');
-    if (!duration.trim()) return toast('Informe a duração.');
+    if (!validDuration(duration)) return toast('Confira a duração: use minutos ou horas, como 45 min ou 1h30.');
+    if (n > 30) return toast('Um pacote pode ter até 30 sessões.');
     if (!category.trim()) return toast('Informe a categoria (ex.: Cabelo).');
     if (promoOn && (pct <= 0 || pct >= 100)) return toast('O desconto precisa ser entre 1% e 99%.');
     setBusy(true);
@@ -45,6 +51,20 @@ const Editor = ({ business, service, pros, categories, onClose }: {
       else await createService(business.id, data);
       await refreshPromoFlag(business.id).catch(() => undefined);
       toast(service ? 'Serviço atualizado' : 'Serviço criado');
+      onClose();
+    } catch (e) {
+      toast(friendlyError(e));
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!service) return;
+    setBusy(true);
+    try {
+      await deleteService(business.id, service.id);
+      await refreshPromoFlag(business.id).catch(() => undefined);
+      toast('Serviço excluído');
       onClose();
     } catch (e) {
       toast(friendlyError(e));
@@ -99,6 +119,16 @@ const Editor = ({ business, service, pros, categories, onClose }: {
         <button className="switch" role="switch" aria-checked={active} aria-label="Ativo" onClick={() => setActive(!active)} />
       </div>
 
+      {service ? askDel ? (
+        <div className="notice" style={{ margin: '14px 0 0' }}>
+          Excluir {service.name} de vez? Os agendamentos já feitos continuam na agenda e nos relatórios.
+          <div className="ag-actions">
+            <button className="abtn" disabled={busy} onClick={() => setAskDel(false)}>Manter</button>
+            <button className="abtn danger" disabled={busy} onClick={remove}>Excluir</button>
+          </div>
+        </div>
+      ) : <button className="btn danger-text" style={{ marginTop: 6 }} disabled={busy} onClick={() => setAskDel(true)}>Excluir serviço</button> : null}
+
       <div className="actions">
         <button className="btn ghost" disabled={busy} onClick={onClose}>Voltar</button>
         <button className="btn" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar'}</button>
@@ -143,7 +173,7 @@ const List = ({ business }: { business: Business }) => {
           ))}
         </div>
       )}
-      {edit !== false ? <Editor business={business} service={edit} pros={pros} categories={cats} onClose={() => setEdit(false)} /> : null}
+      {edit !== false ? <Editor business={business} service={edit} pros={pros} categories={cats} names={services.filter((s) => s.id !== edit?.id).map((s) => s.name)} onClose={() => setEdit(false)} /> : null}
       <div className="save-bar"><button className="btn block" onClick={() => setEdit(null)}>+ Novo serviço</button></div>
     </div>
   );

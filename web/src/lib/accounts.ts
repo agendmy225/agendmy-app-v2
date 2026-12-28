@@ -1,5 +1,6 @@
 // Contas de acesso (Painel Admin): fala com a funcao adminConta, que so aceita admin.
 import { getFunctionsSP } from '../firebase';
+import { cleanMessage } from './format';
 
 export interface AccountInfo { email: string; disabled: boolean; lastLogin: string | null; createdAt: string | null }
 
@@ -21,6 +22,6 @@ export const randomPassword = (size = 10) =>
 export const accountError = (e: unknown) => {
   const { code = '', message = '' } = (e || {}) as { code?: string; message?: string };
   // as mensagens da funcao sao frases; os erros genericos vem como "internal" ou "not-found"
-  if (code.startsWith('functions/') && message.trim().includes(' ')) return message;
+  if (code.startsWith('functions/') && message.trim().includes(' ')) return cleanMessage(message);
   return 'Não foi possível falar com o servidor de contas. Tente de novo em instantes.';
 };

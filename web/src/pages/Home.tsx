@@ -6,13 +6,15 @@ import { Link } from 'react-router-dom';
 import { lastUserType, useAuth } from '../auth';
 import { activeFilterCount, useFiltered, useHome } from '../lib/home';
 import { sortRecent, sortTopRated } from '../lib/cityLocation';
+import { requestedArea } from '../lib/categoryRequest';
 import { isFeatured } from '../lib/featured';
 import { scrollToTop } from '../lib/scroll';
+import { activeSubs, specialties } from '../lib/subcategories';
 import type { Business } from '../lib/types';
 import { ratingText } from '../lib/format';
 import { BusinessMap } from '../components/LazyMap';
 import { InfoCard } from '../components/BusinessRow';
-import { CitySheet, FilterSheet } from '../components/HomeSheets';
+import { CategorySheet, CitySheet, FilterSheet } from '../components/HomeSheets';
 import { InstallBanner } from '../components/InstallBanner';
 import { BannerCarousel, type Slide } from '../components/BannerCarousel';
 import { watchActiveBanners, type Banner } from '../lib/banners';
@@ -25,10 +27,10 @@ const hlist = (l: Business[]) => (l.length === 1 ? 'hlist one' : 'hlist');
 export const Home = () => {
   const { profile, ready } = useAuth();
   const home = useHome();
-  const { loading, error, categories, place, geo, filters, search, setSearch, category, setCategory } = home;
+  const { loading, error, categories, place, geo, filters, search, setSearch, category, setCategory, sub, setSub } = home;
   const list = useFiltered();
   const nav = useNavigate();
-  const [sheet, setSheet] = useState<'filter' | 'city' | null>(null);
+  const [sheet, setSheet] = useState<'filter' | 'city' | 'cats' | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = useMemo(() => home.businesses.find((b) => b.id === selectedId) || null, [home.businesses, selectedId]);
 
@@ -54,6 +56,10 @@ export const Home = () => {
     return top.length >= 3 || top.some((b) => !seen.has(b.id));
   }, [recommended, recent, top]);
   const searching = !!search.trim() || !!category;
+  // dentro da categoria: so as subcategorias que alguem da lista ja marcou
+  const subs = useMemo(() => activeSubs(categories.find((c) => c.id === category))
+    .filter((s) => s.id === sub || list.some((b) => b.subcategories?.includes(s.id))), [categories, category, sub, list]);
+  const results = useMemo(() => (sub ? list.filter((b) => b.subcategories?.includes(sub)) : list), [list, sub]);
   const [ads, setAds] = useState<Banner[]>([]);
   useEffect(() => watchActiveBanners(setAds), []);
   // propagandas cadastradas no Admin (sem nenhuma no ar, o carrossel nao aparece)
@@ -99,17 +105,23 @@ export const Home = () => {
               <button aria-label="Voltar" onClick={() => { setSearch(''); setCategory(null); }}><MI n="arrow-back" /></button>
               <div className="grow">
                 <div className="section-title">{search.trim() ? `Resultados para "${search}"` : `Negócios em "${catName(category || '') || category}"`}</div>
-                {list.length ? <div className="results-count">{list.length} encontrados</div> : null}
+                {results.length ? <div className="results-count">{results.length} {results.length === 1 ? 'encontrado' : 'encontrados'}</div> : null}
               </div>
             </div>
-            {!list.length ? <p className="empty-text">Nenhum resultado encontrado para "{search || catName(category || '') || 'filtro selecionado'}".</p> : (
-              <div className="vlist">{list.map((b) => <InfoCard key={b.id} b={b} catName={catName(b.category)} />)}</div>
+            {subs.length ? (
+              <div className="sub-chips" role="group" aria-label="Subcategorias">
+                <button className="chip" aria-pressed={!sub} onClick={() => setSub(null)}>Todos</button>
+                {subs.map((s) => <button key={s.id} className="chip" aria-pressed={sub === s.id} onClick={() => setSub(s.id)}>{s.name}</button>)}
+              </div>
+            ) : null}
+            {!results.length ? <p className="empty-text">Nenhum resultado encontrado para "{search || subs.find((s) => s.id === sub)?.name || catName(category || '') || 'filtro selecionado'}".</p> : (
+              <div className="vlist">{results.map((b) => <InfoCard key={b.id} b={b} catName={catName(b.category)} />)}</div>
             )}
           </>
         ) : (
           <>
             <div className="cats" role="group" aria-label="Categorias">
-              <button className={`cat${!category ? ' active' : ''}`} onClick={() => setCategory(null)}>
+              <button className="cat active" aria-haspopup="dialog" onClick={() => setSheet('cats')}>
                 <span className="ic"><MI n="apps" /></span><span className="nm">Todos</span>
               </button>
               {categories.map((c) => (
@@ -138,7 +150,7 @@ export const Home = () => {
                     <Avatar src={selected.logo || selected.imageUrl} name={selected.name} className="sm round" />
                     <div className="grow">
                       <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selected.name}</strong>
-                      <div className="meta">{Number(selected.rating) > 0 ? <span className="star">{ratingText(selected.rating)}</span> : null}<span>{catName(selected.category)}</span></div>
+                      <div className="meta">{Number(selected.rating) > 0 ? <span className="star">{ratingText(selected.rating)}</span> : null}<span>{requestedArea(selected) || specialties(selected, categories).join(', ') || catName(selected.category)}</span></div>
                     </div>
                     <button className="btn small" onClick={() => nav(`/e/${selected.id}`)}>Ver</button>
                     <button className="x" aria-label="Fechar" onClick={() => setSelectedId(null)}><MI n="close" size={20} /></button>
@@ -180,6 +192,7 @@ export const Home = () => {
 
       {sheet === 'filter' ? <FilterSheet onClose={() => setSheet(null)} /> : null}
       {sheet === 'city' ? <CitySheet onClose={() => setSheet(null)} /> : null}
+      {sheet === 'cats' ? <CategorySheet onClose={() => setSheet(null)} onPick={(c) => { setCategory(c); scrollToTop(); }} /> : null}
     </div>
   );
 };

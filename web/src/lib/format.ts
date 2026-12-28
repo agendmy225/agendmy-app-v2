@@ -1,5 +1,5 @@
 import type { Business, Professional, Service } from './types';
-import { formatDuration, parseDateKey } from './schedule';
+import { formatDuration, parseDateKey, parseDurationMin } from './schedule';
 
 export const money = (v: number | undefined | null) =>
   (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -91,6 +91,9 @@ export const toMillis = (v: unknown): number => {
   return isNaN(n) ? 0 : n;
 };
 
+/** A biblioteca do Firebase junta o codigo no fim da frase: "Escolha outro horário. [409]". */
+export const cleanMessage = (m?: string) => String(m || '').replace(/\s*\[\d{3}\]\s*$/, '');
+
 export const friendlyError = (e: unknown): string => {
   const err = e as { code?: string; message?: string };
   const code = String(err?.code || '');
@@ -107,19 +110,39 @@ export const friendlyError = (e: unknown): string => {
     unavailable: 'Sem conexão com o servidor. Tente de novo.',
   };
   if (map[code]) return map[code];
-  if (code.startsWith('functions/') && err.message) return err.message;
-  return err?.message || 'Algo deu errado. Tente de novo.';
+  return cleanMessage(err?.message) || 'Algo deu errado. Tente de novo.';
 };
 
-/** Duracao para exibir: usa o texto do dono quando nao da para converter. */
-export const formatDurationSafe = (d: unknown) => formatDuration(d) || String(d || '');
+/** Duracao para exibir; texto que nao da para converter reserva 1 hora na agenda, entao mostra 1h. */
+export const formatDurationSafe = (d: unknown) => formatDuration(d) || '1h';
+
+/** "45", "45 min", "1h", "1h30", "1:30"; de 5 minutos a 12 horas. */
+export const validDuration = (text: string) => {
+  const t = text.trim().toLowerCase();
+  const min = parseDurationMin(t, 0);
+  return /^(\d{1,3}\s*(m|min|minutos?)?|\d{1,2}:\d{2}|\d{1,2}([.,]\d)?\s*h(ora)?s?(\s*\d{1,2}\s*(m|min|minutos?)?)?)$/.test(t) && min >= 5 && min <= 720;
+};
+/** Telefone brasileiro com DDD: 10 ou 11 numeros, com ou sem o 55. */
+export const validPhone = (text: string) => /^[\d\s()+.-]+$/.test(text.trim()) && /^(55)?[1-9]\d{9,10}$/.test(text.replace(/\D/g, ''));
+export const validEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text.trim());
+export const PHONE_ERROR = 'Confira o telefone: digite o DDD e o número, como (14) 99999-9999.';
+export const EMAIL_ERROR = 'Confira o e-mail: ele precisa ter @, como nome@exemplo.com.';
+
+/** "1 avaliação", "3 avaliações" */
+export const reviewsText = (n?: number) => `${Number(n) || 0} ${Number(n) === 1 ? 'avaliação' : 'avaliações'}`;
 
 /** Valor para o campo de texto: 25 vira "25,00" */
 export const inputMoney = (v?: number) => (Number(v) || 0).toFixed(2).replace('.', ',');
-/** "25", "25,00", "R$ 1.025,00"; vazio, invalido ou acima de 1.000: null */
-export const parseMoney = (text: string) => {
+/** "25", "25,00", "25.00", "R$ 1.025,00"; vazio, invalido ou acima do maximo: null */
+export const parseMoney = (text: string, max = 1000) => {
   const t = text.replace(/R\$|\s/g, '');
   if (!/^(\d+|\d{1,3}(\.\d{3})+)([.,]\d{1,2})?$/.test(t)) return null;
   const v = Number(t.includes(',') || /\.\d{3}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t);
-  return v <= 1000 ? v : null;
+  return v <= max ? v : null;
+};
+/** Divide o preco do pacote pelas sessoes sem perder centavos: 100 em 3 vira 33,34 + 33,33 + 33,33 */
+export const splitPrice = (total: number, n: number): number[] => {
+  const cents = Math.round(total * 100);
+  const base = Math.floor(cents / n);
+  return Array.from({ length: n }, (_, i) => (base + (i < cents - base * n ? 1 : 0)) / 100);
 };

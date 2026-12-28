@@ -2,23 +2,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth';
-import { clearUnread, deleteMsg, isMySupportChat, isSupportChat, msgDate, sendMsg, userName, watchChat, watchChats, watchMessages, type Chat, type ChatMsg } from '../lib/chat';
+import { clearUnread, deleteMsg, isMySupportChat, isSupportChat, msgDate, saveMyName, sendMsg, userName, watchChat, watchChats, watchMessages, type Chat, type ChatMsg } from '../lib/chat';
 import { BackButton, MI, Spinner, toast } from '../components/ui';
 import { friendlyError } from '../lib/format';
 
 const useName = (uid?: string, fallback = '') => {
-  const [n, setN] = useState(fallback);
+  const [n, setN] = useState('');
   useEffect(() => {
+    setN('');
     if (uid) userName(uid).then((x) => x && setN(x));
   }, [uid]);
-  return n;
+  return n || fallback;
 };
 
 export const ChatRow = ({ c, me, isClient }: { c: Chat; me: string; isClient: boolean }) => {
   const mySupport = isMySupportChat(c.id, me);
   const support = isSupportChat(c.id);
   const other = support ? c.ownerId : (c.participants || []).find((p) => p !== me);
-  const userLabel = useName(mySupport || (isClient && !support) ? undefined : other, isClient && !support ? c.businessName || 'Estabelecimento' : 'Cliente');
+  const userLabel = useName(support && !mySupport ? other : undefined, isClient && !support ? c.businessName || 'Estabelecimento' : c.names?.[other || ''] || 'Cliente');
   const name = mySupport ? 'Suporte AgendMy' : support ? [userLabel, c.businessName].filter(Boolean).join(' - ') : isClient ? c.businessName || userLabel : userLabel;
   const unread = Number((c.unread || {})[me] || 0);
   const d = msgDate(c.lastMessage?.createdAt) || msgDate(c.updatedAt);
@@ -70,6 +71,7 @@ export const ChatRoom = () => {
   const [text, setText] = useState('');
   const [sel, setSel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const support = isSupportChat(id);
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => watchChat(id, setChat), [id]);
@@ -77,15 +79,18 @@ export const ChatRoom = () => {
   useEffect(() => {
     if (user && chat && Number((chat.unread || {})[user.uid] || 0) > 0) clearUnread(id, user.uid);
   }, [chat, user, id]);
+  const myName = profile?.name;
+  useEffect(() => {
+    if (user && chat && myName && !support) saveMyName(chat, user.uid, myName);
+  }, [chat, user, myName, support]);
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
   }, [msgs]);
 
   const isClient = profile?.userType !== 'owner' && profile?.userType !== 'professional';
-  const support = isSupportChat(id);
   const mySupport = isMySupportChat(id, user?.uid);
   const other = !chat ? undefined : support ? chat.ownerId : (chat.participants || []).find((p) => p !== user?.uid);
-  const otherName = useName(mySupport || (isClient && !support) ? undefined : other, isClient && !support ? chat?.businessName || 'Estabelecimento' : 'Cliente');
+  const otherName = useName(support && !mySupport ? other : undefined, isClient && !support ? chat?.businessName || 'Estabelecimento' : chat?.names?.[other || ''] || 'Cliente');
   const title = mySupport ? 'Suporte AgendMy' : isClient && !support ? chat?.businessName || otherName : otherName;
   const subtitle = mySupport ? 'Fale direto com a nossa equipe' : support ? ['Suporte', chat?.businessName].filter(Boolean).join(' - ') : isClient ? 'Estabelecimento' : 'Cliente';
 

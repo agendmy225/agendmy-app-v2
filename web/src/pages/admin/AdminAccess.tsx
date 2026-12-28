@@ -10,7 +10,7 @@ import { startManaging } from '../../lib/adminView';
 import { accountError, changeEmail, changePassword, getAccount, randomPassword, type AccountInfo } from '../../lib/accounts';
 import { isSupportChat, msgDate, openSupportChat, supportKind, watchChats, type Chat, type SupportKind } from '../../lib/chat';
 import { featuredModeOf, isFeatured, setFeaturedMode, type FeaturedMode } from '../../lib/featured';
-import { friendlyError, ratingText } from '../../lib/format';
+import { friendlyError, ratingText, reviewsText } from '../../lib/format';
 import { subscriptionView } from '../../lib/subscription';
 import type { Business } from '../../lib/types';
 import { ChatRow } from '../Chat';
@@ -249,7 +249,7 @@ const BusinessBody = ({ id }: { id: string }) => {
         <h3 className="sub-h">Avaliações e selo</h3>
         <Link to={`/admin/avaliacoes?loja=${b.id}`} className="adm-item">
           <span className="adm-ic"><MI n="star-rate" size={22} color="var(--primary)" /></span>
-          <span className="tx"><b>Avaliações dos clientes</b><small>{b.reviewCount ? `Nota ${ratingText(b.rating)} em ${b.reviewCount} avaliação(ões)` : 'Nenhuma avaliação no ar'}</small></span>
+          <span className="tx"><b>Avaliações dos clientes</b><small>{b.reviewCount ? `Nota ${ratingText(b.rating)} em ${reviewsText(b.reviewCount)}` : 'Nenhuma avaliação no ar'}</small></span>
           <MI n="chevron-right" color="var(--light-text)" />
         </Link>
         <Link to="/admin/selo" className="adm-item">

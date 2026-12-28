@@ -10,6 +10,7 @@ import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, professionalsF
 import { bookingDays, formatDuration, parseDateKey, parseDurationMin, resolveDayWindow, toDateKey, todayKey } from '../lib/schedule';
 import { Avatar, BackButton, MI, Sheet, Spinner, toast } from '../components/ui';
 import { agendaVersion, useFreeSlots } from '../lib/useFreeSlots';
+import { policyText } from '../lib/policy';
 import { PushCard } from '../components/PushCard';
 
 interface Pick { date: string; time: string }
@@ -58,6 +59,15 @@ const Calendar = ({ value, onChange, isOff, taken }: {
   );
 };
 
+const readPicks = (key: string): Pick[] => {
+  try {
+    const l = JSON.parse(sessionStorage.getItem(key) || '[]') as Pick[];
+    return Array.isArray(l) ? l.filter((p) => p.date >= todayKey()) : [];
+  } catch {
+    return [];
+  }
+};
+
 export const Booking = () => {
   const { id = '', serviceId = '' } = useParams();
   const [params, setParams] = useSearchParams();
@@ -68,7 +78,6 @@ export const Booking = () => {
   const [service, setService] = useState<Service | null | undefined>(undefined);
   const [prosNow, setAllPros] = useState<Professional[] | null>(null);
   const allPros = useMemo(() => prosNow || [], [prosNow]);
-  const [picks, setPicks] = useState<Pick[]>([]);
   const [confirm, setConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
@@ -79,6 +88,17 @@ export const Booking = () => {
   const [rideRef, setRideRef] = useState('');
 
   const proId = params.get('pro');
+  // horarios escolhidos ficam guardados na aba: recarregar ou entrar na conta nao perde o pacote
+  const picksKey = `agendmy.horarios.${id}.${serviceId}.${proId || ''}`;
+  const [picks, setPicks] = useState<Pick[]>(() => readPicks(picksKey));
+  useEffect(() => {
+    try {
+      if (picks.length && !done) sessionStorage.setItem(picksKey, JSON.stringify(picks));
+      else sessionStorage.removeItem(picksKey);
+    } catch {
+      /* navegador sem armazenamento */
+    }
+  }, [picks, done, picksKey]);
   const date = params.get('dia');
 
   useEffect(() => {
@@ -189,7 +209,7 @@ export const Booking = () => {
     setSaving(true);
     setSaveErr(null);
     try {
-      await createBooking({ businessId: biz.id, serviceId: service.id, professionalId: pro.id, sessions: picks,
+      await createBooking({ businessId: biz.id, serviceId: service.id, professionalId: pro.id, sessions: picks, price: finalPrice(service),
         ...(atHome ? { homeVisit: place } : rideType ? { transport: { type: rideType, ...place } } : {}),
       });
       setConfirm(false);
@@ -218,7 +238,8 @@ export const Booking = () => {
         <p>{biz.name}{formatDuration(service.duration) ? ` · ⏱️ ${formatDuration(service.duration)}` : ''}{n > 1 ? ` · Pacote: ${n} sessões` : ''}</p>
       </header>
 
-      {!bookable ? <div className="notice">Este estabelecimento não está recebendo agendamentos no momento.</div> : null}
+      {!isBookable(biz) ? <div className="notice">Este estabelecimento não está recebendo agendamentos no momento.</div>
+        : !bookable ? <div className="notice">Este serviço não está disponível no momento. <Link className="link-btn" to={`/e/${biz.id}`}>Ver outros serviços</Link></div> : null}
       {staffUser ? <div className="notice">Você entrou com uma conta de estabelecimento ou profissional. Para agendar como cliente, use uma conta de cliente. Para marcar um cliente, use “+ Encaixe” na Agenda.</div> : null}
 
       <div className="step">
@@ -376,7 +397,7 @@ export const Booking = () => {
             ) : null}
           </div>
           <p style={{ fontSize: 13, color: 'var(--light-text)', marginTop: 12 }}>
-            Cancelamentos com menos de 24 horas de antecedência podem ser cobrados.
+            {policyText(biz)}
           </p>
           {saveErr ? <p className="form-error" style={{ marginTop: 12 }}>{saveErr}</p> : null}
           <div className="actions">

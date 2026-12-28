@@ -4,7 +4,8 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { DEFAULT_CATEGORIES } from './data';
-import type { Category } from './types';
+import { readSubs } from './subcategories';
+import type { Category, Subcategory } from './types';
 
 type Any = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 export const toDate = (v: unknown): Date | null => {
@@ -59,7 +60,7 @@ export const getAnalytics = async () => {
     getDocs(collection(db, 'appointments')).then((s) => s.docs.map((d) => d.data())).catch(() => [] as Any[]),
     getDocs(collection(db, 'categories')).then((s) => (s.empty ? DEFAULT_CATEGORIES : s.docs.map((d) => ({ id: d.id, name: d.get('name') || d.id }) as Category))).catch(() => DEFAULT_CATEGORIES),
   ]);
-  const catName = new Map(cats.map((c) => [c.id, c.name]));
+  const catName = new Map([['outros', 'Outros'], ...cats.map((c): [string, string] => [c.id, c.name])]);
   const st = new Map<string, number>(); const ci = new Map<string, number>(); const ca = new Map<string, number>();
   const withoutCity: string[] = [];
   biz.forEach((b) => {
@@ -116,11 +117,11 @@ export const watchAllCategories = (cb: (l: Category[], fromDb: boolean) => void)
     if (s.empty) return cb(DEFAULT_CATEGORIES, false);
     cb(s.docs.map((d) => {
       const x = d.data();
-      return { id: d.id, name: x.name || d.id, icon: x.icon || 'category', order: Number(x.order) || 999, active: x.active !== false };
+      return { id: d.id, name: x.name || d.id, icon: x.icon || 'category', order: Number(x.order) || 999, active: x.active !== false, subs: readSubs(x.name || d.id, x.subs) };
     }).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)), true);
   }, () => cb(DEFAULT_CATEGORIES, false));
 
-const slugify = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+export const slugify = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const seed = async (fromDb: boolean) => {
   if (fromDb) return;
   const b = writeBatch(db);
@@ -131,11 +132,21 @@ export const saveCategory = async (all: Category[], fromDb: boolean, input: { id
   const name = input.name.trim();
   if (!name) throw new Error('Informe o nome da categoria.');
   await seed(fromDb);
-  if (input.id) return updateDoc(doc(db, 'categories', input.id), { name, icon: input.icon, updatedAt: serverTimestamp() });
+  if (input.id) {
+    // guarda as subcategorias junto: a lista inicial depende do nome, que pode estar mudando
+    const subs = all.find((c) => c.id === input.id)?.subs || [];
+    await updateDoc(doc(db, 'categories', input.id), { name, icon: input.icon, subs, updatedAt: serverTimestamp() });
+    return { id: input.id, name };
+  }
   let id = slugify(name) || `categoria-${Date.now()}`;
   if (all.some((c) => c.id === id)) id = `${id}-${Date.now().toString(36)}`;
   const max = all.reduce((m, c) => Math.max(m, c.order || 0), 0);
-  return setDoc(doc(db, 'categories', id), { name, icon: input.icon, order: max + 1, active: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  await setDoc(doc(db, 'categories', id), { name, icon: input.icon, order: max + 1, active: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  return { id, name };
+};
+export const saveSubs = async (fromDb: boolean, categoryId: string, subs: Subcategory[]) => {
+  await seed(fromDb);
+  await updateDoc(doc(db, 'categories', categoryId), { subs, updatedAt: serverTimestamp() });
 };
 export const setCategoryActive = async (fromDb: boolean, id: string, active: boolean) => {
   await seed(fromDb);
@@ -157,7 +168,7 @@ export const moveCategory = async (all: Category[], fromDb: boolean, id: string,
 };
 
 // ---------- comunicados ----------
-export type Audience = 'all' | 'client' | 'owner';
+export type Audience = 'all' | 'client' | 'owner' | 'professional';
 export interface AdminAnn {
   id: string; title: string; body: string; audience: Audience; status: 'pending' | 'sending' | 'sent' | 'error'; createdAt: Date | null;
   tokens?: number; successCount?: number; errorMessage?: string;
@@ -166,7 +177,7 @@ export const watchAnnouncements = (cb: (l: AdminAnn[]) => void) =>
   onSnapshot(collection(db, 'announcements'), (s) => cb(s.docs.map((d) => {
     const x = d.data();
     return {
-      id: d.id, title: x.title || '', body: x.body || '', audience: x.audience === 'client' || x.audience === 'owner' ? x.audience : 'all',
+      id: d.id, title: x.title || '', body: x.body || '', audience: ['client', 'owner', 'professional'].includes(x.audience) ? x.audience : 'all',
       status: ['sending', 'sent', 'error'].includes(x.status) ? x.status : 'pending', createdAt: toDate(x.createdAt),
       tokens: typeof x.tokens === 'number' ? x.tokens : undefined, successCount: typeof x.successCount === 'number' ? x.successCount : undefined, errorMessage: x.errorMessage,
     } as AdminAnn;

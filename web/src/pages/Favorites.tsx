@@ -1,7 +1,8 @@
 // Favoritos: igual ao FavoritesScreen do app.
+import { useEffect } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
-import { useFavorites } from '../lib/client';
+import { dropSavedAddress, useFavorites } from '../lib/client';
 import { useHome } from '../lib/home';
 import { Img, MI, Spinner } from '../components/ui';
 
@@ -16,8 +17,11 @@ export const Favorites = () => {
     return b ? {
       ...f, businessName: b.name || f.businessName, businessImage: b.imageUrl || b.coverImage || b.logo || f.businessImage,
       businessRating: Number(b.rating) || 0, businessAddress: b.address || '',
-    } : f;
+    } : { ...f, businessAddress: '' };
   });
+  useEffect(() => {
+    saved?.filter((f) => f.businessAddress !== undefined).forEach((f) => dropSavedAddress(f.id));
+  }, [saved]);
   if (!ready) return <Spinner />;
   if (!user) return <Navigate to="/entrar?volta=%2Ffavoritos" replace />;
   return (

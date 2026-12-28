@@ -110,117 +110,125 @@ def on_new_message(event: firestore_fn.Event[firestore_fn.DocumentSnapshot]) -> 
         logging.error(f"Erro em on_new_message: {e}")
 
 
+# ─── Agendamentos: quem recebe o aviso ────────────────────────────────────────
+
+STAFF = ("professional", "owner")
+
+
+def br_date(date_str: str) -> str:
+    """2026-12-29 vira 29/12/2026."""
+    parts = str(date_str or "").split("-")
+    return "/".join(reversed(parts)) if len(parts) == 3 else str(date_str or "")
+
+
+def business_and_team(db, appt: dict) -> tuple[dict, str, str]:
+    """Estabelecimento, uid do dono e uid do profissional (vazio se ele não tem acesso)."""
+    business_doc = db.collection("businesses").document(appt.get("businessId", "")).get()
+    business = (business_doc.to_dict() or {}) if business_doc.exists else {}
+    pro_uid = ""
+    if appt.get("professionalId"):
+        pro_doc = db.collection("professionals").document(appt["professionalId"]).get()
+        pro = (pro_doc.to_dict() or {}) if pro_doc.exists else {}
+        if pro.get("appAccess") is True:
+            pro_uid = pro.get("accessUserId") or ""
+    return business, business.get("ownerId", "") or "", pro_uid
+
+
+def notify_team(db, owner_id: str, pro_uid: str, actor: str, title: str, body: str, appointment_id: str) -> None:
+    """Avisa o dono e o profissional, menos quem fez a ação. Conta única recebe um aviso só."""
+    done = {actor, ""}
+    for uid, screen in ((owner_id, "AppointmentManagement"), (pro_uid, "ProfessionalAgenda")):
+        if uid in done:
+            continue
+        done.add(uid)
+        send_to_user(db=db, user_id=uid, title=title, body=body,
+                     data={"appointmentId": appointment_id, "screen": screen})
+
+
 # ─── 2. Mudança de status do agendamento ─────────────────────────────────────
 
-@firestore_fn.on_document_updated(document="appointments/{appointmentId}")
-def on_appointment_update(event: firestore_fn.Event[firestore_fn.Change[firestore_fn.DocumentSnapshot]]) -> None:
-    """Notifica o cliente quando o status do agendamento muda."""
-    try:
-        before = (event.data.before.to_dict() or {})
-        after = (event.data.after.to_dict() or {})
-        appointment_id = event.params["appointmentId"]
+STATUS_MESSAGES = {
+    "confirmed": ("✅ Agendamento Confirmado!", "confirmado"),
+    "cancelled": ("❌ Agendamento Cancelado", "cancelado"),
+    "completed": ("⭐ Atendimento Concluído", "concluído"),
+    "no_show":   ("⚠️ Falta Registrada", "marcado como falta"),
+}
 
-        old_status = before.get("status", "")
-        new_status = after.get("status", "")
 
-        if old_status == new_status:
-            return
+def handle_status_change(db, before: dict, after: dict, appointment_id: str) -> None:
+    old_status = before.get("status", "")
+    new_status = after.get("status", "")
+    if old_status == new_status or new_status not in STATUS_MESSAGES:
+        return
+    # remarcado: a função avisosAgendamento já manda "Horário alterado"
+    if any(before.get(k) != after.get(k) for k in ("date", "time", "professionalId")):
+        return
+    # a equipe desfez um "Concluído" ou "Não veio" marcado por engano
+    if new_status == "confirmed" and old_status in ("completed", "no_show"):
+        return
+    client_id = after.get("clientId", "")
+    if not client_id or not after.get("businessId"):
+        return
 
-        STATUS_MESSAGES = {
-            "confirmed": ("✅ Agendamento Confirmado!", "confirmado"),
-            "cancelled": ("❌ Agendamento Cancelado", "cancelado"),
-            "completed": ("⭐ Atendimento Concluído", "concluído"),
-            "no_show":   ("⚠️ Falta Registrada", "marcado como falta"),
-        }
+    business, owner_id, pro_uid = business_and_team(db, after)
+    when = f"{br_date(after.get('date', ''))} às {after.get('time', '')}"
+    by_client = new_status == "cancelled" and after.get("cancelledBy") == "client"
 
-        if new_status not in STATUS_MESSAGES:
-            return
-
-        client_id = after.get("clientId", "")
-        business_id = after.get("businessId", "")
-        if not client_id or not business_id:
-            return
-
-        db = firestore.client()
-
-        business_doc = db.collection("businesses").document(business_id).get()
-        business_name = "o estabelecimento"
-        if business_doc.exists:
-            business_name = (business_doc.to_dict() or {}).get("name", business_name)
-
+    # no encaixe, clientId é de quem marcou (equipe), então não há cliente para avisar;
+    # e quem cancelou a própria reserva não precisa ser avisado
+    if after.get("createdBy") not in STAFF and not by_client:
         title, verb = STATUS_MESSAGES[new_status]
-        date_str = after.get("date", "")
-        time_str = after.get("time", "")
-        body = f"Seu agendamento em {business_name} ({date_str} às {time_str}) foi {verb}."
-
-        # Notificar cliente
-        count = send_to_user(
-            db=db,
-            user_id=client_id,
-            title=title,
-            body=body,
+        send_to_user(
+            db=db, user_id=client_id, title=title,
+            body=f"Seu agendamento em {business.get('name', 'o estabelecimento')} ({when}) foi {verb}.",
             data={"appointmentId": appointment_id, "screen": "Appointments"},
         )
 
-        # Se cancelado pelo cliente, notificar o proprietário também
-        if new_status == "cancelled":
-            owner_doc = db.collection("businesses").document(business_id).get()
-            if owner_doc.exists:
-                owner_id = (owner_doc.to_dict() or {}).get("ownerId", "")
-                client_name = after.get("clientName", "Um cliente")
-                service_name = after.get("serviceName", "serviço")
-                if owner_id:
-                    send_to_user(
-                        db=db,
-                        user_id=owner_id,
-                        title="❌ Agendamento Cancelado",
-                        body=f"{client_name} cancelou {service_name} ({date_str} às {time_str}).",
-                        data={"appointmentId": appointment_id, "screen": "AppointmentManagement"},
-                    )
+    if new_status == "cancelled":
+        client_name = after.get("clientName", "Um cliente")
+        service_name = after.get("serviceName", "serviço")
+        body = (f"{client_name} cancelou {service_name} ({when})." if by_client
+                else f"{service_name} de {client_name} ({when}) foi cancelado pela equipe.")
+        actor = client_id if by_client else after.get("updatedBy", "") or ""
+        notify_team(db, owner_id, pro_uid, actor, "❌ Agendamento Cancelado", body, appointment_id)
 
-        logging.info(f"Notificação de status enviada para {appointment_id}. Sucesso: {count}")
 
+@firestore_fn.on_document_updated(document="appointments/{appointmentId}")
+def on_appointment_update(event: firestore_fn.Event[firestore_fn.Change[firestore_fn.DocumentSnapshot]]) -> None:
+    """Avisa o cliente e a equipe quando o status do agendamento muda."""
+    try:
+        handle_status_change(firestore.client(), event.data.before.to_dict() or {},
+                             event.data.after.to_dict() or {}, event.params["appointmentId"])
     except Exception as e:
         logging.error(f"Erro em on_appointment_update: {e}")
 
 
 # ─── 3. Novo agendamento criado ───────────────────────────────────────────────
 
+def handle_created(db, data: dict, appointment_id: str) -> None:
+    # pacote: um aviso só, na primeira sessão
+    if not data.get("businessId") or int(data.get("sessionNumber") or 1) > 1:
+        return
+    _, owner_id, pro_uid = business_and_team(db, data)
+    client_name = data.get("clientName", "Um cliente")
+    service_name = data.get("serviceName", "serviço")
+    when = f"{br_date(data.get('date', ''))} às {data.get('time', '')}"
+    sessions = int(data.get("sessionCount") or 1)
+    if sessions > 1:
+        when = f"{when} (a primeira de {sessions} sessões)"
+    if data.get("createdBy") in STAFF:
+        notify_team(db, owner_id, pro_uid, data.get("clientId", ""), "📅 Novo Encaixe",
+                    f"{client_name}: {service_name} em {when}.", appointment_id)
+    else:
+        notify_team(db, owner_id, pro_uid, "", "📅 Novo Agendamento",
+                    f"{client_name} agendou {service_name} para {when}.", appointment_id)
+
+
 @firestore_fn.on_document_created(document="appointments/{appointmentId}")
 def on_appointment_created(event: firestore_fn.Event[firestore_fn.DocumentSnapshot]) -> None:
-    """Notifica o proprietário quando um novo agendamento é criado."""
+    """Avisa o dono e o profissional quando um agendamento é criado."""
     try:
-        data = event.data.to_dict() or {}
-        appointment_id = event.params["appointmentId"]
-
-        business_id = data.get("businessId", "")
-        client_name = data.get("clientName", "Um cliente")
-        service_name = data.get("serviceName", "serviço")
-        date_str = data.get("date", "")
-        time_str = data.get("time", "")
-
-        if not business_id:
-            return
-
-        db = firestore.client()
-
-        business_doc = db.collection("businesses").document(business_id).get()
-        if not business_doc.exists:
-            return
-
-        owner_id = (business_doc.to_dict() or {}).get("ownerId", "")
-        if not owner_id:
-            return
-
-        count = send_to_user(
-            db=db,
-            user_id=owner_id,
-            title="📅 Novo Agendamento",
-            body=f"{client_name} agendou {service_name} para {date_str} às {time_str}.",
-            data={"appointmentId": appointment_id, "screen": "AppointmentManagement"},
-        )
-        logging.info(f"Notificação de novo agendamento enviada ao owner. Sucesso: {count}")
-
+        handle_created(firestore.client(), event.data.to_dict() or {}, event.params["appointmentId"])
     except Exception as e:
         logging.error(f"Erro em on_appointment_created: {e}")
 

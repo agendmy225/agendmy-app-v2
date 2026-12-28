@@ -1,5 +1,6 @@
 // Painel Admin: igual ao AdminPanelScreen e telas de admin do app.
 import { BillingSwitch } from './BillingSwitch';
+import { reviewsText } from '../../lib/format';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { doc, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore';
@@ -12,8 +13,8 @@ import { Seal } from '../../components/Seal';
 import {
   deleteBanner, moveBanner, prepareBannerImage, saveBanner, setBannerActive, watchBanners, type Banner,
 } from '../../lib/banners';
+import { answerAreaRequest, OTHER_ID, watchAreaRequests, type AreaRequest } from '../../lib/categoryRequest';
 import { normalizeText } from '../../lib/cityLocation';
-import { recalcRatings } from '../../lib/reviews';
 import { fmtDate, subscriptionView, type SubView } from '../../lib/subscription';
 import { useLiveReload } from '../../lib/live';
 import {
@@ -22,6 +23,8 @@ import {
   type AdminAnn, type AdminBiz, type AdminReview, type AdminUser, type Analytics, type Audience, type RankItem,
 } from '../../lib/admin';
 import type { Category } from '../../lib/types';
+import { activeSubs } from '../../lib/subcategories';
+import { SubRequests, SubsSheet, useSubRequests } from './AdminSubs';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 const fdt = (d: Date | null) => (d ? `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}` : 'agora');
@@ -82,20 +85,33 @@ const SECTIONS = [
   ['support-agent', 'Suporte', 'Conversas com donos, clientes e profissionais', '/admin/suporte'],
   ['campaign', 'Comunicados', 'Enviar notificações', '/admin/comunicados'],
 ];
-export const AdminPanel = () => (
-  <AdminGate>
-    <Header icon="admin-panel-settings" title="Painel Admin" sub="Controle geral do AgendMy" back="/negocio" />
-    <div style={{ padding: 16 }}>
-      {SECTIONS.map(([icon, label, desc, to]) => (
-        <Link key={to} to={to} className="adm-item">
-          <span className="adm-ic"><MI n={icon} size={22} color="var(--primary)" /></span>
-          <span className="tx"><b>{label}</b><small>{desc}</small></span>
-          <MI n="chevron-right" color="var(--light-text)" />
-        </Link>
-      ))}
-    </div>
-  </AdminGate>
-);
+/** Pedidos de categoria nova em tempo real. */
+const useAreaRequests = () => {
+  const { profile } = useAuth();
+  const isAdmin = profile?.role === 'admin';
+  const [list, setList] = useState<AreaRequest[]>([]);
+  useEffect(() => (isAdmin ? watchAreaRequests(setList) : undefined), [isAdmin]);
+  return list;
+};
+
+export const AdminPanel = () => {
+  const requests = useAreaRequests().length + useSubRequests().length;
+  return (
+    <AdminGate>
+      <Header icon="admin-panel-settings" title="Painel Admin" sub="Controle geral do AgendMy" back="/negocio" />
+      <div style={{ padding: 16 }}>
+        {SECTIONS.map(([icon, label, desc, to]) => (
+          <Link key={to} to={to} className="adm-item">
+            <span className="adm-ic"><MI n={icon} size={22} color="var(--primary)" /></span>
+            <span className="tx"><b>{label}</b><small>{desc}</small></span>
+            {to === '/admin/categorias' && requests ? <span className="menu-badge" aria-label={`${requests} pedido(s) de categoria`}>{requests}</span> : null}
+            <MI n="chevron-right" color="var(--light-text)" />
+          </Link>
+        ))}
+      </div>
+    </AdminGate>
+  );
+};
 
 // ---------------- Estabelecimentos ----------------
 export const AdminEstablishments = () => {
@@ -111,7 +127,7 @@ export const AdminEstablishments = () => {
     if (!window.confirm(`Deseja ${b.active ? 'desativar' : 'ativar'} o estabelecimento "${b.name}"?`)) return;
     setBusy(b.id);
     try {
-      await updateBiz(b.id, { active: !b.active, updatedAt: serverTimestamp() });
+      await updateBiz(b.id, { active: !b.active, ...(b.active ? {} : { suspendedForPayment: false }), updatedAt: serverTimestamp() });
       setList((l) => (l || []).map((x) => (x.id === b.id ? { ...x, active: !b.active } : x)));
     } catch {
       toast('Não foi possível atualizar o estabelecimento.');
@@ -381,7 +397,6 @@ export const AdminReviews = () => {
     try {
       if (!r.isLegacy && r.businessId) {
         await updateDoc(doc(db, 'businesses', r.businessId, 'reviews', r.id), { status });
-        await recalcRatings(r.businessId, r.professionalId).catch(() => undefined);
       } else {
         await updateDoc(doc(db, r.path), { status, updatedAt: serverTimestamp() });
       }
@@ -442,7 +457,13 @@ export const AdminCategories = () => {
   const [fromDb, setFromDb] = useState(false);
   const [counts, setCounts] = useState<Map<string, number>>(new Map());
   const [busy, setBusy] = useState<string | null>(null);
-  const [form, setForm] = useState<{ id?: string; name: string; icon: string } | null>(null);
+  const [form, setForm] = useState<{ id?: string; name: string; icon: string; request?: AreaRequest } | null>(null);
+  const { user } = useAuth();
+  const requests = useAreaRequests();
+  const subRequests = useSubRequests();
+  const [subsOf, setSubsOf] = useState<string | null>(null);
+  const subsCat = (cats || []).find((c) => c.id === subsOf);
+  const [fit, setFit] = useState<{ request: AreaRequest; category: string } | null>(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => watchAllCategories((l, db0) => { setCats(l); setFromDb(db0); }), []);
   const loadCounts = useCallback(() => {
@@ -470,13 +491,38 @@ export const AdminCategories = () => {
     if (c.active && n > 0 && !window.confirm(`"${c.name}" tem ${n} estabelecimento(s). Eles continuam com essa categoria, mas ela some dos filtros e do cadastro. Deseja desativar?`)) return;
     act(c.id, () => setCategoryActive(fromDb, c.id, !c.active), 'Não foi possível alterar a categoria.');
   };
+  const answer = async (r: AreaRequest, c: Pick<Category, 'id' | 'name'> | null) => {
+    if (!user) return;
+    setBusy(r.key);
+    try {
+      const notWarned = await answerAreaRequest(r, c, user.uid);
+      const done = c ? `Pronto! Agora em "${c.name}".` : 'Pedido recusado.';
+      toast(notWarned ? `${done} A mensagem não chegou para ${notWarned} dono(s).` : done);
+    } catch {
+      toast('Não foi possível responder ao pedido. Tente de novo.');
+    } finally {
+      setBusy(null);
+    }
+  };
+  const refuse = (r: AreaRequest) => {
+    if (!window.confirm(`Recusar a área "${r.area}"? Ela deixa de aparecer para os clientes, e o dono recebe uma mensagem pedindo para escolher uma categoria da lista. O estabelecimento continua no ar.`)) return;
+    answer(r, null);
+  };
+  const saveFit = async () => {
+    const c = list.find((x) => x.id === fit?.category);
+    if (!fit || !c) return toast('Escolha a categoria.');
+    setFit(null);
+    await answer(fit.request, c);
+  };
   const save = async () => {
     if (!form) return;
     if (!form.name.trim()) return toast('Informe o nome da categoria.');
+    if (form.request && list.some((c) => normalizeText(c.name) === normalizeText(form.name))) return toast('Essa categoria já existe. Use "Encaixar em uma que já existe".');
     setSaving(true);
     try {
-      await saveCategory(list, fromDb, form);
+      const saved = await saveCategory(list, fromDb, form);
       setForm(null);
+      if (form.request) await answer(form.request, saved);
     } catch {
       toast('Não foi possível salvar a categoria.');
     } finally {
@@ -489,6 +535,27 @@ export const AdminCategories = () => {
       {cats === null ? <Spinner /> : (
         <div style={{ padding: '12px 16px 24px' }}>
           {!fromDb ? <div className="notice" style={{ margin: '0 0 12px' }}><MI n="info-outline" size={18} color="var(--warning)" /> As categorias ainda são as padrão do app. Na primeira alteração, elas serão copiadas para o banco automaticamente e passam a ser controladas por aqui.</div> : null}
+          {requests.length ? (
+            <section aria-label="Pedidos de categoria" style={{ marginBottom: 20 }}>
+              <h3 className="sub-h">Pedidos de categoria ({requests.length})</h3>
+              {requests.map((r) => (
+                <div key={r.key} className="adm-card">
+                  <b>{r.area}</b>
+                  <small>{r.businesses.length === 1 ? '1 estabelecimento pediu' : `${r.businesses.length} estabelecimentos pediram`}</small>
+                  {r.businesses.map((b) => <small key={b.id} className="det">{[b.name, [b.city, b.state].filter(Boolean).join(' - ')].filter(Boolean).join(', ')}</small>)}
+                  {busy === r.key ? <Spinner /> : (
+                    <div className="req-actions">
+                      <button className="btn small" onClick={() => setForm({ name: r.area, icon: 'category', request: r })}>Criar categoria</button>
+                      <button className="btn small ghost" onClick={() => setFit({ request: r, category: '' })}>Encaixar em uma que já existe</button>
+                      <button className="btn small ghost" onClick={() => refuse(r)}>Recusar</button>
+                    </div>
+                  )}
+                </div>
+              ))}
+              <p className="sub-note" style={{ marginTop: 4 }}>Enquanto você não responde, eles aparecem para os clientes em "Outros".</p>
+            </section>
+          ) : null}
+          <SubRequests categories={list} fromDb={fromDb} requests={subRequests} />
           <button className="btn" style={{ width: '100%', marginBottom: 12, gap: 6 }} onClick={() => setForm({ name: '', icon: 'category' })}><MI n="add" size={20} /> Nova categoria</button>
           {list.map((c, i) => (
             <div key={c.id} className="adm-card row">
@@ -497,6 +564,7 @@ export const AdminCategories = () => {
                 <b className="ell">{c.name}</b>
                 <small className="ell">{counts.get(c.id) || 0} estabelecimento(s) - código: {c.id}</small>
                 <small style={{ color: c.active ? 'var(--success)' : 'var(--light-text)', fontWeight: 600 }}>{c.active ? 'Ativa' : 'Desativada'}</small>
+                {c.id !== OTHER_ID ? <button className="link-btn" style={{ fontSize: 13, marginTop: 4 }} onClick={() => setSubsOf(c.id)}>Subcategorias ({activeSubs(c).length})</button> : null}
               </div>
               {busy === c.id ? <Spinner /> : (
                 <>
@@ -513,6 +581,23 @@ export const AdminCategories = () => {
           <p className="sub-note">Categorias desativadas somem dos filtros e do cadastro de negócios, mas os estabelecimentos que já usam continuam com ela. As mudanças aparecem nos celulares na hora.</p>
         </div>
       )}
+      {subsCat ? <SubsSheet category={subsCat} fromDb={fromDb} onClose={() => setSubsOf(null)} /> : null}
+      {fit ? (
+        <Sheet onClose={() => setFit(null)} label="Encaixar o pedido">
+          <h2>Encaixar "{fit.request.area}"</h2>
+          <label className="field"><span>Categoria</span>
+            <select className="field-select" value={fit.category} onChange={(e) => setFit({ ...fit, category: e.target.value })}>
+              <option value="">Escolha</option>
+              {list.filter((c) => c.active && c.id !== OTHER_ID).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+          <p className="hint">O estabelecimento muda para essa categoria na hora, e o dono recebe uma mensagem.</p>
+          <div className="actions">
+            <button className="btn ghost" onClick={() => setFit(null)}>Cancelar</button>
+            <button className="btn" onClick={saveFit}>Encaixar</button>
+          </div>
+        </Sheet>
+      ) : null}
       {form ? (
         <Sheet onClose={() => !saving && setForm(null)} label="Categoria">
           <h2>{form.id ? 'Editar categoria' : 'Nova categoria'}</h2>
@@ -589,7 +674,7 @@ export const AdminSeals = () => {
               <small className="ell">{[r.b.city, r.b.state].filter(Boolean).join(' - ') || 'Sem cidade'}</small>
               <div className="seal-metrics">
                 <span className={ok(r.rating >= SEAL_RULES.minRating)}>★ {r.rating ? r.rating.toFixed(1).replace('.', ',') : '-'}</span>
-                <span className={ok(r.reviews >= SEAL_RULES.minReviews)}>{r.reviews} avaliações</span>
+                <span className={ok(r.reviews >= SEAL_RULES.minReviews)}>{reviewsText(r.reviews)}</span>
                 <span className={ok(r.appointments >= SEAL_RULES.minAppointments)}>{r.appointments} agendamentos</span>
                 <span className={ok(r.paidUp)}>{r.payLabel}</span>
               </div>
@@ -772,8 +857,8 @@ export const AdminBanners = () => {
 };
 
 // ---------------- Comunicados ----------------
-const AUD: [Audience, string][] = [['all', 'Todos'], ['client', 'Clientes'], ['owner', 'Donos']];
-const audLabel = (a: Audience) => (a === 'client' ? 'Clientes' : a === 'owner' ? 'Donos' : 'Todos');
+const AUD: [Audience, string][] = [['all', 'Todos'], ['client', 'Clientes'], ['owner', 'Donos'], ['professional', 'Profissionais']];
+const audLabel = (a: Audience) => AUD.find(([k]) => k === a)?.[1] || 'Todos';
 const annStatus = (a: AdminAnn): [string, string] => {
   if (a.status === 'sent') return [`Enviado: ${a.successCount ?? 0} de ${a.tokens ?? 0} aparelho(s)`, 'var(--success)'];
   if (a.status === 'error') return [`Erro: ${a.errorMessage || 'desconhecido'}`, 'var(--error)'];

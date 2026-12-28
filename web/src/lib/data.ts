@@ -3,7 +3,9 @@ import {
   collection, doc, getDoc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where,
 } from 'firebase/firestore';
 import { db, getFunctionsSP } from '../firebase';
+import { isHomeOnly } from './homeService';
 import { watchList } from './live';
+import { readSubs } from './subcategories';
 import type { Appointment, Business, Category, HomeVisit, Professional, Review, Service, TransportInfo } from './types';
 
 type Raw = Record<string, any>;
@@ -32,10 +34,14 @@ export const mapBusiness = (id: string, data: Raw): Business => {
 
 export const isBookable = (b: Business) => b.active !== false && b.suspendedForPayment !== true;
 
+/** O que ainda falta no cadastro para o estabelecimento aparecer nas listas. */
+export const missingData = (b: Business) =>
+  [!b.category && 'categoria', !(b.city && b.state) && 'cidade e estado', !b.address && !isHomeOnly(b) && 'endereço'].filter(Boolean) as string[];
+
 /** Estabelecimentos da tela inicial em tempo real. fromCache: sem internet, veio do aparelho. */
 export const watchActiveBusinesses = (max: number, cb: (l: Business[], fromCache: boolean) => void, onErr: () => void) =>
   watchList(query(collection(db, 'businesses'), where('active', '==', true), orderBy('createdAt', 'desc'), limit(max)),
-    (snap) => cb(snap.docs.map((s) => mapBusiness(s.id, s.data())).filter((b) => b.suspendedForPayment !== true), snap.metadata.fromCache), onErr);
+    (snap) => cb(snap.docs.map((s) => mapBusiness(s.id, s.data())).filter((b) => b.suspendedForPayment !== true && !missingData(b).length), snap.metadata.fromCache), onErr);
 
 export const getBusiness = async (id: string): Promise<Business | null> => {
   const s = await getDoc(doc(db, 'businesses', id));
@@ -73,7 +79,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
   ['pet-shops', 'Pet Shops', 'pets'], ['tatuagem', 'Tatuagem', 'brush'], ['academia', 'Academias', 'fitness-center'],
   ['odontologia', 'Odontologia', 'healing'], ['fisioterapia', 'Fisioterapia', 'accessibility'], ['massagem', 'Massagem', 'spa'],
   ['manicure', 'Manicure/Pedicure', 'colorize'],
-].map(([id, name, icon], i) => ({ id, name, icon, order: i + 1, active: true }));
+].map(([id, name, icon], i) => ({ id, name, icon, order: i + 1, active: true, subs: readSubs(name, undefined) }));
 
 export const watchCategories = (cb: (l: Category[]) => void) =>
   watchList(collection(db, 'categories'), (snap) => {
@@ -81,7 +87,7 @@ export const watchCategories = (cb: (l: Category[]) => void) =>
     return cb(snap.docs
       .map((s) => {
         const d = s.data();
-        return { id: s.id, name: d.name || s.id, order: Number(d.order) || 999, active: d.active !== false, icon: d.icon || 'category' };
+        return { id: s.id, name: d.name || s.id, order: Number(d.order) || 999, active: d.active !== false, icon: d.icon || 'category', subs: readSubs(d.name || s.id, d.subs) };
       })
       .filter((c) => c.active)
       .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)));
@@ -99,7 +105,7 @@ export const watchMyAppointments = (uid: string, cb: (list: Appointment[]) => vo
   );
 
 export const cancelAppointment = (id: string) =>
-  updateDoc(doc(db, 'appointments', id), { status: 'cancelled', cancelledBy: 'client', updatedAt: serverTimestamp() });
+  updateDoc(doc(db, 'appointments', id), { status: 'cancelled', cancelledBy: 'client', cancelledAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
 export const markRead = (id: string) => updateDoc(doc(db, 'appointments', id), { clientUnread: false });
 
@@ -116,6 +122,8 @@ export const getFreeSlots = async (p: {
 
 export const createBooking = async (p: {
   businessId: string; serviceId: string; professionalId: string; sessions: { date: string; time: string }[];
+  /** preco que o cliente viu: se o dono mudou, a funcao recusa e a tela mostra o novo */
+  price: number;
   transport?: TransportInfo; homeVisit?: HomeVisit;
 }): Promise<string[]> => {
   const { httpsCallable } = await import('firebase/functions');

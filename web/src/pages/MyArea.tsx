@@ -8,7 +8,7 @@ import { AboutEditor, changeProPhoto, PortfolioEditor, ScheduleEditor } from '..
 import { Img, MI, Sheet, Spinner, toast } from '../components/ui';
 import { ProPortfolio } from '../components/ProPortfolio';
 import { useImage } from '../lib/images';
-import { friendlyError } from '../lib/format';
+import { friendlyError, reviewsText } from '../lib/format';
 import { CommonMenu, Footer, MenuItem } from './Account';
 import { share } from './BusinessPage';
 import type { Professional } from '../lib/types';
@@ -51,7 +51,7 @@ const ProHeader = ({ pro, uid, email, businessName }: { pro: Professional | null
       <div className="nm">{name}</div>
       {pro?.specialty ? <div className="sp">{pro.specialty}</div> : null}
       <div className="em">{email}</div>
-      {rating > 0 ? <div className="rt"><MI n="star" size={16} color="#FFC107" /><b>{rating.toFixed(1).replace('.', ',')}</b><span>({count} avaliações)</span></div> : null}
+      {rating > 0 ? <div className="rt"><MI n="star" size={16} color="#FFC107" /><b>{rating.toFixed(1).replace('.', ',')}</b><span>({reviewsText(count)})</span></div> : null}
       {businessName ? <div className="bz"><MI n="store" size={16} color="var(--primary)" />{businessName}</div> : null}
     </div>
   );
