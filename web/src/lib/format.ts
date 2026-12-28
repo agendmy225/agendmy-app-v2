@@ -116,10 +116,16 @@ export const formatDurationSafe = (d: unknown) => formatDuration(d) || String(d 
 
 /** Valor para o campo de texto: 25 vira "25,00" */
 export const inputMoney = (v?: number) => (Number(v) || 0).toFixed(2).replace('.', ',');
-/** "25", "25,00", "R$ 1.025,00"; vazio, invalido ou acima de 1.000: null */
-export const parseMoney = (text: string) => {
+/** "25", "25,00", "25.00", "R$ 1.025,00"; vazio, invalido ou acima do maximo: null */
+export const parseMoney = (text: string, max = 1000) => {
   const t = text.replace(/R\$|\s/g, '');
   if (!/^(\d+|\d{1,3}(\.\d{3})+)([.,]\d{1,2})?$/.test(t)) return null;
   const v = Number(t.includes(',') || /\.\d{3}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t);
-  return v <= 1000 ? v : null;
+  return v <= max ? v : null;
+};
+/** Divide o preco do pacote pelas sessoes sem perder centavos: 100 em 3 vira 33,34 + 33,33 + 33,33 */
+export const splitPrice = (total: number, n: number): number[] => {
+  const cents = Math.round(total * 100);
+  const base = Math.floor(cents / n);
+  return Array.from({ length: n }, (_, i) => (base + (i < cents - base * n ? 1 : 0)) / 100);
 };

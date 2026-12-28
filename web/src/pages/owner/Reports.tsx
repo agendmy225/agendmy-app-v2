@@ -9,6 +9,7 @@ import { Page, StaffGate } from '../../components/StaffGate';
 import { MI, Sheet, Spinner, toast } from '../../components/ui';
 import { useLiveReload } from '../../lib/live';
 import { friendlyError, toMillis } from '../../lib/format';
+import { loadCommissions, normalizeRate, pctText, rateOn } from '../../lib/commission';
 import { parseDateKey, toDateKey } from '../../lib/schedule';
 
 type Period = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom';
@@ -17,14 +18,26 @@ interface Report {
   /** taxas de leva e traz e de deslocamento: a parte da receita dos servicos, sem comissao */
   transportRevenue?: number;
   totalRevenue: number; totalCommission?: number; totalAppointments: number; completedAppointments: number; canceledAppointments: number; noShowAppointments?: number;
-  professionalCommissions: Record<string, { name: string; totalRevenue: number; appointmentsCount: number; commission: number; commissionRate?: number }>;
+  professionalCommissions: Record<string, { name: string; totalRevenue: number; appointmentsCount: number; commission: number; commissionRate?: number; commissionRates?: number[] }>;
   serviceRevenue: Record<string, { name: string; totalRevenue: number; appointmentsCount: number }>;
 }
 const PERIOD_LABEL: Record<Period, string> = { daily: 'Diário', weekly: 'Semanal', monthly: 'Mensal', yearly: 'Anual', custom: 'Personalizado' };
 const brl = (v: number) => `R$ ${(Number(v) || 0).toFixed(2).replace('.', ',')}`;
-const rate = (v: unknown) => {
-  const n = Number(v);
-  return !isFinite(n) || n <= 0 ? 0 : n > 1 ? n / 100 : n;
+/** "(40%)" ou, se a taxa mudou no periodo, "(40% e 50%)" */
+const ratesText = (p: { commissionRate?: number; commissionRates?: number[] }) => {
+  const l = (p.commissionRates || [p.commissionRate || 0]).filter((r) => r > 0);
+  return l.length ? ` (${l.map((r) => `${pctText(r)}%`).join(' e ')})` : '';
+};
+/** Datas do periodo que contem o dia escolhido; 'custom' nao mexe. */
+const periodRange = (p: Period, day: string): [string, string] | null => {
+  const d = parseDateKey(day);
+  const y = d.getFullYear();
+  const m = d.getMonth();
+  if (p === 'daily') return [day, day];
+  if (p === 'weekly') return [day, toDateKey(new Date(y, m, d.getDate() + 6))];
+  if (p === 'monthly') return [toDateKey(new Date(y, m, 1)), toDateKey(new Date(y, m + 1, 0))];
+  if (p === 'yearly') return [toDateKey(new Date(y, 0, 1)), toDateKey(new Date(y, 11, 31))];
+  return null;
 };
 const price = (v: unknown) => {
   const n = typeof v === 'string' ? Number(v.replace(/[^\d,.-]/g, '').replace(',', '.')) : Number(v);
@@ -52,7 +65,7 @@ const apptsQuery = (businessId: string, start: Date, end: Date) =>
 const compute = async (businessId: string, start: Date, end: Date): Promise<Omit<Report, 'period' | 'startDate' | 'endDate'>> => {
   const b = await getDoc(doc(db, 'businesses', businessId));
   if (!b.exists()) throw new Error('Estabelecimento não encontrado.');
-  const defaultRate = rate(b.get('defaultCommissionRate'));
+  const commissions = await loadCommissions(businessId, b.get('defaultCommissionRate'));
   const snap = await getDocs(apptsQuery(businessId, start, end));
   const appts = snap.docs.map((d) => d.data());
   const done = appts.filter((a) => a.status === 'completed');
@@ -78,9 +91,10 @@ const compute = async (businessId: string, start: Date, end: Date): Promise<Omit
     }
     if (a.professionalId) {
       const pr = profs[a.professionalId] || {};
-      const r = rate(pr.commissionRate) || defaultRate;
-      pc[a.professionalId] ||= { name: String(pr.name || a.professionalName || 'Profissional'), totalRevenue: 0, appointmentsCount: 0, commission: 0, commissionRate: r };
+      const r = rateOn(commissions, a.professionalId, a.date);
+      pc[a.professionalId] ||= { name: String(pr.name || a.professionalName || 'Profissional'), totalRevenue: 0, appointmentsCount: 0, commission: 0, commissionRate: r, commissionRates: [] };
       const e = pc[a.professionalId];
+      if (!e.commissionRates!.includes(r)) e.commissionRates!.push(r);
       e.totalRevenue += p;
       e.appointmentsCount += 1;
       const c = Math.round(p * r * 100) / 100;
@@ -107,8 +121,20 @@ const Body = ({ businessId, defaultRate }: { businessId: string; defaultRate: un
   const [gen, setGen] = useState(false);
   const [period, setPeriod] = useState<Period>('monthly');
   const today = toDateKey(new Date());
-  const [start, setStart] = useState(today);
-  const [end, setEnd] = useState(today);
+  const [start, setStart] = useState(periodRange('monthly', today)![0]);
+  const [end, setEnd] = useState(periodRange('monthly', today)![1]);
+  const applyPeriod = (p: Period, day: string) => {
+    const r = day ? periodRange(p, day) : null;
+    setPeriod(p);
+    setStart(r ? r[0] : day);
+    if (r) setEnd(r[1]);
+  };
+  /** ao escolher o periodo, comeca pelo atual; a semana sao os ultimos 7 dias, como no Painel */
+  const pickPeriod = (p: Period) => {
+    if (p === 'custom') return setPeriod(p);
+    const n = new Date();
+    applyPeriod(p, p === 'weekly' ? toDateKey(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 6)) : today);
+  };
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -133,10 +159,6 @@ const Body = ({ businessId, defaultRate }: { businessId: string; defaultRate: un
   }, load, businessId);
 
   const generate = async () => {
-    if (!(rate(defaultRate) > 0)) {
-      toast('Configure a taxa de comissão em Configurações > Preferências para gerar relatórios.');
-      return;
-    }
     if (!start || !end) return toast('Escolha as datas.');
     if (start > end) return toast('A data inicial deve ser anterior à data final.');
     if (start > today) return toast('A data inicial não pode ser no futuro.');
@@ -182,9 +204,9 @@ const Body = ({ businessId, defaultRate }: { businessId: string; defaultRate: un
   if (list === null) return <Spinner text="Carregando relatórios..." />;
   return (
     <div style={{ padding: '12px 12px 90px' }}>
-      {!(rate(defaultRate) > 0) ? (
+      {!normalizeRate(defaultRate) ? (
         <div className="white-box" style={{ marginBottom: 12, fontSize: 13 }}>
-          Para calcular comissões, defina a taxa padrão em <Link to="/negocio/config/preferencias" style={{ color: 'var(--primary)', fontWeight: 700 }}>Preferências</Link>.
+          Para calcular comissões, defina a taxa padrão em <Link to="/negocio/config/preferencias" style={{ color: 'var(--primary)', fontWeight: 700 }}>Preferências</Link> ou a porcentagem de cada um em <Link to="/negocio/profissionais" style={{ color: 'var(--primary)', fontWeight: 700 }}>Gerenciar Profissionais</Link>.
         </div>
       ) : null}
       {!list.length ? <p className="empty-text">Nenhum relatório encontrado</p> : list.map((r) => (
@@ -220,7 +242,7 @@ const Body = ({ businessId, defaultRate }: { businessId: string; defaultRate: un
           {!Object.keys(sel.professionalCommissions || {}).length ? <p className="hint">Nenhuma comissão calculada no período</p> :
             Object.entries(sel.professionalCommissions).map(([id, p]) => (
               <div key={id} className="rep-group">
-                <b>{p.name}{p.commissionRate ? ` (${Math.round(p.commissionRate * 100)}%)` : ''}</b>
+                <b>{p.name}{ratesText(p)}</b>
                 <div className="rep-line"><span>Receita</span><span>{brl(p.totalRevenue)}</span></div>
                 <div className="rep-line"><span>Agendamentos</span><span>{p.appointmentsCount}</span></div>
                 <div className="rep-line"><span>Comissão</span><b>{brl(p.commission)}</b></div>
@@ -247,10 +269,10 @@ const Body = ({ businessId, defaultRate }: { businessId: string; defaultRate: un
           <h2>Gerar Relatório Financeiro</h2>
           <span className="field-label">Período</span>
           <div className="fchips wrap" style={{ padding: '4px 0 10px' }}>
-            {(Object.keys(PERIOD_LABEL) as Period[]).map((k) => <button key={k} className={`fchip${period === k ? ' active' : ''}`} onClick={() => setPeriod(k)}>{PERIOD_LABEL[k]}</button>)}
+            {(Object.keys(PERIOD_LABEL) as Period[]).map((k) => <button key={k} className={`fchip${period === k ? ' active' : ''}`} onClick={() => pickPeriod(k)}>{PERIOD_LABEL[k]}</button>)}
           </div>
-          <label className="field"><span>Data Inicial</span><input type="date" value={start} max={today} onChange={(e) => setStart(e.target.value)} /></label>
-          <label className="field"><span>Data Final</span><input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+          <label className="field"><span>Data Inicial</span><input type="date" value={start} max={today} onChange={(e) => applyPeriod(period, e.target.value)} /></label>
+          <label className="field"><span>Data Final</span><input type="date" value={end} onChange={(e) => { setEnd(e.target.value); setPeriod('custom'); }} /></label>
           <div className="actions">
             <button className="btn ghost" disabled={busy} onClick={() => setGen(false)}>Cancelar</button>
             <button className="btn" disabled={busy} onClick={generate}>{busy ? 'Gerando…' : 'Gerar Relatório'}</button>

@@ -9,6 +9,7 @@ import {
 } from '../../lib/owner';
 import { showsProEarnings } from '../../lib/staff';
 import { friendlyError, ratingText } from '../../lib/format';
+import { loadCommissions, normalizeRate, ownRate, parsePct, pctText, saveProRate } from '../../lib/commission';
 import type { Business } from '../../lib/types';
 
 const useInvites = (businessId: string) => {
@@ -120,7 +121,7 @@ export const Professionals = () => (
 
 type Tab = 'dados' | 'horarios' | 'portfolio' | 'acesso';
 
-const DataForm = ({ pro }: { pro: Pro }) => {
+const DataForm = ({ pro, business }: { pro: Pro; business: Business & { defaultCommissionRate?: number } }) => {
   const nav = useNavigate();
   const [name, setName] = useState(pro.name || '');
   const [spec, setSpec] = useState(pro.specialty || '');
@@ -128,11 +129,32 @@ const DataForm = ({ pro }: { pro: Pro }) => {
   const [insta, setInsta] = useState(pro.instagram || '');
   const [busy, setBusy] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
+  const [rate, setRate] = useState('');
+  /** undefined: ainda carregando (nao deixa salvar por cima); null: usa a padrao */
+  const [rate0, setRate0] = useState<number | null | undefined>(undefined);
+  const defaultRate = normalizeRate(business.defaultCommissionRate);
+
+  useEffect(() => {
+    let alive = true;
+    loadCommissions(business.id, 0).then((c) => {
+      if (!alive) return;
+      const own = ownRate(c, pro.id);
+      setRate0(own);
+      setRate(own === null ? '' : pctText(own));
+    }).catch(() => { if (alive) toast('Não foi possível carregar a comissão.'); });
+    return () => { alive = false; };
+  }, [business.id, pro.id]);
 
   const save = async () => {
     if (name.trim().length < 2 || !spec.trim()) return toast('Nome e especialidade são obrigatórios.');
+    const newRate = parsePct(rate);
+    if (newRate === undefined) return toast('A comissão precisa ser entre 0% e 100%.');
     setBusy(true);
     try {
+      if (rate0 !== undefined && newRate !== rate0) {
+        await saveProRate(business.id, defaultRate, pro.id, newRate);
+        setRate0(newRate);
+      }
       await updatePro(pro.id, { name: name.trim(), specialty: spec.trim(), bio: bio.trim(), instagram: insta.trim() || null });
       toast('Dados salvos');
     } catch (e) {
@@ -165,6 +187,8 @@ const DataForm = ({ pro }: { pro: Pro }) => {
       <label className="field"><span>Especialidade</span><input value={spec} onChange={(e) => setSpec(e.target.value)} /></label>
       <label className="field"><span>Sobre (opcional)</span><textarea rows={3} value={bio} onChange={(e) => setBio(e.target.value)} /></label>
       <label className="field"><span>Instagram (opcional)</span><input value={insta} onChange={(e) => setInsta(e.target.value)} placeholder="@perfil" /></label>
+      <label className="field"><span>Comissão deste profissional (%)</span><input inputMode="decimal" value={rate} disabled={rate0 === undefined} onChange={(e) => setRate(e.target.value)} placeholder={defaultRate ? `Padrão: ${pctText(defaultRate)}` : 'Não definida'} /></label>
+      <p className="hint" style={{ marginTop: -6 }}>Vazio usa a taxa padrão do estabelecimento. A mudança conta de hoje em diante. Os clientes e a equipe não veem esta porcentagem.</p>
       <div className="card" style={{ margin: '6px 0 0' }}>
         <div className="toggle-row">
           <span>Ativo (aparece para os clientes)</span>
@@ -265,7 +289,7 @@ export const ProfessionalDetail = () => {
               ))}
             </div>
             <div className="form-page">
-              {tab === 'dados' ? <DataForm key={pro.id} pro={pro} /> : null}
+              {tab === 'dados' ? <DataForm key={pro.id} pro={pro} business={business} /> : null}
               {tab === 'horarios' ? <ScheduleEditor key={pro.id} pro={pro} business={business} /> : null}
               {tab === 'portfolio' ? <PortfolioEditor pro={pro} uploaderUid={profile.uid} /> : null}
               {tab === 'acesso' ? <Access pro={pro} business={business} ownerId={profile.uid} /> : null}

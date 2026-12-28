@@ -5,7 +5,7 @@ import { useAuth } from '../auth';
 import type { AppointmentStatus, Professional, Service } from '../lib/types';
 import { createWalkIn, isOverdue, overdueText, reschedule, setStatus, showsProEarnings, useStaffAppointments, useStaffContext, type StaffAppt } from '../lib/staff';
 import { watchServices } from '../lib/data';
-import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, professionalsForService, shortDate, whatsappUrl } from '../lib/format';
+import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, professionalsForService, sessionsOf, shortDate, splitPrice, whatsappUrl } from '../lib/format';
 import { parseDateKey, parseDurationMin, resolveDayWindow, toDateKey, todayKey } from '../lib/schedule';
 import { Avatar, MI, Sheet, Spinner, toast } from '../components/ui';
 import { SlotPicker } from '../components/SlotPicker';
@@ -461,6 +461,8 @@ const WalkInSheet = (p: {
   const [phone, setPhone] = useState('');
   const [date, setDate] = useState<string | null>(p.initialDate);
   const [time, setTime] = useState<string | null>(null);
+  /** sessoes do pacote ja escolhidas neste encaixe */
+  const [picks, setPicks] = useState<{ date: string; time: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const offer = homeOffer(p.business);
@@ -474,21 +476,30 @@ const WalkInSheet = (p: {
   const pro = p.professionals.find((x) => x.id === proId) || null;
   const svcList = (services || []).filter((s) => !pro || professionalsForService([pro], s).length);
   const service = svcList.find((s) => s.id === serviceId) || null;
-  const can = !!pro && !!service && name.trim().length >= 2 && !!date && !!time;
+  const n = service ? sessionsOf(service) : 1;
+  const prices = service ? splitPrice(finalPrice(service), n) : [];
+  const duration = service ? parseDurationMin(service.duration) : 0;
+  const gap = duration + (offer && inHome ? offer.travelMin : 0);
+  const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const current = date && time ? { date, time } : null;
+  const clash = !!current && picks.some((x) => x.date === current.date && Math.abs(mins(x.time) - mins(current.time)) < gap);
+  const all = [...picks, ...(current ? [current] : [])].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const can = !!pro && !!service && name.trim().length >= 2 && all.length > 0 && !clash;
+  const reset = () => { setPicks([]); setTime(null); };
 
   const save = async () => {
-    if (!can || !pro || !service || !date || !time) return;
+    if (!can || !pro || !service) return;
     setBusy(true);
     setErr(null);
     try {
       await createWalkIn({
         businessId: p.businessId, businessName: p.businessName, serviceId: service.id, serviceName: service.name,
-        price: finalPrice(service), duration: parseDurationMin(service.duration),
+        duration, sessions: all.map((x, i) => ({ ...x, price: prices[i] })),
         professionalId: pro.id, professionalName: pro.name, userId: p.userId,
-        clientName: name, clientPhone: phone, date, time, createdBy: p.isOwner ? 'owner' : 'professional',
+        clientName: name, clientPhone: phone, createdBy: p.isOwner ? 'owner' : 'professional',
         ...(offer && inHome ? { homeVisit: { fee: offer.fee, address: address.trim(), reference: '' }, travelMin: offer.travelMin } : {}),
       });
-      toast(`Encaixe marcado: ${name.trim()}, ${shortDate(date)} ${time}`);
+      toast(`Encaixe marcado: ${name.trim()}, ${all.length > 1 ? `${all.length} sessões` : `${shortDate(all[0].date)} ${all[0].time}`}`);
       p.onClose();
     } catch (e) {
       setErr(friendlyError(e));
@@ -505,7 +516,7 @@ const WalkInSheet = (p: {
           <h3>Profissional</h3>
           <div className="pick-pros">
             {p.professionals.map((x) => (
-              <button key={x.id} className="pick-pro" aria-pressed={proId === x.id} onClick={() => { setProId(x.id); setServiceId(''); setTime(null); }}>
+              <button key={x.id} className="pick-pro" aria-pressed={proId === x.id} onClick={() => { setProId(x.id); setServiceId(''); reset(); }}>
                 <Avatar src={x.image} name={x.name} className="round" />
                 <span>{x.name.split(' ')[0]}</span>
               </button>
@@ -517,9 +528,9 @@ const WalkInSheet = (p: {
         <>
           <h3>Serviço</h3>
           {services === null ? <Spinner /> : (
-            <select className="field-select" value={serviceId} onChange={(e) => { setServiceId(e.target.value); setTime(null); }}>
+            <select className="field-select" value={serviceId} onChange={(e) => { setServiceId(e.target.value); reset(); }}>
               <option value="">Escolha o serviço</option>
-              {svcList.map((s) => <option key={s.id} value={s.id}>{s.name} ({money(finalPrice(s))})</option>)}
+              {svcList.map((s) => <option key={s.id} value={s.id}>{s.name} ({money(finalPrice(s))}{sessionsOf(s) > 1 ? `, ${sessionsOf(s)} sessões` : ''})</option>)}
             </select>
           )}
           <label className="field" style={{ marginTop: 14 }}><span>Nome do cliente</span>
@@ -531,7 +542,7 @@ const WalkInSheet = (p: {
           {offer?.mode === 'both' ? (
             <div className="toggle-row">
               <span>Atender na casa do cliente</span>
-              <button className="switch" role="switch" aria-checked={inHome} aria-label="Atender na casa do cliente" onClick={() => { setInHome(!inHome); setTime(null); }} />
+              <button className="switch" role="switch" aria-checked={inHome} aria-label="Atender na casa do cliente" onClick={() => { setInHome(!inHome); reset(); }} />
             </div>
           ) : null}
           {offer && inHome ? (
@@ -542,6 +553,22 @@ const WalkInSheet = (p: {
           {service ? (
             <SlotPicker professional={pro} business={p.business} durationMin={parseDurationMin(service.duration)} home={!!offer && inHome} paused={busy}
               date={date} time={time} onChange={(d, t) => { setDate(d); setTime(t); }} />
+          ) : null}
+          {service && n > 1 ? (
+            <>
+              <h3>Sessões do pacote</h3>
+              {all.map((x, i) => (
+                <div className="session-row" key={x.date + x.time}>
+                  <span><span className="n">{i + 1}ª</span>{shortDate(x.date)}, {x.time} · {money(prices[i])}</span>
+                  <button className="link-btn" onClick={() => (picks.includes(x) ? setPicks(picks.filter((y) => y !== x)) : setTime(null))}>Tirar</button>
+                </div>
+              ))}
+              <p className="hint">{all.length ? `${all.length} de ${n} sessões.` : `O pacote tem ${n} sessões.`} Você pode marcar todas agora ou só algumas. Cada sessão entra com a parte dela no preço.</p>
+              {current && !clash && all.length < n ? (
+                <button className="btn small ghost" onClick={() => { setPicks([...picks, current]); setTime(null); }}>+ Escolher mais uma sessão</button>
+              ) : null}
+              {clash ? <p className="form-error">Esta sessão está no mesmo horário de outra que você já escolheu.</p> : null}
+            </>
           ) : null}
         </>
       ) : null}

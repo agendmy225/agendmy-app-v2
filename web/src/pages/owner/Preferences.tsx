@@ -3,6 +3,7 @@ import { Page, StaffGate } from '../../components/StaffGate';
 import { toast } from '../../components/ui';
 import { saveBusiness } from '../../lib/owner';
 import { friendlyError } from '../../lib/format';
+import { normalizeRate, parsePct, pctText, saveDefaultRate } from '../../lib/commission';
 import type { Business } from '../../lib/types';
 
 type B = Business & {
@@ -21,22 +22,26 @@ const Form = ({ business }: { business: B }) => {
   const [reminderEnabled, setRE] = useState(n.reminderEnabled !== false);
   const [reminderTime, setRT] = useState(Number(n.reminderTime) > 1 ? Number(n.reminderTime) : 24);
   const [cancelLimit, setCL] = useState(String(po.cancellationTimeLimit ?? 24));
-  const [cancelFee, setCF] = useState(String(Math.round((po.cancellationFee ?? 0) * 100)));
-  const [noShowFee, setNF] = useState(String(Math.round((po.noShowFee ?? 0) * 100)));
+  const [cancelFee, setCF] = useState(pctText(po.cancellationFee ?? 0));
+  const [noShowFee, setNF] = useState(pctText(po.noShowFee ?? 0));
   const [pay, setPay] = useState<Record<string, boolean>>(() => ({ ...(business.paymentMethods || { cash: true }) }));
-  const rate0 = Number(business.defaultCommissionRate);
-  const [commission, setCommission] = useState(String(Math.round((rate0 > 1 ? rate0 / 100 : rate0 > 0 ? rate0 : 0.5) * 100)));
+  const rate0 = normalizeRate(business.defaultCommissionRate);
+  const [commission, setCommission] = useState(rate0 ? pctText(rate0) : '');
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
     const num = (v: string, max: number) => Math.min(max, Math.max(0, Number(v.replace(',', '.')) || 0));
+    const typed = parsePct(commission);
+    if (typed === undefined) return toast('A taxa de comissão precisa ser entre 0% e 100%.');
+    const rate = typed ?? 0;
     setBusy(true);
     try {
+      if (rate !== rate0) await saveDefaultRate(business.id, rate0, rate);
       await saveBusiness(business.id, {
         notifications: { ...n, reminderEnabled, reminderTime },
         policies: { ...po, cancellationTimeLimit: num(cancelLimit, 168), cancellationFee: num(cancelFee, 100) / 100, noShowFee: num(noShowFee, 100) / 100 },
         paymentMethods: { ...(business.paymentMethods || {}), ...pay },
-        defaultCommissionRate: num(commission, 100) / 100,
+        defaultCommissionRate: rate,
       });
       toast('Preferências salvas');
     } catch (e) {
@@ -72,8 +77,8 @@ const Form = ({ business }: { business: B }) => {
       <label className="field"><span>Taxa por falta (%)</span><input inputMode="numeric" value={noShowFee} onChange={(e) => setNF(e.target.value)} /></label>
 
       <h2 className="form-title">Comissão</h2>
-      <label className="field"><span>Taxa de comissão padrão (%)</span><input inputMode="numeric" value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="50" /></label>
-      <p className="hint" style={{ marginTop: -6 }}>Percentual padrão de comissão para profissionais. Usado nos relatórios financeiros.</p>
+      <label className="field"><span>Taxa de comissão padrão (%)</span><input inputMode="decimal" value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="Não definida" /></label>
+      <p className="hint" style={{ marginTop: -6 }}>Vale para quem não tem uma porcentagem própria no cadastro (Gerenciar Profissionais). Ao trocar, a nova taxa conta de hoje em diante, e o que já foi atendido não muda.</p>
 
       <h2 className="form-title">Formas de pagamento no local</h2>
       <div className="card" style={{ margin: 0 }}>

@@ -279,6 +279,13 @@ const readHomeVisit = (raw, biz) => {
   return { fee: cfg.fee, address: address, reference: reference };
 };
 
+// divide o preco do pacote pelas sessoes sem perder centavos: 100 em 3 = 33,34 + 33,33 + 33,33
+const splitPrice = (total, n) => {
+  const cents = Math.round(total * 100);
+  const base = Math.floor(cents / n);
+  return Array.from({ length: n }, (_, i) => (base + (i < cents - base * n ? 1 : 0)) / 100);
+};
+
 exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
   console.log('criarAgendamento chamada', JSON.stringify({ logado: !!req.auth }));
   if (!req.auth) {
@@ -356,10 +363,11 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
 
   const promo = svc.isPromotionActive && Number(svc.promotionalPrice) > 0 ? Number(svc.promotionalPrice) : 0;
   const fullPrice = promo || Number(svc.price) || 0;
-  const perSession = Math.round((fullPrice / sessions.length) * 100) / 100;
+  const prices = splitPrice(fullPrice, sessions.length);
   // promocao guardada no agendamento: o card continua mostrando a % depois que ela acaba
   const tablePrice = Number(svc.price) || 0;
   const hasDiscount = promo > 0 && promo < tablePrice;
+  const oldPrices = splitPrice(tablePrice, sessions.length);
 
   const user = userSnap.exists ? userSnap.data() || {} : {};
   const email = (req.auth.token && req.auth.token.email) || user.email || '';
@@ -395,7 +403,7 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
     lockRefs.forEach((r) => tx.set(r, { professionalId: professionalId, updatedAt: now }, { merge: true }));
 
     const created = [];
-    for (const s of sessions) {
+    for (const [i, s] of sessions.entries()) {
       const ref = db.collection('appointments').doc();
       created.push(ref.id);
       const appt = {
@@ -411,7 +419,7 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
         clientPhone: user.phone || '',
         date: s.date,
         time: s.time,
-        price: perSession,
+        price: prices[i],
         duration: String(duration),
         status: 'scheduled',
         notes: '',
@@ -421,7 +429,7 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
         updatedAt: now,
       };
       if (hasDiscount) {
-        appt.originalPrice = Math.round((tablePrice / sessions.length) * 100) / 100;
+        appt.originalPrice = oldPrices[i];
         appt.discountPercentage = Math.round(Number(svc.discountPercentage)) || Math.round((1 - promo / tablePrice) * 100);
       }
       if (homeVisit) {

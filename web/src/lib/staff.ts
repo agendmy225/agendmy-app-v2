@@ -1,7 +1,7 @@
 // Area do estabelecimento (dono) e do profissional: mesmas colecoes e regras do app.
 import { useEffect, useState } from 'react';
 import {
-  addDoc, collection, doc, getDocs, limit, onSnapshot, query, serverTimestamp, updateDoc, where,
+  collection, doc, getDocs, limit, onSnapshot, query, serverTimestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import type { Profile } from '../auth';
@@ -158,29 +158,36 @@ export const reschedule = (id: string, date: string, time: string) =>
     date, time, status: 'confirmed', rescheduledBy: 'professional', updatedAt: serverTimestamp(),
   });
 
+/** Encaixe: um horario ou varias sessoes de um pacote, cada uma com a sua parte do preco. */
 export const createWalkIn = (data: {
-  businessId: string; businessName: string; serviceId: string; serviceName: string; price: number; duration: number;
+  businessId: string; businessName: string; serviceId: string; serviceName: string; duration: number;
   professionalId: string; professionalName: string; userId: string; clientName: string; clientPhone: string;
-  date: string; time: string; createdBy: 'owner' | 'professional';
+  sessions: { date: string; time: string; price: number }[]; createdBy: 'owner' | 'professional';
   homeVisit?: HomeVisit; travelMin?: number;
-}) => addDoc(collection(db, 'appointments'), {
-  businessId: data.businessId,
-  businessName: data.businessName,
-  serviceId: data.serviceId,
-  serviceName: data.serviceName,
-  price: data.price,
-  duration: String(data.duration),
-  professionalId: data.professionalId,
-  professionalName: data.professionalName,
-  clientId: data.userId,
-  clientName: data.clientName.trim(),
-  clientPhone: data.clientPhone.trim(),
-  date: data.date,
-  time: data.time,
-  status: 'confirmed',
-  notes: '',
-  ...(data.homeVisit ? { homeVisit: data.homeVisit, travelMin: data.travelMin || 0 } : {}),
-  createdBy: data.createdBy,
-  createdAt: serverTimestamp(),
-  updatedAt: serverTimestamp(),
-});
+}) => {
+  const batch = writeBatch(db);
+  const packageId = data.sessions.length > 1 ? doc(collection(db, 'appointments')).id : null;
+  data.sessions.forEach((s) => batch.set(doc(collection(db, 'appointments')), {
+    businessId: data.businessId,
+    businessName: data.businessName,
+    serviceId: data.serviceId,
+    serviceName: data.serviceName,
+    price: s.price,
+    duration: String(data.duration),
+    professionalId: data.professionalId,
+    professionalName: data.professionalName,
+    clientId: data.userId,
+    clientName: data.clientName.trim(),
+    clientPhone: data.clientPhone.trim(),
+    date: s.date,
+    time: s.time,
+    status: 'confirmed',
+    notes: '',
+    ...(packageId ? { packageId } : {}),
+    ...(data.homeVisit ? { homeVisit: data.homeVisit, travelMin: data.travelMin || 0 } : {}),
+    createdBy: data.createdBy,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
+  return batch.commit();
+};
