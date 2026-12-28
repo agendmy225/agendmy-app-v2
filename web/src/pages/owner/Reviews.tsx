@@ -88,7 +88,7 @@ const List = ({ businessId }: { businessId: string }) => {
                 <span style={{ color: '#FFC107', fontSize: 18, letterSpacing: 1 }}>{'★★★★★'.slice(0, Math.round(r.rating))}<span style={{ color: '#ddd' }}>{'☆☆☆☆☆'.slice(0, 5 - Math.round(r.rating))}</span></span>
                 {r.professionalName ? <span style={{ fontSize: 13, color: 'var(--light-text)' }}>Profissional: {r.professionalName}</span> : null}
               </div>
-              {r.comment ? <p style={{ marginTop: 6, fontSize: 14 }}>{r.comment}</p> : null}
+              {r.comment ? <p style={{ marginTop: 6, fontSize: 14 }}>{r.comment}</p> : <p style={{ marginTop: 6, fontSize: 13, color: 'var(--light-text)' }}>Só estrelas, sem comentário.</p>}
               {r.response?.text ? (
                 <div className="owner-resp">
                   <b>Sua resposta:</b>

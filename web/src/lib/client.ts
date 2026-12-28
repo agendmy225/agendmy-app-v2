@@ -44,6 +44,12 @@ export const alreadyReviewed = async (businessId: string, uid: string, appointme
   return s.docs.some((d) => d.get('status') !== 'rejected' && (appointmentId ? true : !d.get('appointmentId')));
 };
 
+/** 1 comentario por cliente em cada estabelecimento; depois, so estrelas. Comentario rejeitado nao conta. */
+export const alreadyCommented = async (businessId: string, uid: string) => {
+  const s = await getDocs(query(collection(db, 'businesses', businessId, 'reviews'), where('userId', '==', uid)));
+  return s.docs.some((d) => d.get('status') !== 'rejected' && !!String(d.get('comment') || '').trim());
+};
+
 export const addReview = async (r: NewReview) => {
   const data: Record<string, unknown> = { ...r, date: serverTimestamp(), status: 'pending' };
   Object.keys(data).forEach((k) => data[k] === undefined && delete data[k]);
