@@ -1,13 +1,13 @@
 // Area do estabelecimento (dono) e do profissional: mesmas colecoes e regras do app.
 import { useEffect, useState } from 'react';
 import {
-  collection, doc, getDocs, limit, onSnapshot, query, serverTimestamp, updateDoc, where, writeBatch,
+  collection, doc, getDocs, limit, onSnapshot, query, serverTimestamp, updateDoc, where,
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { auth, db, getFunctionsSP } from '../firebase';
 import type { Profile } from '../auth';
 import { mapBusiness } from './data';
 import type { AppointmentStatus, Business, HomeVisit, Professional, TransportInfo } from './types';
-import { parseDateKey, parseDurationMin } from './schedule';
+import { parseDateKey, parseDurationMin, resolveDayWindow, todayKey } from './schedule';
 
 export interface StaffAppt {
   id: string;
@@ -31,6 +31,9 @@ export interface StaffAppt {
   /** minutos reservados antes e depois do atendimento em casa */
   travelMin?: number;
   createdBy?: string;
+  cancelledBy?: string;
+  cancelledAt?: { toDate?: () => Date };
+  reviewed?: boolean;
   notes?: string;
 }
 
@@ -42,6 +45,8 @@ export interface StaffContext {
   professional: Professional & { appAccess?: boolean; accessUserId?: string } | null;
   professionals: Professional[];
   noAccess: boolean;
+  /** o cadastro deste profissional foi excluido pelo dono */
+  proMissing: boolean;
 }
 
 /** Descobre o estabelecimento (e o profissional) da conta logada. */
@@ -51,6 +56,7 @@ export const useStaffContext = (profile: Profile | null): StaffContext => {
   const [business, setBusiness] = useState<Business | null>(null);
   const [professional, setProfessional] = useState<StaffContext['professional']>(null);
   const [professionals, setProfessionals] = useState<Professional[]>([]);
+  const [proMissing, setProMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -88,6 +94,7 @@ export const useStaffContext = (profile: Profile | null): StaffContext => {
   useEffect(() => {
     if (role !== 'professional' || !profile?.professionalId) return;
     return onSnapshot(doc(db, 'professionals', profile.professionalId), (s) => {
+      setProMissing(!s.exists() && !s.metadata.fromCache);
       setProfessional(s.exists() ? ({ id: s.id, ...s.data() } as StaffContext['professional']) : null);
     }, () => setProfessional(null));
   }, [role, profile?.professionalId]);
@@ -102,7 +109,7 @@ export const useStaffContext = (profile: Profile | null): StaffContext => {
   const noAccess = role === 'professional' && !!professional &&
     !(professional.appAccess === true && professional.accessUserId === profile?.uid);
 
-  return { loading, error, role, business, professional, professionals, noAccess };
+  return { loading, error, role, business, professional, professionals, noAccess, proMissing };
 };
 
 /** Agendamentos do estabelecimento (dono) ou do profissional, em tempo real. */
@@ -150,44 +157,49 @@ export const overdueText = (n: number, value: number | null) =>
   (value === null ? '. Marque cada um como concluído ou falta.'
     : `${value ? ` (R$ ${value.toFixed(2).replace('.', ',')})` : ''}. Enquanto não marcar como concluído ou falta, esse valor não entra na soma da semana e do mês.`);
 
+/** Muda o status. Cancelado pela equipe fica marcado, para o aviso nao dizer que foi o cliente. */
 export const setStatus = (id: string, status: AppointmentStatus) =>
-  updateDoc(doc(db, 'appointments', id), { status, updatedAt: serverTimestamp() });
-
-export const reschedule = (id: string, date: string, time: string) =>
   updateDoc(doc(db, 'appointments', id), {
-    date, time, status: 'confirmed', rescheduledBy: 'professional', updatedAt: serverTimestamp(),
+    status, updatedBy: auth.currentUser?.uid || null, updatedAt: serverTimestamp(), ...(status === 'cancelled' ? { cancelledBy: 'business' } : {}),
   });
 
-/** Encaixe: um horario ou varias sessoes de um pacote, cada uma com a sua parte do preco. */
+const call = async (name: string, data: Record<string, unknown>) => {
+  const { httpsCallable } = await import('firebase/functions');
+  await httpsCallable(await getFunctionsSP(), name)(data);
+};
+
+/** Novo dia e horario; professionalId: passa para outro profissional (so o dono). A funcao trava o horario. */
+export const reschedule = (id: string, date: string, time: string, professionalId: string) =>
+  call('remarcarAgendamento', { id, date, time, professionalId });
+
+/** Desfaz Concluido, Nao veio ou Cancelado marcado por engano. */
+export const reopen = (id: string) => call('reabrirAgendamento', { id });
+
+/** Encaixe: um horario ou varias sessoes de um pacote. A funcao confere e trava os horarios. */
 export const createWalkIn = (data: {
-  businessId: string; businessName: string; serviceId: string; serviceName: string; duration: number;
-  professionalId: string; professionalName: string; userId: string; clientName: string; clientPhone: string;
-  sessions: { date: string; time: string; price: number }[]; createdBy: 'owner' | 'professional';
-  homeVisit?: HomeVisit; travelMin?: number;
-}) => {
-  const batch = writeBatch(db);
-  const packageId = data.sessions.length > 1 ? doc(collection(db, 'appointments')).id : null;
-  data.sessions.forEach((s) => batch.set(doc(collection(db, 'appointments')), {
-    businessId: data.businessId,
-    businessName: data.businessName,
-    serviceId: data.serviceId,
-    serviceName: data.serviceName,
-    price: s.price,
-    duration: String(data.duration),
-    professionalId: data.professionalId,
-    professionalName: data.professionalName,
-    clientId: data.userId,
-    clientName: data.clientName.trim(),
-    clientPhone: data.clientPhone.trim(),
-    date: s.date,
-    time: s.time,
-    status: 'confirmed',
-    notes: '',
-    ...(packageId ? { packageId } : {}),
-    ...(data.homeVisit ? { homeVisit: data.homeVisit, travelMin: data.travelMin || 0 } : {}),
-    createdBy: data.createdBy,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  }));
-  return batch.commit();
+  businessId: string; serviceId: string; professionalId: string; clientName: string; clientPhone: string;
+  sessions: { date: string; time: string }[]; price: number; homeVisit?: { address: string };
+}) => call('criarEncaixe', data);
+
+/** Atendimentos marcados daqui para frente, de um profissional ou do estabelecimento todo. */
+export const upcomingAppts = async (businessId: string, professionalId?: string): Promise<StaffAppt[]> => {
+  const s = await getDocs(query(collection(db, 'appointments'), where('businessId', '==', businessId),
+    ...(professionalId ? [where('professionalId', '==', professionalId)] : [])));
+  const today = todayKey();
+  return s.docs.map((d) => ({ id: d.id, ...d.data() }) as StaffAppt)
+    .filter((a) => (a.status === 'scheduled' || a.status === 'confirmed') && a.date >= today && !isOverdue(a))
+    .map((a) => ({ ...a, clientName: a.clientName || 'Cliente', serviceName: a.serviceName || 'Serviço' }))
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+};
+
+type Hours = Pick<Professional, 'schedule' | 'blockedDates'>;
+/** O atendimento cai fora do horario de trabalho? */
+export const outsideHours = (a: StaffAppt, pro: Hours, wh: Business['workingHours']) => {
+  const w = resolveDayWindow(pro as Professional, wh, a.date);
+  if (!w) return true;
+  const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const start = mins(a.time);
+  const end = start + parseDurationMin(a.duration);
+  return start < mins(w.start) || end > mins(w.end) ||
+    !!(w.breakStart && w.breakEnd && start < mins(w.breakEnd) && end > mins(w.breakStart));
 };

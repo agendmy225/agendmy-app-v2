@@ -84,7 +84,7 @@ exports.enviarComunicado = onDocumentCreated(
 
       const audience = announcement.audience || 'all';
       let usersQuery = db.collection('users');
-      if (audience === 'client' || audience === 'owner') {
+      if (['client', 'owner', 'professional'].includes(audience)) {
         usersQuery = usersQuery.where('userType', '==', audience);
       }
       const usersSnap = await usersQuery.select().get();

@@ -1,6 +1,6 @@
 // Gestao do estabelecimento (dono) e dos dados do profissional.
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where,
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { db } from '../firebase';
@@ -64,6 +64,9 @@ export const createService = (businessId: string, data: Record<string, unknown>)
 export const updateService = (businessId: string, id: string, data: Record<string, unknown>) =>
   updateDoc(doc(db, 'businesses', businessId, 'services', id), { ...data, updatedAt: serverTimestamp() });
 
+/** Apaga de vez. Os agendamentos ja feitos guardam nome e preco, entao continuam no historico. */
+export const deleteService = (businessId: string, id: string) => deleteDoc(doc(db, 'businesses', businessId, 'services', id));
+
 export const promoPrice = (price: number, pct: number) => Math.round((price - (price * pct) / 100) * 100) / 100;
 
 /** Recalcula o selo "Promoção" do estabelecimento (igual a tela de promocoes do app). */
@@ -93,7 +96,14 @@ export const createPro = (data: Record<string, unknown>) =>
 export const updatePro = (id: string, data: Record<string, unknown>) =>
   updateDoc(doc(db, 'professionals', id), { ...data, updatedAt: serverTimestamp() });
 
-export const deletePro = (id: string) => deleteDoc(doc(db, 'professionals', id));
+/** Exclui o profissional e cancela o convite dele que ainda nao foi usado. */
+export const deletePro = async (businessId: string, id: string) => {
+  const inv = await getDocs(query(collection(db, 'professionalInvites'), where('businessId', '==', businessId), where('status', '==', 'pending')));
+  const batch = writeBatch(db);
+  inv.docs.filter((d) => d.get('professionalId') === id).forEach((d) => batch.update(d.ref, { status: 'revoked', revokedAt: serverTimestamp() }));
+  batch.delete(doc(db, 'professionals', id));
+  await batch.commit();
+};
 
 // ---------- acesso do profissional (convite) ----------
 export const PLAN_LIMITS = { basic: 5, plus: 10 };
@@ -109,13 +119,21 @@ export const watchInvites = (businessId: string, cb: (l: Invite[]) => void) =>
 export const planLimit = (b: Business & { subscription?: { plan?: string } }) =>
   (b.subscription?.plan === 'plus' ? PLAN_LIMITS.plus : PLAN_LIMITS.basic);
 
-export const createInvite = async (p: { business: Business; pro: Pro; ownerId: string; usedSlots: number }) => {
-  const limit = planLimit(p.business);
-  if (p.usedSlots >= limit) {
+/** Vagas do plano em uso: quem tem acesso + convites pendentes de quem ainda esta na equipe. */
+export const usedSlots = (pros: Pro[], invites: Invite[]) =>
+  pros.filter((p) => p.appAccess).length + invites.filter((i) => pros.some((p) => p.id === i.professionalId && !p.appAccess)).length;
+
+const checkPlan = (business: Business, used: number) => {
+  const limit = planLimit(business);
+  if (used >= limit) {
     throw new Error(limit >= 10
       ? `Seu plano permite até ${limit} profissionais com acesso.`
       : `Seu plano permite até ${limit} profissionais com acesso. Para convidar mais, é preciso o plano Plus (até 10).`);
   }
+};
+
+export const createInvite = async (p: { business: Business; pro: Pro; ownerId: string; usedSlots: number }) => {
+  checkPlan(p.business, p.usedSlots);
   let code = genCode();
   for (let i = 0; i < 5; i++) {
     const ex = await getDoc(doc(db, 'professionalInvites', code)).catch(() => null);
@@ -134,11 +152,17 @@ export const revokeInvite = (code: string) =>
 
 export const removeAccess = (proId: string) => updatePro(proId, { appAccess: false });
 
+/** Devolve o acesso para a mesma conta, sem precisar de convite novo. */
+export const restoreAccess = async (business: Business, pro: Pro, used: number) => {
+  checkPlan(business, used);
+  await updatePro(pro.id, { appAccess: true });
+};
+
 export const inviteMessage = (proName: string, businessName: string, code: string) =>
   `Olá, ${proName}! Você foi convidado(a) para ver sua agenda do ${businessName} no AgendMy.\n\n` +
-  'No celular: baixe o app AgendMy (Android) ou abra https://agendmy-b7ed5.web.app (iPhone e computador).\n' +
+  'No celular: baixe o app AgendMy (Android) ou abra https://agendmy.com.br (iPhone e computador).\n' +
   `Escolha PROFISSIONAL, toque em "Cadastrar agora!" e use o código de convite: ${code}\n\n` +
-  `Pelo site, com o código já preenchido: https://agendmy-b7ed5.web.app/cadastro?tipo=profissional&codigo=${code}`;
+  `Pelo site, com o código já preenchido: https://agendmy.com.br/cadastro?tipo=profissional&codigo=${code}`;
 
 // ---------- horarios do profissional ----------
 export type WeekSchedule = Record<string, ProfDay | null>;

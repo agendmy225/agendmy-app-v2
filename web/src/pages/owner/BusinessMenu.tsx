@@ -8,6 +8,7 @@ import { MI, Sheet } from '../../components/ui';
 import { useAuth } from '../../auth';
 import { useLeave } from '../../lib/leave';
 import { useManaged } from '../../lib/adminView';
+import { missingData } from '../../lib/data';
 import { homeOffer, isHomeOnly } from '../../lib/homeService';
 import { isPetShop } from '../../lib/petTransport';
 import { PushCard } from '../../components/PushCard';
@@ -39,14 +40,14 @@ export const BusinessMenu = () => {
   return (
     <StaffGate role="owner">
       {({ business }) => {
-        const missing = [!business.category && 'categoria', !(business.city && business.state) && 'cidade e estado', !business.address && !isHomeOnly(business) && 'endereço'].filter(Boolean) as string[];
+        const missing = missingData(business);
         return (
           <>
             <header className="bar-header"><h1>Meu Negócio</h1><p>{business.name}</p></header>
             {params.get('novo') ? <div className="notice">Conta criada! Complete os dados do estabelecimento para ele aparecer para os clientes da sua cidade.</div> : null}
             <SubBannerView business={business as unknown as Record<string, unknown>} />
             <OverdueNotice businessId={business.id} />
-            {missing.length ? <div className="notice">Falta preencher: {missing.join(', ')}. <Link className="link-btn" to="/negocio/config/dados">Preencher</Link></div> : null}
+            {missing.length ? <div className="notice">Falta preencher: {missing.join(', ')}. Só depois disso o estabelecimento aparece para os clientes. <Link className="link-btn" to="/negocio/config/dados">Preencher</Link></div> : null}
             <div className="hub">
               {profile?.role === 'admin' ? <Item icon="admin-panel-settings" label="Painel Admin" sub="Controle geral do AgendMy" to="/admin" cls="admin" /> : null}
               <Item icon="dashboard" label="Dashboard" sub="Números do dia, receita e faltas" to="/negocio/dashboard" />

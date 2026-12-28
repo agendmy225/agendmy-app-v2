@@ -74,13 +74,14 @@ export const ReviewPage = () => {
   const needPro = !!(ctx?.professionalId && ctx.professionalName);
 
   const submit = async () => {
+    if (!appointmentId) return toast('Abra a avaliação pelo atendimento: Agendamentos, aba Finalizado.');
     if (!rating) return toast('Por favor, selecione uma classificação de 1 a 5 estrelas.');
     if (needPro && !proRating) return toast(`Dê uma nota para o atendimento de ${ctx?.professionalName}.`);
     if (!commented && comment.trim().length < 10) return toast('Por favor, escreva um comentário de pelo menos 10 caracteres.');
     setBusy(true);
     try {
       if (await alreadyReviewed(businessId, user.uid, appointmentId).catch(() => false)) {
-        toast(appointmentId ? 'Você já avaliou este atendimento.' : 'Você já fez uma avaliação geral deste estabelecimento.');
+        toast('Você já avaliou este atendimento.');
         back();
         return;
       }

@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
-import { friendlyError } from '../lib/format';
+import { EMAIL_ERROR, friendlyError, PHONE_ERROR, validEmail, validPhone } from '../lib/format';
 import { BackButton, MI } from '../components/ui';
 
 const useBack = () => {
@@ -165,6 +165,8 @@ export const Signup = () => {
     if (name.trim().length < 2) return setErr('Digite seu nome.');
     if (kind === 'owner' && est.trim().length < 2) return setErr('Digite o nome do estabelecimento.');
     if (kind === 'professional' && code.trim().length < 4) return setErr('Digite o código de convite que o estabelecimento te passou.');
+    if (kind === 'client' ? phone.trim() && !validPhone(phone) : !validPhone(phone)) return setErr(PHONE_ERROR);
+    if (!validEmail(email)) return setErr(EMAIL_ERROR);
     if (password.length < 6) return setErr('A senha precisa ter pelo menos 6 caracteres.');
     setBusy(true);
     try {
@@ -173,7 +175,8 @@ export const Signup = () => {
       else if (kind === 'professional') nav('/painel', { replace: true });
       else nav(back, { replace: true });
     } catch (x) {
-      setErr(friendlyError(x));
+      const used = kind === 'professional' && (x as { code?: string })?.code === 'auth/email-already-in-use';
+      setErr(used ? 'Já existe uma conta com esse e-mail. Se ela é sua conta de profissional, entre nela e digite o código do convite lá dentro.' : friendlyError(x));
     } finally {
       setBusy(false);
     }

@@ -1,14 +1,16 @@
 // Mensagens (mesma colecao "chats" do app).
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where,
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { db } from '../firebase';
+import { db, getFunctionsSP } from '../firebase';
 
 export interface ChatMsg { id: string; senderId: string; text: string; createdAt?: { toDate?: () => Date; seconds?: number } }
 export interface Chat {
   id: string; participants: string[]; lastMessage?: { text?: string; createdAt?: unknown } | null; updatedAt?: unknown;
   clientId?: string; ownerId?: string; businessId?: string; businessName?: string; unread?: Record<string, number>;
+  /** nome de cada pessoa: o cadastro (telefone e e-mail) so a propria pessoa le */
+  names?: Record<string, string>;
 }
 
 const SUPPORT = 'suporte_';
@@ -18,19 +20,9 @@ export const isMySupportChat = (id: string, uid?: string) => !!uid && id === SUP
 
 /** Abre a conversa do suporte com uma pessoa (chamado por ela mesma ou pelo admin). */
 export const openSupportChat = async (p: { target: string; businessId?: string; businessName?: string }) => {
-  const id = SUPPORT + p.target;
-  const ref = doc(db, 'chats', id);
-  if ((await getDoc(ref)).exists()) return id;
-  const admins = (await getDocs(query(collection(db, 'users'), where('role', '==', 'admin')))).docs.map((d) => d.id).filter((u) => u !== p.target);
-  if (!admins.length) throw new Error('Não foi possível abrir a conversa com o suporte.');
-  // a pessoa vem primeiro: a notificacao vai para o primeiro participante que nao e quem enviou
-  const data: Record<string, unknown> = {
-    participants: [p.target, ...admins], ownerId: p.target, clientId: admins[0], support: true, lastMessage: null, updatedAt: serverTimestamp(),
-  };
-  if (p.businessId) data.businessId = p.businessId;
-  if (p.businessName) data.businessName = p.businessName;
-  await setDoc(ref, data);
-  return id;
+  const { httpsCallable } = await import('firebase/functions');
+  const res = await httpsCallable<Record<string, unknown>, { id: string }>(await getFunctionsSP(), 'abrirSuporte')(p);
+  return res.data.id;
 };
 
 export const watchChats = (uid: string, cb: (l: Chat[]) => void) =>
@@ -61,13 +53,17 @@ export const deleteMsg = (chatId: string, id: string) => deleteDoc(doc(db, 'chat
 export const clearUnread = (chatId: string, uid: string) =>
   updateDoc(doc(db, 'chats', chatId), { [`unread.${uid}`]: 0 }).catch(() => undefined);
 
+/** Deixa o meu nome na conversa para o outro lado ver. */
+export const saveMyName = (c: Chat, uid: string, name: string) =>
+  (name && c.names?.[uid] !== name ? updateDoc(doc(db, 'chats', c.id), { [`names.${uid}`]: name }).catch(() => undefined) : undefined);
+
 /** Abre a conversa do cliente com o estabelecimento (cria se nao existir). */
-export const openChatWith = async (p: { me: string; meIsClient: boolean; other: string; businessId?: string; businessName?: string }) => {
+export const openChatWith = async (p: { me: string; myName: string; meIsClient: boolean; other: string; businessId?: string; businessName?: string }) => {
   if (!p.me || !p.other || p.me === p.other) throw new Error('Não foi possível abrir a conversa.');
   const s = await getDocs(query(collection(db, 'chats'), where('participants', 'array-contains', p.me)));
   const found = s.docs.find((d) => !isSupportChat(d.id) && (d.get('participants') || []).includes(p.other));
   if (found) return found.id;
-  const data: Record<string, unknown> = { participants: [p.me, p.other], lastMessage: null, updatedAt: serverTimestamp() };
+  const data: Record<string, unknown> = { participants: [p.me, p.other], lastMessage: null, updatedAt: serverTimestamp(), names: { [p.me]: p.myName } };
   if (p.businessId) data.businessId = p.businessId;
   if (p.businessName) data.businessName = p.businessName;
   if (p.meIsClient) {
@@ -81,6 +77,7 @@ export const openChatWith = async (p: { me: string; meIsClient: boolean; other: 
 };
 
 const names = new Map<string, Promise<string>>();
+/** So o admin consegue ler o cadastro de outra pessoa (conversas do suporte). */
 export const userName = (uid: string) => {
   if (!names.has(uid)) {
     names.set(uid, getDoc(doc(db, 'users', uid)).then((s) => {

@@ -8,6 +8,7 @@ import { isOverdue, useStaffAppointments, type StaffAppt } from '../../lib/staff
 import { OverdueNoticeView } from '../../components/OverdueNotice';
 import { watchServices } from '../../lib/data';
 import { parseDateKey, toDateKey } from '../../lib/schedule';
+import { reviewsText } from '../../lib/format';
 import type { Business, Professional } from '../../lib/types';
 
 type Period = 'today' | 'week' | 'month' | 'next30' | 'lastMonth' | 'custom';
@@ -17,7 +18,7 @@ const PERIODS: [Period, string][] = [
 const brl = (v: number) => `R$ ${(Number(v) || 0).toFixed(2).replace('.', ',')}`;
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const fmt = (d: string) => parseDateKey(d).toLocaleDateString('pt-BR');
-const SITE = 'https://agendmy-b7ed5.web.app';
+const SITE = 'https://agendmy.com.br';
 
 const range = (p: Period, a: string, b: string) => {
   const n = new Date();
@@ -162,7 +163,7 @@ const Body = ({ business, professionals }: { business: Business; professionals: 
           <div className="dsec">
             <h2>Seu negócio</h2>
             <div className="stats">
-              <Stat value={rating ? rating.toFixed(1).replace('.', ',') : '-'} label={`Nota (${business.reviewCount || 0} avaliações)`} color="#FFC107" />
+              <Stat value={rating ? rating.toFixed(1).replace('.', ',') : '-'} label={`Nota (${reviewsText(business.reviewCount)})`} color="#FFC107" />
               <Stat value={professionals.length} label="Profissionais" />
               <Stat value={services ?? '…'} label="Serviços ativos" />
             </div>

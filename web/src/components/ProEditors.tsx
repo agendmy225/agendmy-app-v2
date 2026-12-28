@@ -6,6 +6,8 @@ import { checkVideo, pickFile, pickFiles, prepareImage, removeFile, uploadBlob }
 import { cleanInstagram, friendlyError, shortDate } from '../lib/format';
 import { todayKey } from '../lib/schedule';
 import { useImage } from '../lib/images';
+import { outsideHours, upcomingAppts, type StaffAppt } from '../lib/staff';
+import { ConflictSheet } from './Conflicts';
 import { Avatar, Img, MI, Sheet, toast } from './ui';
 
 const WEEK: [string, string][] = [
@@ -27,6 +29,7 @@ export const ScheduleEditor = ({ pro, business }: { pro: Professional; business:
   const [newBlock, setNewBlock] = useState('');
   const [brk, setBrk] = useState<Record<string, boolean>>({}); // dias com o campo de intervalo aberto
   const [busy, setBusy] = useState(false);
+  const [conflicts, setConflicts] = useState<StaffAppt[] | null>(null);
   const upd = (k: string, v: Partial<DayForm>) => setDays((p) => ({ ...p, [k]: { ...p[k], ...v } }));
 
   // copia o horario de um dia para os outros dias em que trabalha
@@ -38,7 +41,7 @@ export const ScheduleEditor = ({ pro, business }: { pro: Professional; business:
   const firstOn = WEEK.find(([k]) => days[k].on)?.[0];
   const onCount = WEEK.filter(([k]) => days[k].on).length;
 
-  const save = async () => {
+  const save = async (sure = false) => {
     const schedule: WeekSchedule = {};
     for (const [k, label] of WEEK) {
       const d = days[k];
@@ -55,6 +58,12 @@ export const ScheduleEditor = ({ pro, business }: { pro: Professional; business:
     }
     setBusy(true);
     try {
+      if (!sure) {
+        const wh = business.workingHours;
+        const hit = (await upcomingAppts(business.id, pro.id)).filter((a) => outsideHours(a, { schedule, blockedDates: blocked }, wh) && !outsideHours(a, pro, wh));
+        if (hit.length) return setConflicts(hit);
+      }
+      setConflicts(null);
       await saveSchedule(pro.id, schedule, blocked.filter((b) => b >= todayKey()));
       toast('Horários salvos');
     } catch (e) {
@@ -111,7 +120,8 @@ export const ScheduleEditor = ({ pro, business }: { pro: Professional; business:
         ))}
         {!blocked.filter((b) => b >= todayKey()).length ? <span style={{ fontSize: 14, color: 'var(--cafe-2)' }}>Nenhuma data bloqueada.</span> : null}
       </div>
-      <div className="save-bar"><button className="btn block" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar horários'}</button></div>
+      <div className="save-bar"><button className="btn block" disabled={busy} onClick={() => save()}>{busy ? 'Salvando…' : 'Salvar horários'}</button></div>
+      {conflicts ? <ConflictSheet list={conflicts} busy={busy} onBack={() => setConflicts(null)} onSave={() => save(true)} /> : null}
     </>
   );
 };

@@ -55,6 +55,8 @@ export interface Business {
   galleryVideo?: string;
   petTransport?: PetTransportConfig;
   homeService?: HomeServiceConfig;
+  /** cancelamento e falta: horas de antecedencia e taxas (fracao do preco) */
+  policies?: { cancellationTimeLimit?: number; cancellationFee?: number; noShowFee?: number; advanceBookingLimit?: number };
   /** profissional ve a soma dos valores dele na agenda (sem valor: ligado) */
   showProEarnings?: boolean;
   createdAt?: unknown;
@@ -128,6 +130,8 @@ export interface Appointment {
   homeVisit?: HomeVisit;
   travelMin?: number;
   clientUnread?: boolean;
+  reviewed?: boolean;
+  cancelledBy?: string;
 }
 
 export interface Subcategory { id: string; name: string; active: boolean }

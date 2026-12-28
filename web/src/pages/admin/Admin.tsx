@@ -1,4 +1,5 @@
 // Painel Admin: igual ao AdminPanelScreen e telas de admin do app.
+import { reviewsText } from '../../lib/format';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { doc, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore';
@@ -13,7 +14,6 @@ import {
 } from '../../lib/banners';
 import { answerAreaRequest, OTHER_ID, watchAreaRequests, type AreaRequest } from '../../lib/categoryRequest';
 import { normalizeText } from '../../lib/cityLocation';
-import { recalcRatings } from '../../lib/reviews';
 import { fmtDate, subscriptionView, type SubView } from '../../lib/subscription';
 import { useLiveReload } from '../../lib/live';
 import {
@@ -126,7 +126,7 @@ export const AdminEstablishments = () => {
     if (!window.confirm(`Deseja ${b.active ? 'desativar' : 'ativar'} o estabelecimento "${b.name}"?`)) return;
     setBusy(b.id);
     try {
-      await updateBiz(b.id, { active: !b.active, updatedAt: serverTimestamp() });
+      await updateBiz(b.id, { active: !b.active, ...(b.active ? {} : { suspendedForPayment: false }), updatedAt: serverTimestamp() });
       setList((l) => (l || []).map((x) => (x.id === b.id ? { ...x, active: !b.active } : x)));
     } catch {
       toast('Não foi possível atualizar o estabelecimento.');
@@ -194,7 +194,9 @@ export const AdminOverdue = () => {
     if (!window.confirm(msg)) return;
     setBusy(r.b.id);
     try {
-      await updateDoc(doc(db, 'businesses', r.b.id), data);
+      // liberar, dar mais teste ou isentar tambem tira a suspensao por falta de pagamento
+      const back = r.b.raw.suspendedForPayment === true && data['subscription.exempt'] !== false ? { suspendedForPayment: false, active: true } : {};
+      await updateDoc(doc(db, 'businesses', r.b.id), { ...data, ...back });
       await load();
     } catch {
       toast('Não foi possível atualizar este negócio.');
@@ -213,7 +215,7 @@ export const AdminOverdue = () => {
   };
   const exempt = (r: ORow) => (r.v.exempt
     ? run(r, `"${r.b.name}" volta a pagar mensalidade. Confirmar?`, { 'subscription.exempt': false })
-    : run(r, `"${r.b.name}" não vai pagar mensalidade nem ser suspenso. Confirmar?`, { 'subscription.exempt': true, 'subscription.overdueSince': null }));
+    : run(r, `"${r.b.name}" não vai pagar mensalidade nem ser suspenso. Confirmar?`, { 'subscription.exempt': true, 'subscription.overdueSince': null, ...(r.v.status === 'suspended' ? { 'subscription.status': 'active' } : {}) }));
   const all = rows || [];
   const count = (k: OF) => all.filter((r) => oMatch(r.v, k)).length;
   return (
@@ -393,7 +395,6 @@ export const AdminReviews = () => {
     try {
       if (!r.isLegacy && r.businessId) {
         await updateDoc(doc(db, 'businesses', r.businessId, 'reviews', r.id), { status });
-        await recalcRatings(r.businessId, r.professionalId).catch(() => undefined);
       } else {
         await updateDoc(doc(db, r.path), { status, updatedAt: serverTimestamp() });
       }
@@ -671,7 +672,7 @@ export const AdminSeals = () => {
               <small className="ell">{[r.b.city, r.b.state].filter(Boolean).join(' - ') || 'Sem cidade'}</small>
               <div className="seal-metrics">
                 <span className={ok(r.rating >= SEAL_RULES.minRating)}>★ {r.rating ? r.rating.toFixed(1).replace('.', ',') : '-'}</span>
-                <span className={ok(r.reviews >= SEAL_RULES.minReviews)}>{r.reviews} avaliações</span>
+                <span className={ok(r.reviews >= SEAL_RULES.minReviews)}>{reviewsText(r.reviews)}</span>
                 <span className={ok(r.appointments >= SEAL_RULES.minAppointments)}>{r.appointments} agendamentos</span>
                 <span className={ok(r.paidUp)}>{r.payLabel}</span>
               </div>
@@ -854,8 +855,8 @@ export const AdminBanners = () => {
 };
 
 // ---------------- Comunicados ----------------
-const AUD: [Audience, string][] = [['all', 'Todos'], ['client', 'Clientes'], ['owner', 'Donos']];
-const audLabel = (a: Audience) => (a === 'client' ? 'Clientes' : a === 'owner' ? 'Donos' : 'Todos');
+const AUD: [Audience, string][] = [['all', 'Todos'], ['client', 'Clientes'], ['owner', 'Donos'], ['professional', 'Profissionais']];
+const audLabel = (a: Audience) => AUD.find(([k]) => k === a)?.[1] || 'Todos';
 const annStatus = (a: AdminAnn): [string, string] => {
   if (a.status === 'sent') return [`Enviado: ${a.successCount ?? 0} de ${a.tokens ?? 0} aparelho(s)`, 'var(--success)'];
   if (a.status === 'error') return [`Erro: ${a.errorMessage || 'desconhecido'}`, 'var(--error)'];
