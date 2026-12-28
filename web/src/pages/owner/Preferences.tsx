@@ -20,7 +20,7 @@ const Form = ({ business }: { business: B }) => {
   const n = business.notifications || {};
   const po = business.policies || {};
   const [reminderEnabled, setRE] = useState(n.reminderEnabled !== false);
-  const [reminderTime, setRT] = useState(Number(n.reminderTime) > 1 ? Number(n.reminderTime) : 24);
+  const [reminderTime, setRT] = useState(REMIND.includes(Number(n.reminderTime)) ? Number(n.reminderTime) : 24);
   const [cancelLimit, setCL] = useState(String(po.cancellationTimeLimit ?? 24));
   const [cancelFee, setCF] = useState(pctText(po.cancellationFee ?? 0));
   const [noShowFee, setNF] = useState(pctText(po.noShowFee ?? 0));
@@ -75,6 +75,8 @@ const Form = ({ business }: { business: B }) => {
         <label className="field"><span>Taxa de cancelamento (%)</span><input inputMode="numeric" value={cancelFee} onChange={(e) => setCF(e.target.value)} /></label>
       </div>
       <label className="field"><span>Taxa por falta (%)</span><input inputMode="numeric" value={noShowFee} onChange={(e) => setNF(e.target.value)} /></label>
+
+      <p className="hint" style={{ marginTop: -6 }}>O cliente vê estas regras antes de confirmar e ao cancelar. O AgendMy não cobra a taxa: ela aparece na sua agenda para você combinar com o cliente.</p>
 
       <h2 className="form-title">Comissão</h2>
       <label className="field"><span>Taxa de comissão padrão (%)</span><input inputMode="decimal" value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="Não definida" /></label>

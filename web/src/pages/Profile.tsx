@@ -4,10 +4,10 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, updateProfile, verifyBeforeUpdateEmail } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
-import { useAuth } from '../auth';
+import { useAuth, type Profile } from '../auth';
 import { MI, Spinner, toast } from '../components/ui';
 import { openSupportChat, useSupportUnread } from '../lib/chat';
-import { friendlyError } from '../lib/format';
+import { EMAIL_ERROR, friendlyError, PHONE_ERROR, validEmail, validPhone } from '../lib/format';
 import { useImage } from '../lib/images';
 import { pickFile, prepareImage, uploadBlob } from '../lib/upload';
 
@@ -28,27 +28,33 @@ const Back = ({ to }: { to: string }) => {
   return <button aria-label="Voltar" onClick={() => (window.history.state?.idx > 0 ? nav(-1) : nav(to))}><MI n="arrow-back" /></button>;
 };
 
+/** Espera a conta carregar: os campos nascem preenchidos, e salvar nunca apaga o telefone. */
 export const EditProfile = () => {
-  const { user, profile, ready, refreshProfile } = useAuth();
+  const { user, profile, ready } = useAuth();
+  if (!ready) return <Spinner />;
+  if (!user || !profile) return <Navigate to="/entrar?volta=%2Feditar-perfil" replace />;
+  return <EditForm key={user.uid} profile={profile} />;
+};
+
+const EditForm = ({ profile }: { profile: Profile }) => {
+  const { refreshProfile } = useAuth();
   const nav = useNavigate();
-  const [name, setName] = useState(profile?.name || '');
-  const [phone, setPhone] = useState(profile?.phone || '');
-  const [email, setEmail] = useState(profile?.email || '');
+  const [name, setName] = useState(profile.name || '');
+  const [phone, setPhone] = useState(profile.phone || '');
+  const [email, setEmail] = useState(profile.email || '');
   const [current, setCurrent] = useState('');
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [newPhoto, setNewPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [busy, setBusy] = useState(false);
   // profissional: a foto que aparece para os clientes e no perfil dele e a do cadastro de profissional
-  const proId = profile?.userType === 'professional' ? profile.professionalId : undefined;
+  const proId = profile.userType === 'professional' ? profile.professionalId : undefined;
   const [proImage, setProImage] = useState<string | null>(null);
   useEffect(() => {
     if (!proId) return;
     getDoc(doc(db, 'professionals', proId)).then((s) => setProImage((s.get('image') as string) || null)).catch(() => undefined);
   }, [proId]);
-  const savedPhoto = useImage(proImage || profile?.photoURL || null);
-  if (!ready) return <Spinner />;
-  if (!user || !profile) return <Navigate to="/entrar?volta=%2Feditar-perfil" replace />;
+  const savedPhoto = useImage(proImage || profile.photoURL || null);
   const back = profile.userType === 'owner' ? '/negocio' : profile.userType === 'professional' ? '/meu-perfil' : '/conta';
 
   const choose = async () => {
@@ -66,6 +72,8 @@ export const EditProfile = () => {
     const u = auth.currentUser;
     if (!u) return;
     if (!name.trim()) return toast('Informe seu nome.');
+    if (phone.trim() && !validPhone(phone)) return toast(PHONE_ERROR);
+    if (!validEmail(email)) return toast(EMAIL_ERROR);
     const emailChanged = email.trim().toLowerCase() !== (u.email || '').toLowerCase();
     if (pw || pw2) {
       if (pw.length < 6) return toast('A nova senha precisa ter pelo menos 6 caracteres.');

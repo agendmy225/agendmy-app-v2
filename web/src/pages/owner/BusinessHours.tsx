@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Page, StaffGate } from '../../components/StaffGate';
 import { toast } from '../../components/ui';
-import { saveBusiness } from '../../lib/owner';
+import { ConflictSheet } from '../../components/Conflicts';
+import { saveBusiness, useBusinessPros } from '../../lib/owner';
+import { outsideHours, upcomingAppts, type StaffAppt } from '../../lib/staff';
 import { friendlyError } from '../../lib/format';
 import type { Business, DayHours } from '../../lib/types';
 
@@ -18,13 +20,24 @@ const Form = ({ business }: { business: Business }) => {
   const [busy, setBusy] = useState(false);
   const upd = (k: string, v: Partial<DayHours>) => setWh((p) => ({ ...p, [k]: { ...p[k], ...v } }));
 
-  const save = async () => {
+  const pros = useBusinessPros(business.id);
+  const [conflicts, setConflicts] = useState<StaffAppt[] | null>(null);
+
+  const save = async (sure = false) => {
     for (const [k, label] of WEEK) {
       const d = wh[k];
       if (d.open && (!d.start || !d.end || d.start >= d.end)) return toast(`${label}: o horário de fechar precisa ser depois do de abrir.`);
     }
     setBusy(true);
     try {
+      if (!sure && pros) {
+        const hit = (await upcomingAppts(business.id)).filter((a) => {
+          const pro = pros.find((p) => p.id === a.professionalId);
+          return pro && outsideHours(a, pro, wh) && !outsideHours(a, pro, business.workingHours);
+        });
+        if (hit.length) return setConflicts(hit);
+      }
+      setConflicts(null);
       await saveBusiness(business.id, { workingHours: wh });
       toast('Horário salvo');
     } catch (e) {
@@ -53,7 +66,8 @@ const Form = ({ business }: { business: Business }) => {
           </div>
         ))}
       </div>
-      <div className="save-bar"><button className="btn block" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar horário'}</button></div>
+      <div className="save-bar"><button className="btn block" disabled={busy} onClick={() => save()}>{busy ? 'Salvando…' : 'Salvar horário'}</button></div>
+      {conflicts ? <ConflictSheet list={conflicts} busy={busy} onBack={() => setConflicts(null)} onSave={() => save(true)} /> : null}
     </div>
   );
 };

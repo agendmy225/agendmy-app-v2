@@ -168,7 +168,7 @@ export const moveCategory = async (all: Category[], fromDb: boolean, id: string,
 };
 
 // ---------- comunicados ----------
-export type Audience = 'all' | 'client' | 'owner';
+export type Audience = 'all' | 'client' | 'owner' | 'professional';
 export interface AdminAnn {
   id: string; title: string; body: string; audience: Audience; status: 'pending' | 'sending' | 'sent' | 'error'; createdAt: Date | null;
   tokens?: number; successCount?: number; errorMessage?: string;
@@ -177,7 +177,7 @@ export const watchAnnouncements = (cb: (l: AdminAnn[]) => void) =>
   onSnapshot(collection(db, 'announcements'), (s) => cb(s.docs.map((d) => {
     const x = d.data();
     return {
-      id: d.id, title: x.title || '', body: x.body || '', audience: x.audience === 'client' || x.audience === 'owner' ? x.audience : 'all',
+      id: d.id, title: x.title || '', body: x.body || '', audience: ['client', 'owner', 'professional'].includes(x.audience) ? x.audience : 'all',
       status: ['sending', 'sent', 'error'].includes(x.status) ? x.status : 'pending', createdAt: toDate(x.createdAt),
       tokens: typeof x.tokens === 'number' ? x.tokens : undefined, successCount: typeof x.successCount === 'number' ? x.successCount : undefined, errorMessage: x.errorMessage,
     } as AdminAnn;

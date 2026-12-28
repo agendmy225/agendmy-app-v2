@@ -4,11 +4,11 @@ import { Page, StaffGate } from '../../components/StaffGate';
 import { Avatar, MI, Sheet, Spinner, toast } from '../../components/ui';
 import { PortfolioEditor, ScheduleEditor } from '../../components/ProEditors';
 import {
-  createInvite, createPro, deletePro, inviteMessage, planLimit, removeAccess, revokeInvite, updatePro, useBusinessPros, watchInvites,
+  createInvite, createPro, deletePro, inviteMessage, planLimit, removeAccess, restoreAccess, revokeInvite, updatePro, useBusinessPros, usedSlots, watchInvites,
   saveBusiness, type Invite, type Pro,
 } from '../../lib/owner';
-import { showsProEarnings } from '../../lib/staff';
-import { friendlyError, ratingText } from '../../lib/format';
+import { showsProEarnings, upcomingAppts, type StaffAppt } from '../../lib/staff';
+import { friendlyError, ratingText, shortDate } from '../../lib/format';
 import { loadCommissions, normalizeRate, ownRate, parsePct, pctText, saveProRate } from '../../lib/commission';
 import type { Business } from '../../lib/types';
 
@@ -71,7 +71,7 @@ const List = ({ business }: { business: Business }) => {
   };
 
   if (pros === null) return <Spinner />;
-  const used = pros.filter((p) => p.appAccess).length + inv.length;
+  const used = usedSlots(pros, inv);
   return (
     <div className="form-page">
       <p style={{ fontSize: 13, color: 'var(--light-text)', marginBottom: 10 }}>
@@ -128,7 +128,7 @@ const DataForm = ({ pro, business }: { pro: Pro; business: Business & { defaultC
   const [bio, setBio] = useState(pro.bio || '');
   const [insta, setInsta] = useState(pro.instagram || '');
   const [busy, setBusy] = useState(false);
-  const [confirmDel, setConfirmDel] = useState(false);
+  const [leaving, setLeaving] = useState<{ what: 'delete' | 'off'; list: StaffAppt[] } | null>(null);
   const [rate, setRate] = useState('');
   /** undefined: ainda carregando (nao deixa salvar por cima); null: usa a padrao */
   const [rate0, setRate0] = useState<number | null | undefined>(undefined);
@@ -163,7 +163,20 @@ const DataForm = ({ pro, business }: { pro: Pro; business: Business & { defaultC
       setBusy(false);
     }
   };
-  const toggleActive = async () => {
+  /** Antes de tirar da equipe: quem ja esta marcado com este profissional. */
+  const check = async (what: 'delete' | 'off') => {
+    setBusy(true);
+    try {
+      setLeaving({ what, list: await upcomingAppts(business.id, pro.id) });
+    } catch (e) {
+      toast(friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const toggleActive = async (sure = false) => {
+    if (pro.active !== false && !sure) return check('off');
+    setLeaving(null);
     try {
       await updatePro(pro.id, { active: pro.active === false });
       toast(pro.active === false ? 'Profissional ativado' : 'Profissional desativado');
@@ -173,7 +186,7 @@ const DataForm = ({ pro, business }: { pro: Pro; business: Business & { defaultC
   };
   const del = async () => {
     try {
-      await deletePro(pro.id);
+      await deletePro(business.id, pro.id);
       toast('Profissional excluído');
       nav('/negocio/profissionais', { replace: true });
     } catch (e) {
@@ -192,18 +205,30 @@ const DataForm = ({ pro, business }: { pro: Pro; business: Business & { defaultC
       <div className="card" style={{ margin: '6px 0 0' }}>
         <div className="toggle-row">
           <span>Ativo (aparece para os clientes)</span>
-          <button className="switch" role="switch" aria-checked={pro.active !== false} aria-label="Ativo" onClick={toggleActive} />
+          <button className="switch" role="switch" aria-checked={pro.active !== false} aria-label="Ativo" disabled={busy} onClick={() => toggleActive()} />
         </div>
       </div>
-      <button className="btn danger-text" style={{ marginTop: 14 }} onClick={() => setConfirmDel(true)}>Excluir profissional</button>
+      <button className="btn danger-text" style={{ marginTop: 14 }} disabled={busy} onClick={() => check('delete')}>Excluir profissional</button>
       <div className="save-bar"><button className="btn block" disabled={busy} onClick={save}>{busy ? 'Salvando…' : 'Salvar dados'}</button></div>
-      {confirmDel ? (
-        <Sheet onClose={() => setConfirmDel(false)} label="Excluir profissional">
-          <h2>Excluir {pro.name}?</h2>
-          <p>Os agendamentos antigos continuam no histórico. Se a pessoa só saiu por um tempo, prefira desativar.</p>
+      {leaving ? (
+        <Sheet onClose={() => setLeaving(null)} label={leaving.what === 'delete' ? 'Excluir profissional' : 'Desativar profissional'}>
+          <h2>{leaving.what === 'delete' ? 'Excluir' : 'Desativar'} {pro.name}?</h2>
+          {leaving.list.length ? (
+            <>
+              <p><b>{leaving.list.length === 1 ? 'Ainda tem 1 atendimento marcado' : `Ainda tem ${leaving.list.length} atendimentos marcados`}</b> com {pro.name.split(' ')[0]}. {leaving.what === 'delete'
+                ? 'Antes de excluir, passe cada um para outro profissional (toque em Remarcar) ou cancele. O cliente recebe o aviso.'
+                : 'Eles continuam na agenda. Se a pessoa não vai atender, passe cada um para outro profissional (toque em Remarcar) ou cancele.'}</p>
+              <div className="sessions" style={{ margin: '12px 0' }}>
+                {leaving.list.slice(0, 5).map((a) => <div className="session-row" key={a.id}><span>{a.clientName}, {a.serviceName}</span><strong>{shortDate(a.date)}, {a.time}</strong></div>)}
+              </div>
+              {leaving.list.length > 5 ? <p className="hint">E mais {leaving.list.length - 5}.</p> : null}
+              <Link className="btn block" to={`/painel?filtro=marcados&prof=${pro.id}`}>Ver na agenda</Link>
+            </>
+          ) : <p>{leaving.what === 'delete' ? 'Os agendamentos antigos continuam no histórico. Se a pessoa só saiu por um tempo, prefira desativar.' : 'Deixa de aparecer para os clientes. Você pode ativar de novo quando quiser.'}</p>}
           <div className="actions">
-            <button className="btn ghost" onClick={() => setConfirmDel(false)}>Voltar</button>
-            <button className="btn warn" onClick={del}>Excluir</button>
+            <button className="btn ghost" onClick={() => setLeaving(null)}>Voltar</button>
+            {leaving.what === 'off' ? <button className="btn warn" onClick={() => toggleActive(true)}>{leaving.list.length ? 'Desativar assim mesmo' : 'Desativar'}</button>
+              : leaving.list.length ? null : <button className="btn warn" onClick={del}>Excluir</button>}
           </div>
         </Sheet>
       ) : null}
@@ -216,7 +241,7 @@ const Access = ({ pro, business, ownerId }: { pro: Pro; business: Business; owne
   const pros = useBusinessPros(business.id) || [];
   const mine = inv.find((i) => i.professionalId === pro.id);
   const [busy, setBusy] = useState(false);
-  const used = pros.filter((p) => p.appAccess).length + inv.length;
+  const used = usedSlots(pros, inv);
 
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true);
@@ -260,7 +285,14 @@ const Access = ({ pro, business, ownerId }: { pro: Pro; business: Business; owne
   }
   return (
     <div className="card" style={{ margin: 0 }}>
-      <h2>Acesso à agenda</h2>
+      {pro.accessUserId ? (
+        <div style={{ marginBottom: 18 }}>
+          <h2>Acesso desligado</h2>
+          <p style={{ color: 'var(--cafe-2)' }}>{pro.name.split(' ')[0]} já tem conta e não vê mais a agenda. Se voltou para a equipe, devolva o acesso: a pessoa entra com o mesmo e-mail e senha.</p>
+          <button className="btn small" style={{ marginTop: 12 }} disabled={busy} onClick={() => act(() => restoreAccess(business, pro, used), 'Acesso devolvido')}>Devolver acesso</button>
+        </div>
+      ) : null}
+      <h2>{pro.accessUserId ? 'Ou convide outra conta' : 'Acesso à agenda'}</h2>
       <p style={{ color: 'var(--cafe-2)' }}>Gere um código e mande para {pro.name.split(' ')[0]}. Com ele, a pessoa cria a conta de profissional e passa a ver a própria agenda.</p>
       <p style={{ fontSize: 13, color: 'var(--cafe-2)', marginTop: 6 }}>Vagas usadas: {used} de {planLimit(business)}.</p>
       <button className="btn small" style={{ marginTop: 12 }} disabled={busy}

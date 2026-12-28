@@ -2,11 +2,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { isStaff, useAuth } from '../auth';
-import type { Appointment, AppointmentStatus } from '../lib/types';
-import { cancelAppointment, getService, markRead, watchBusiness, watchMyAppointments } from '../lib/data';
+import type { Appointment, AppointmentStatus, Business } from '../lib/types';
+import { cancelAppointment, getBusiness, getService, markRead, watchBusiness, watchMyAppointments } from '../lib/data';
 import { finalPrice, friendlyError, longDate, promoPct } from '../lib/format';
 import { parseDateKey, todayKey } from '../lib/schedule';
 import { Img, Sheet, Spinner, toast } from '../components/ui';
+import { lateCancelText } from '../lib/policy';
 import { extraFee, extraLabel } from '../lib/petTransport';
 import { TransportBox } from '../components/TransportBox';
 import { PushCard } from '../components/PushCard';
@@ -75,6 +76,9 @@ const hoursUntil = (a: Appointment) => {
   return (d.getTime() - Date.now()) / 3600000;
 };
 
+/** Depois da hora marcada quem resolve e o estabelecimento (concluido ou falta). */
+const canCancel = (a: Appointment) => isOpen(a.status) && hoursUntil(a) > 0;
+
 export const Appointments = () => {
   const { user, ready, profile } = useAuth();
   const [list, setList] = useState<(Appointment & { clientNotice?: { type?: string }; reviewed?: boolean })[] | null>(null);
@@ -82,6 +86,12 @@ export const Appointments = () => {
   const [picked, setPicked] = useState<Tab | null>(null);
   const [cancel, setCancel] = useState<Appointment | null>(null);
   const [busy, setBusy] = useState(false);
+  // as regras de cancelamento sao as do estabelecimento
+  const [cancelBiz, setCancelBiz] = useState<Business | null>(null);
+  useEffect(() => {
+    setCancelBiz(null);
+    if (cancel) getBusiness(cancel.businessId).then(setCancelBiz).catch(() => undefined);
+  }, [cancel]);
   const notices = useRef<Map<string, string>>(new Map());
 
   useEffect(() => {
@@ -121,6 +131,7 @@ export const Appointments = () => {
   if (!ready) return <Spinner />;
   if (isStaff(profile)) return <Navigate to="/painel" replace />;
 
+  const late = cancel && lateCancelText(cancelBiz, hoursUntil(cancel), Number(cancel.price) || 0);
   const header = <div className="screen-header"><h1>Meus Agendamentos</h1></div>;
   if (!user) {
     return (
@@ -137,7 +148,6 @@ export const Appointments = () => {
     || (['scheduled', 'confirmed'] as const).find((t) => groups.some((g) => g.tab === t && g.upcoming))
     || 'scheduled';
   const shown = groups.filter((g) => g.tab === tab);
-  const today = todayKey();
   const doCancel = async () => {
     if (!cancel) return;
     setBusy(true);
@@ -173,8 +183,11 @@ export const Appointments = () => {
         {shown.map((g) => {
           const item = g.main;
           const pkg = g.items.length > 1;
-          const total = g.items.reduce((s, a) => s + (Number(a.price) || 0), 0);
-          const ride = g.items.reduce((s, a) => s + extraFee(a), 0);
+          // sessao cancelada nao entra no valor do pacote
+          const live = g.items.some((a) => a.status !== 'cancelled') ? g.items.filter((a) => a.status !== 'cancelled') : g.items;
+          const total = live.reduce((s, a) => s + (Number(a.price) || 0), 0);
+          const review = g.items.some((a) => a.reviewed) ? null : [...g.items].reverse().find((a) => a.status === 'completed');
+          const ride = live.reduce((s, a) => s + extraFee(a), 0);
           const notice = notices.current.get(g.id);
           return (
             <article className="appt-card" key={g.id}>
@@ -191,7 +204,7 @@ export const Appointments = () => {
                       {g.items.map((s, i) => (
                         <div key={s.id}>
                           <span>Sessão {i + 1}: {fmt(s.date)} às {s.time} <span style={{ color: COLOR[s.status], fontWeight: 700 }}>{TEXT[s.status]}</span></span>
-                          {isOpen(s.status) && s.date >= today ? <button className="btn danger-text" style={{ fontSize: 12 }} onClick={() => setCancel(s)}>Cancelar</button> : null}
+                          {canCancel(s) ? <button className="btn danger-text" style={{ fontSize: 12 }} onClick={() => setCancel(s)}>Cancelar</button> : null}
                         </div>
                       ))}
                     </div>
@@ -201,18 +214,18 @@ export const Appointments = () => {
                       <div className="stt" style={{ color: COLOR[item.status] }}>{TEXT[item.status]}</div>
                     </>
                   )}
-                  {(pkg ? total : item.price) ? <Price item={item} total={pkg ? total : Number(item.price)} old={(pkg ? g.items : [item]).reduce((s, a) => s + (Number(a.originalPrice) || 0), 0)} /> : null}
+                  {(pkg ? total : item.price) ? <Price item={item} total={pkg ? total : Number(item.price)} old={(pkg ? live : [item]).reduce((s, a) => s + (Number(a.originalPrice) || 0), 0)} /> : null}
                   {ride ? <div className="sv">+ {extraLabel(item)} {brl(ride)} (total {brl(total + ride)})</div> : null}
                   <TransportBox appt={item} />
                   <Link to={`/e/${item.businessId}`} className="hint">Ver estabelecimento</Link>
                 </div>
               </div>
-              {!pkg && isOpen(item.status) && item.date >= today ? (
+              {!pkg && canCancel(item) ? (
                 <button className="appt-cancel" onClick={() => setCancel(item)}>Cancelar agendamento</button>
-              ) : !g.upcoming ? (
+              ) : review || !g.upcoming ? (
                 <>
-                  {!pkg && item.status === 'completed' && !(item as { reviewed?: boolean }).reviewed ? <Link className="appt-review" to={`/avaliar/${item.businessId}?ag=${item.id}`}>Avaliar Serviço</Link> : null}
-                  <Link className="appt-again" to={`/e/${item.businessId}/agendar/${item.serviceId}?pro=${item.professionalId}`}>Agendar novamente</Link>
+                  {review ? <Link className="appt-review" to={`/avaliar/${review.businessId}?ag=${review.id}`}>Avaliar Serviço</Link> : null}
+                  {g.upcoming ? null : <Link className="appt-again" to={`/e/${item.businessId}/agendar/${item.serviceId}?pro=${item.professionalId}`}>Agendar novamente</Link>}
                 </>
               ) : null}
             </article>
@@ -224,7 +237,7 @@ export const Appointments = () => {
         <Sheet onClose={() => !busy && setCancel(null)} label="Cancelar agendamento">
           <h2>Cancelar agendamento?</h2>
           <p style={{ textAlign: 'center' }}>{cancel.serviceName} em {cancel.businessName}<br />{longDate(cancel.date)} às {cancel.time}</p>
-          {hoursUntil(cancel) < 24 ? <div className="notice" style={{ margin: '12px 0 0' }}>Faltam menos de 24 horas. O estabelecimento pode cobrar pelo cancelamento.</div> : null}
+          {late ? <div className="notice" style={{ margin: '12px 0 0' }}>{late}</div> : null}
           <div className="actions">
             <button className="btn ghost" disabled={busy} onClick={() => setCancel(null)}>Manter</button>
             <button className="btn warn" disabled={busy} onClick={doCancel}>{busy ? 'Cancelando…' : 'Cancelar'}</button>

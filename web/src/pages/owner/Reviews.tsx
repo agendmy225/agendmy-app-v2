@@ -6,7 +6,6 @@ import { Page, StaffGate } from '../../components/StaffGate';
 import { MI, Sheet, Spinner, toast } from '../../components/ui';
 import { friendlyError, toMillis } from '../../lib/format';
 import { normalizeText } from '../../lib/cityLocation';
-import { recalcRatings as recalc } from '../../lib/reviews';
 
 interface Rev {
   id: string; userName?: string; comment?: string; rating: number; status?: string; date?: unknown;
@@ -41,7 +40,6 @@ const List = ({ businessId }: { businessId: string }) => {
   const setStatus = async (r: Rev, status: 'approved' | 'rejected') => {
     try {
       await updateDoc(doc(db, 'businesses', businessId, 'reviews', r.id), { status });
-      await recalc(businessId, r.professionalId).catch(() => undefined);
       toast(status === 'approved' ? 'Avaliação aprovada com sucesso!' : 'Avaliação rejeitada com sucesso!');
     } catch (e) {
       toast(friendlyError(e));

@@ -3,6 +3,9 @@
 //     sem o app precisar ler os agendamentos de outras pessoas
 //   - criarAgendamento: grava o agendamento do cliente com trava contra horario
 //     duplo; preco, duracao e nomes vem do banco, nao do aparelho
+//   - criarEncaixe, remarcarAgendamento e reabrirAgendamento: o mesmo, para a equipe
+//   - notaAvaliacoes: recalcula a nota quando uma avaliacao muda (o dono nao escreve a nota)
+//   - abrirSuporte: abre a conversa com o suporte sem ninguem precisar ler a lista de usuarios
 // Ficam separadas das outras funcoes (Python e comunicados), sem afeta-las.
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require('firebase-functions/v2/firestore');
@@ -181,6 +184,57 @@ const homeConfig = (biz) => {
   return { onlyHome: cfg.mode === 'home', fee: fee, travelMin: Math.min(Math.max(Math.round(Number(cfg.travelMin)) || 0, 0), 180) };
 };
 
+// trava por profissional e dia: dois agendamentos no mesmo dia passam um de cada vez
+const lockRef = (professionalId, date) => db.collection('slotLocks').doc(professionalId + '_' + date);
+const saveLock = (tx, ref, professionalId) => tx.set(ref, {
+  professionalId: professionalId, updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+}, { merge: true });
+
+/** Dentro da transacao: trava os dias e confere se todos os horarios continuam livres. */
+const reserveSlots = async (tx, { prof, wh, professionalId, sessions, duration, travelMin, ignoreId }) => {
+  const dates = Array.from(new Set(sessions.map((s) => s.date)));
+  const lockRefs = dates.map((d) => lockRef(professionalId, d));
+  await tx.getAll(...lockRefs);
+  const busyByDate = {};
+  for (const d of dates) {
+    const snap = await tx.get(appointmentsOfDay(professionalId, d));
+    busyByDate[d] = busyFromDocs(snap.docs, ignoreId || null);
+  }
+  for (const s of sessions) {
+    const free = computeFreeSlots({
+      prof, wh, date: s.date, durationMin: duration, stepMin: 30, travelMin, busy: busyByDate[s.date],
+    });
+    if (!free.includes(s.time)) {
+      throw new HttpsError('already-exists',
+        'O horário das ' + s.time + ' em ' + formatBr(s.date) + ' não está mais disponível. Escolha outro horário.');
+    }
+  }
+  return lockRefs;
+};
+
+// sessoes do mesmo pacote nao podem se sobrepor
+const checkOverlap = (sessions, gap) => {
+  for (let i = 0; i < sessions.length; i++) {
+    for (let j = i + 1; j < sessions.length; j++) {
+      const a = sessions[i];
+      const b = sessions[j];
+      if (a.date === b.date && Math.abs(toMinutes(a.time) - toMinutes(b.time)) < gap) {
+        throw new HttpsError('invalid-argument', 'Duas sessões do pacote estão no mesmo horário ou muito próximas.');
+      }
+    }
+  }
+};
+
+const byDate = (a, b) => (a.date + a.time).localeCompare(b.date + b.time);
+
+/** O profissional faz este servico? (cadastro dele e escolha do dono em Gerenciar Servicos) */
+const checkDoesService = (prof, svc, professionalId, serviceId) => {
+  const off = (list, id) => Array.isArray(list) && list.length > 0 && !list.includes(id);
+  if (off(prof.services, serviceId) || off(svc.professionalIds, professionalId)) {
+    throw new HttpsError('failed-precondition', 'Este profissional não realiza esse serviço.');
+  }
+};
+
 // ---------- horarios livres ----------
 exports.horariosLivres = onCall({ region: REGION }, async (req) => {
   console.log('horariosLivres chamada', JSON.stringify({ logado: !!req.auth, dados: req.data || null }));
@@ -203,7 +257,7 @@ exports.horariosLivres = onCall({ region: REGION }, async (req) => {
   let travelMin = home && (home.onlyHome || data.home === true) ? home.travelMin : 0;
   if (ignoreId) {
     const old = await db.collection('appointments').doc(ignoreId).get();
-    travelMin = old.exists && old.get('professionalId') === professionalId ? Number(old.get('travelMin')) || 0 : travelMin;
+    travelMin = old.exists && old.get('businessId') === prof.businessId ? Number(old.get('travelMin')) || 0 : travelMin;
   }
   const snap = await appointmentsOfDay(professionalId, date).get();
   const slots = computeFreeSlots({
@@ -335,13 +389,7 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
   if (prof.businessId !== businessId || prof.active === false) {
     throw new HttpsError('failed-precondition', 'Este profissional não está disponível.');
   }
-  if (Array.isArray(prof.services) && prof.services.length > 0 && !prof.services.includes(serviceId)) {
-    throw new HttpsError('failed-precondition', 'Este profissional não realiza esse serviço.');
-  }
-  // o dono escolheu quem faz o servico (Gerenciar Servicos)
-  if (Array.isArray(svc.professionalIds) && svc.professionalIds.length > 0 && !svc.professionalIds.includes(professionalId)) {
-    throw new HttpsError('failed-precondition', 'Este profissional não realiza esse serviço.');
-  }
+  checkDoesService(prof, svc, professionalId, serviceId);
 
   const required = Number(svc.numSessions) > 1 ? Number(svc.numSessions) : 1;
   if (sessions.length !== required) {
@@ -350,19 +398,16 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
   }
 
   const duration = parseDurationMin(svc.duration);
-  // sessoes do mesmo pacote nao podem se sobrepor
-  for (let i = 0; i < sessions.length; i++) {
-    for (let j = i + 1; j < sessions.length; j++) {
-      const a = sessions[i];
-      const b = sessions[j];
-      if (a.date === b.date && Math.abs(toMinutes(a.time) - toMinutes(b.time)) < duration + travelMin) {
-        throw new HttpsError('invalid-argument', 'Duas sessões do pacote estão no mesmo horário ou muito próximas.');
-      }
-    }
-  }
+  checkOverlap(sessions, duration + travelMin);
+  sessions.sort(byDate);
 
   const promo = svc.isPromotionActive && Number(svc.promotionalPrice) > 0 ? Number(svc.promotionalPrice) : 0;
   const fullPrice = promo || Number(svc.price) || 0;
+  // o dono mudou o preco com a tela aberta: o cliente confere de novo antes de confirmar
+  // (o aplicativo ainda nao manda o preco que o cliente viu)
+  if (data.price !== undefined && data.price !== null) {
+    checkFee(data.price, fullPrice, 'O preço deste serviço mudou. Confira o novo valor e confirme de novo.');
+  }
   const prices = splitPrice(fullPrice, sessions.length);
   // promocao guardada no agendamento: o card continua mostrando a % depois que ela acaba
   const tablePrice = Number(svc.price) || 0;
@@ -375,32 +420,12 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
     (email ? email.split('@')[0] : '') || 'Cliente';
 
   const wh = biz.workingHours || {};
-  const dates = Array.from(new Set(sessions.map((s) => s.date)));
   const packageId = sessions.length > 1 ? db.collection('appointments').doc().id : null;
 
   const ids = await db.runTransaction(async (tx) => {
-    // trava por profissional e dia: dois agendamentos no mesmo dia passam um de cada vez
-    const lockRefs = dates.map((d) => db.collection('slotLocks').doc(professionalId + '_' + d));
-    await tx.getAll(...lockRefs);
-
-    const busyByDate = {};
-    for (const d of dates) {
-      const snap = await tx.get(appointmentsOfDay(professionalId, d));
-      busyByDate[d] = busyFromDocs(snap.docs, null);
-    }
-
-    for (const s of sessions) {
-      const free = computeFreeSlots({
-        prof, wh, date: s.date, durationMin: duration, stepMin: 30, travelMin, busy: busyByDate[s.date],
-      });
-      if (!free.includes(s.time)) {
-        throw new HttpsError('already-exists',
-          'O horário das ' + s.time + ' em ' + formatBr(s.date) + ' não está mais disponível. Escolha outro horário.');
-      }
-    }
-
+    const lockRefs = await reserveSlots(tx, { prof, wh, professionalId, sessions, duration, travelMin });
     const now = admin.firestore.FieldValue.serverTimestamp();
-    lockRefs.forEach((r) => tx.set(r, { professionalId: professionalId, updatedAt: now }, { merge: true }));
+    lockRefs.forEach((r) => saveLock(tx, r, professionalId));
 
     const created = [];
     for (const [i, s] of sessions.entries()) {
@@ -441,6 +466,8 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
       }
       if (packageId) {
         appt.packageId = packageId;
+        appt.sessionNumber = i + 1;
+        appt.sessionCount = sessions.length;
       }
       tx.set(ref, appt);
     }
@@ -449,6 +476,298 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
 
   console.log('criarAgendamento', JSON.stringify({ uid: uid, professionalId: professionalId, ids: ids }));
   return { ids: ids };
+});
+
+// ---------- equipe: encaixe, remarcar e reabrir ----------
+const isAdminUser = async (uid) => {
+  const u = await db.collection('users').doc(uid).get();
+  return u.exists && u.get('role') === 'admin';
+};
+
+/** Quem chamou: 'owner' (dono ou admin), 'professional' (so na propria agenda) ou erro. */
+const staffRole = async (uid, biz, professionalId, prof) => {
+  if (biz.ownerId === uid || await isAdminUser(uid)) {
+    return 'owner';
+  }
+  if (professionalId && prof && prof.accessUserId === uid && prof.appAccess === true) {
+    return 'professional';
+  }
+  throw new HttpsError('permission-denied', 'Você não tem permissão para mexer nesta agenda.');
+};
+
+const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+exports.criarEncaixe = onCall({ region: REGION }, async (req) => {
+  if (!req.auth) {
+    throw new HttpsError('unauthenticated', 'Entre na sua conta para marcar.');
+  }
+  const uid = req.auth.uid;
+  const data = req.data || {};
+  const { businessId, serviceId, professionalId } = data;
+  const sessions = Array.isArray(data.sessions) ? data.sessions.map((s) => ({ date: s && s.date, time: s && s.time })) : [];
+  if (!isId(businessId) || !isId(serviceId) || !isId(professionalId)) {
+    throw new HttpsError('invalid-argument', 'Dados do encaixe inválidos.');
+  }
+  if (!sessions.length || sessions.length > 30 || sessions.some((s) => !isDate(s.date) || !isTime(s.time))) {
+    throw new HttpsError('invalid-argument', 'Escolha a data e o horário.');
+  }
+  const clientName = text(data.clientName, 80);
+  if (clientName.length < 2) {
+    throw new HttpsError('invalid-argument', 'Digite o nome do cliente.');
+  }
+  const [{ prof, biz, wh }, svcSnap] = await Promise.all([
+    loadProfessionalAndHours(professionalId),
+    db.collection('businesses').doc(businessId).collection('services').doc(serviceId).get(),
+  ]);
+  if (prof.businessId !== businessId) {
+    throw new HttpsError('failed-precondition', 'Este profissional não está disponível.');
+  }
+  const role = await staffRole(uid, biz, professionalId, prof);
+  if (prof.active === false) {
+    throw new HttpsError('failed-precondition', 'Este profissional está desativado.');
+  }
+  if (!svcSnap.exists || svcSnap.get('active') === false) {
+    throw new HttpsError('failed-precondition', 'Este serviço não está mais disponível.');
+  }
+  const svc = svcSnap.data() || {};
+  checkDoesService(prof, svc, professionalId, serviceId);
+
+  const total = Math.max(1, Math.floor(Number(svc.numSessions) || 1));
+  if (sessions.length > total) {
+    throw new HttpsError('invalid-argument', 'Este serviço tem ' + total + (total > 1 ? ' sessões.' : ' sessão.'));
+  }
+  const cfg = homeConfig(biz);
+  const homeVisit = cfg && data.homeVisit
+    ? { fee: cfg.fee, address: text(data.homeVisit.address, 200), reference: '' } : null;
+  const travelMin = cfg && (cfg.onlyHome || homeVisit) ? cfg.travelMin : 0;
+  const duration = parseDurationMin(svc.duration);
+  checkOverlap(sessions, duration + travelMin);
+  sessions.sort(byDate);
+  const promo = svc.isPromotionActive && Number(svc.promotionalPrice) > 0 ? Number(svc.promotionalPrice) : 0;
+  const fullPrice = promo || Number(svc.price) || 0;
+  checkFee(data.price, fullPrice, 'O preço deste serviço mudou. Confira o novo valor e salve de novo.');
+  const prices = splitPrice(fullPrice, total);
+
+  const ids = await db.runTransaction(async (tx) => {
+    const lockRefs = await reserveSlots(tx, { prof, wh, professionalId, sessions, duration, travelMin });
+    lockRefs.forEach((r) => saveLock(tx, r, professionalId));
+    const now = admin.firestore.FieldValue.serverTimestamp();
+    const packageId = sessions.length > 1 ? db.collection('appointments').doc().id : null;
+    return sessions.map((s, i) => {
+      const ref = db.collection('appointments').doc();
+      tx.set(ref, {
+        businessId: businessId,
+        businessName: biz.name || 'Estabelecimento',
+        serviceId: serviceId,
+        serviceName: svc.name || 'Serviço',
+        professionalId: professionalId,
+        professionalName: prof.name || 'Profissional',
+        clientId: uid,
+        clientName: clientName,
+        clientPhone: text(data.clientPhone, 30),
+        date: s.date,
+        time: s.time,
+        price: prices[i],
+        duration: String(duration),
+        status: 'confirmed',
+        notes: '',
+        ...(packageId ? { packageId: packageId, sessionNumber: i + 1, sessionCount: sessions.length } : {}),
+        ...(homeVisit ? { homeVisit: homeVisit, travelMin: travelMin } : {}),
+        createdBy: role,
+        updatedBy: uid,
+        createdAt: now,
+        updatedAt: now,
+      });
+      return ref.id;
+    });
+  });
+  console.log('criarEncaixe', JSON.stringify({ uid: uid, professionalId: professionalId, ids: ids }));
+  return { ids: ids };
+});
+
+/** Agendamento + quem esta mexendo nele. */
+const loadForStaff = async (req) => {
+  if (!req.auth) {
+    throw new HttpsError('unauthenticated', 'Entre na sua conta para continuar.');
+  }
+  const id = (req.data || {}).id;
+  if (!isId(id)) {
+    throw new HttpsError('invalid-argument', 'Agendamento inválido.');
+  }
+  const ref = db.collection('appointments').doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) {
+    throw new HttpsError('not-found', 'Agendamento não encontrado.');
+  }
+  const appt = snap.data() || {};
+  const [bizSnap, profSnap] = await Promise.all([
+    db.collection('businesses').doc(String(appt.businessId || '-')).get(),
+    db.collection('professionals').doc(String(appt.professionalId || '-')).get(),
+  ]);
+  const biz = (bizSnap.exists && bizSnap.data()) || {};
+  const prof = profSnap.exists ? profSnap.data() || {} : null;
+  const role = await staffRole(req.auth.uid, biz, appt.professionalId, prof);
+  return { ref, appt, biz, prof, role, uid: req.auth.uid };
+};
+
+// novo dia e horario e, se o dono quiser, outro profissional da equipe
+exports.remarcarAgendamento = onCall({ region: REGION }, async (req) => {
+  const { date, time } = req.data || {};
+  if (!isDate(date) || !isTime(time)) {
+    throw new HttpsError('invalid-argument', 'Escolha a data e o horário.');
+  }
+  const { ref, appt, biz, prof, role, uid } = await loadForStaff(req);
+  const wanted = (req.data || {}).professionalId;
+  const professionalId = isId(wanted) ? wanted : appt.professionalId;
+  let target = prof;
+  if (professionalId !== appt.professionalId) {
+    if (role !== 'owner') {
+      throw new HttpsError('permission-denied', 'Só o dono pode passar o atendimento para outro profissional.');
+    }
+    const [p, svc] = await Promise.all([
+      db.collection('professionals').doc(professionalId).get(),
+      db.collection('businesses').doc(appt.businessId).collection('services').doc(String(appt.serviceId || '-')).get(),
+    ]);
+    target = p.exists ? p.data() || {} : null;
+    if (!target || target.businessId !== appt.businessId || target.active === false) {
+      throw new HttpsError('failed-precondition', 'Este profissional não está disponível.');
+    }
+    checkDoesService(target, svc.exists ? svc.data() || {} : {}, professionalId, appt.serviceId);
+  }
+  if (!target) {
+    throw new HttpsError('failed-precondition', 'O profissional deste agendamento saiu da equipe. Escolha outro.');
+  }
+  await db.runTransaction(async (tx) => {
+    const now = await tx.get(ref);
+    if (!now.exists || !OPEN.includes(now.get('status'))) {
+      throw new HttpsError('failed-precondition', 'Este agendamento não está mais em aberto.');
+    }
+    const lockRefs = await reserveSlots(tx, {
+      prof: target, wh: biz.workingHours || {}, professionalId, sessions: [{ date, time }],
+      duration: parseDurationMin(appt.duration), travelMin: Number(appt.travelMin) || 0, ignoreId: ref.id,
+    });
+    lockRefs.forEach((r) => saveLock(tx, r, professionalId));
+    tx.update(ref, {
+      date: date,
+      time: time,
+      status: 'confirmed',
+      professionalId: professionalId,
+      professionalName: target.name || appt.professionalName || 'Profissional',
+      rescheduledBy: role,
+      // os lembretes valem de novo para o novo horario
+      reminderSent: false,
+      reminderSoonSent: false,
+      professionalReminderSent: false,
+      updatedBy: uid,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+  });
+  return { ok: true };
+});
+
+// desfaz Concluido, Nao veio ou Cancelado marcado por engano
+exports.reabrirAgendamento = onCall({ region: REGION }, async (req) => {
+  const { ref, uid } = await loadForStaff(req);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const a = snap.data() || {};
+    if (!['completed', 'no_show', 'cancelled'].includes(a.status)) {
+      throw new HttpsError('failed-precondition', 'Este agendamento já está em aberto.');
+    }
+    if (a.status === 'cancelled' && a.cancelledBy === 'client') {
+      throw new HttpsError('failed-precondition', 'Foi o cliente que cancelou. Combine com ele e marque um novo horário.');
+    }
+    if (a.reviewed === true) {
+      throw new HttpsError('failed-precondition', 'O cliente já avaliou este atendimento, então ele não pode ser desfeito.');
+    }
+    if (a.status === 'cancelled') {
+      const lock = lockRef(a.professionalId, a.date);
+      await tx.get(lock);
+      const day = await tx.get(appointmentsOfDay(a.professionalId, a.date));
+      const start = toMinutes(a.time);
+      const end = start + parseDurationMin(a.duration);
+      const travel = Number(a.travelMin) || 0;
+      if (busyFromDocs(day.docs, ref.id).some(([s, f, t]) => start < f + Math.max(t, travel) && end + Math.max(t, travel) > s)) {
+        throw new HttpsError('already-exists', 'Esse horário já foi ocupado por outro cliente. Marque em outro horário.');
+      }
+      saveLock(tx, lock, a.professionalId);
+    }
+    tx.update(ref, {
+      status: 'confirmed',
+      cancelledBy: admin.firestore.FieldValue.delete(),
+      cancelledAt: admin.firestore.FieldValue.delete(),
+      updatedBy: uid,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+  });
+  return { ok: true };
+});
+
+// ---------- nota do estabelecimento e do profissional ----------
+// Conta todas as avaliacoes aprovadas. So esta funcao (e o admin) escreve a nota.
+exports.notaAvaliacoes = onDocumentWritten({ document: 'businesses/{businessId}/reviews/{reviewId}', region: REGION }, async (event) => {
+  const before = (event.data && event.data.before && event.data.before.exists && event.data.before.data()) || {};
+  const after = (event.data && event.data.after && event.data.after.exists && event.data.after.data()) || {};
+  if (['status', 'rating', 'professionalRating', 'professionalId'].every((k) => before[k] === after[k])) {
+    return; // so mudou a resposta ou o texto
+  }
+  if (before.status !== 'approved' && after.status !== 'approved') {
+    return;
+  }
+  const bizRef = db.collection('businesses').doc(event.params.businessId);
+  const proIds = Array.from(new Set([before.professionalId, after.professionalId].filter(isId)));
+  await db.runTransaction(async (tx) => {
+    const biz = await tx.get(bizRef);
+    const snap = await tx.get(bizRef.collection('reviews').where('status', '==', 'approved'));
+    const pros = await Promise.all(proIds.map((id) => tx.get(db.collection('professionals').doc(id))));
+    const all = snap.docs.map((d) => d.data());
+    const avg = (list, k) => (list.length ? list.reduce((s, r) => s + (Number(r[k]) || 0), 0) / list.length : 0);
+    if (biz.exists) {
+      tx.update(bizRef, { rating: avg(all, 'rating'), reviewCount: all.length });
+    }
+    pros.forEach((p) => {
+      if (!p.exists) return;
+      const mine = all.filter((r) => r.professionalId === p.id && Number(r.professionalRating) > 0);
+      tx.update(p.ref, { rating: avg(mine, 'professionalRating'), reviewsCount: mine.length });
+    });
+  });
+});
+
+// ---------- conversa com o suporte ----------
+// A propria pessoa abre a dela; o admin abre a de qualquer pessoa (data.target).
+exports.abrirSuporte = onCall({ region: REGION }, async (req) => {
+  if (!req.auth) {
+    throw new HttpsError('unauthenticated', 'Entre na sua conta para falar com o suporte.');
+  }
+  const data = req.data || {};
+  const target = isId(data.target) ? data.target : req.auth.uid;
+  if (target !== req.auth.uid && !(await isAdminUser(req.auth.uid))) {
+    throw new HttpsError('permission-denied', 'Você não pode abrir esta conversa.');
+  }
+  const id = 'suporte_' + target;
+  const ref = db.collection('chats').doc(id);
+  if ((await ref.get()).exists) {
+    return { id: id };
+  }
+  const admins = (await db.collection('users').where('role', '==', 'admin').get()).docs.map((d) => d.id).filter((u) => u !== target);
+  if (!admins.length) {
+    throw new HttpsError('failed-precondition', 'Não foi possível abrir a conversa com o suporte.');
+  }
+  // a pessoa vem primeiro: a notificacao vai para o primeiro participante que nao e quem enviou
+  const chat = {
+    participants: [target, ...admins], ownerId: target, clientId: admins[0], support: true, lastMessage: null,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  };
+  if (isId(data.businessId)) {
+    chat.businessId = data.businessId;
+  }
+  if (text(data.businessName, 120)) {
+    chat.businessName = text(data.businessName, 120);
+  }
+  await ref.create(chat).catch((err) => {
+    if (err.code !== 6) throw err; // aberta ao mesmo tempo em outro aparelho
+  });
+  return { id: id };
 });
 
 // ---------- avisos ao cliente quando o agendamento muda ----------
@@ -488,14 +807,43 @@ const pushToUser = async (uid, title, body, data) => {
   }
 };
 
+const proUser = async (professionalId) => {
+  if (!isId(professionalId)) return null;
+  const p = await db.collection('professionals').doc(professionalId).get();
+  return p.exists && p.get('appAccess') === true ? p.get('accessUserId') || null : null;
+};
+
+const notifyProfessionals = async (before, after, id) => {
+  const data = { appointmentId: id, screen: 'ProfessionalAgenda', type: 'rescheduled' };
+  const who = (after.clientName || 'Cliente') + ', ' + (after.serviceName || 'atendimento');
+  const when = formatBr(after.date) + ' às ' + after.time;
+  const now = await proUser(after.professionalId);
+  const changed = before.professionalId !== after.professionalId;
+  if (now && now !== after.updatedBy) {
+    await pushToUser(now, changed ? 'Atendimento passado para você' : 'Horário alterado', who + ': ' + when + '.', data);
+  }
+  if (changed) {
+    const old = await proUser(before.professionalId);
+    if (old && old !== after.updatedBy) {
+      await pushToUser(old, 'Atendimento saiu da sua agenda',
+        who + ' (' + formatBr(before.date) + ' às ' + before.time + ') agora é com ' + (after.professionalName || 'outro profissional') + '.', data);
+    }
+  }
+};
+
 exports.avisosAgendamento = onDocumentUpdated({ document: 'appointments/{id}', region: REGION }, async (event) => {
   const before = (event.data && event.data.before && event.data.before.data()) || {};
   const after = (event.data && event.data.after && event.data.after.data()) || {};
   const statusChanged = before.status !== after.status;
+  const proChanged = before.professionalId !== after.professionalId;
   const timeChanged = before.date !== after.date || before.time !== after.time;
   // so interessa mudanca de status ou de horario (as gravacoes desta funcao nao mexem nisso)
-  if (!statusChanged && !timeChanged) {
+  if (!statusChanged && !timeChanged && !proChanged) {
     return;
+  }
+  // troca de horario ou de profissional: avisa quem atende, menos quem fez a mudanca
+  if (timeChanged || proChanged) {
+    await notifyProfessionals(before, after, event.params.id);
   }
   // encaixe do profissional ou agendamento manual do dono: o "cliente" e quem marcou
   if (!after.clientId || after.createdBy === 'professional' || after.createdBy === 'owner') {
@@ -505,8 +853,14 @@ exports.avisosAgendamento = onDocumentUpdated({ document: 'appointments/{id}', r
   if (statusChanged && after.status === 'cancelled' && after.cancelledBy === 'client' && !timeChanged) {
     return;
   }
-  const type = timeChanged ? 'rescheduled' : after.status;
-  if (!timeChanged && !NOTICE_TYPES.includes(type)) {
+  const moved = timeChanged || proChanged;
+  const type = moved ? 'rescheduled' : after.status;
+  if (!moved && !NOTICE_TYPES.includes(type)) {
+    return;
+  }
+  // concluido ou falta desfeito pela equipe: some o aviso antigo e nao manda outro
+  if (!moved && type === 'confirmed' && ['completed', 'no_show'].includes(before.status)) {
+    await event.data.after.ref.update({ clientUnread: false });
     return;
   }
 
@@ -520,12 +874,12 @@ exports.avisosAgendamento = onDocumentUpdated({ document: 'appointments/{id}', r
   await event.data.after.ref.update(update);
   console.log('avisosAgendamento', JSON.stringify({ id: event.params.id, type: type }));
 
-  if (timeChanged) {
+  if (moved) {
     await pushToUser(
       after.clientId,
-      'Horário alterado',
-      'Seu agendamento em ' + (after.businessName || 'o estabelecimento') + ' foi remarcado para ' +
-        formatBr(after.date) + ' às ' + after.time + '.',
+      timeChanged ? 'Horário alterado' : 'Profissional alterado',
+      'Seu agendamento em ' + (after.businessName || 'o estabelecimento') + (timeChanged ? ' foi remarcado para ' : ' continua em ') +
+        formatBr(after.date) + ' às ' + after.time + (proChanged ? ', agora com ' + (after.professionalName || 'outro profissional') : '') + '.',
       { appointmentId: event.params.id, screen: 'Appointments', type: 'rescheduled' },
     );
   }
@@ -589,7 +943,9 @@ exports.lembretesAgendamento = onSchedule(
         const biz = bizCache[a.businessId] || {};
         const notif = biz.notifications || {};
         const remindClient = notif.reminderEnabled !== false && a.createdBy !== 'professional' && a.createdBy !== 'owner' && !!a.clientId;
-        const earlyHours = Number(notif.reminderTime) > 1 ? Number(notif.reminderTime) : 24;
+        // cadastros antigos nasceram com 60, pensado em minutos: vale o padrao de 1 dia
+        const chosen = Number(notif.reminderTime);
+        const earlyHours = chosen > 1 && chosen <= 48 ? chosen : 24;
         const where = (a.businessName || biz.name || 'o estabelecimento');
         const what = (a.serviceName || 'seu atendimento');
         const update = {};
@@ -662,6 +1018,13 @@ exports.mensagensNaoLidas = onDocumentCreated(
     recipients.forEach((r) => {
       update['unread.' + r] = admin.firestore.FieldValue.increment(1);
     });
+    // guarda o nome de quem escreveu: o outro lado nao le o cadastro (telefone e e-mail) dele
+    if (isId(msg.senderId) && !((chat.data() || {}).names || {})[msg.senderId]) {
+      const u = await db.collection('users').doc(msg.senderId).get();
+      if (u.exists && u.get('name')) {
+        update['names.' + msg.senderId] = u.get('name');
+      }
+    }
     await chatRef.update(update);
   },
 );

@@ -11,7 +11,7 @@ import { isBookable, watchBusiness, watchMyAppointments, watchProfessionals, wat
 import {
   byPrice, directionsUrl, finalPrice, fullAddress, instagramUrl, money, professionalsForService, promoActive, ratingText, sessionsOf, toMillis, whatsappUrl,
 } from '../lib/format';
-import { formatDurationSafe } from '../lib/format';
+import { formatDurationSafe, reviewsText } from '../lib/format';
 import { BusinessMap } from '../components/LazyMap';
 import { Avatar, BackButton, CoverPhoto, Img, MI, Sheet, Spinner, Stars, toast } from '../components/ui';
 import { useAuth } from '../auth';
@@ -53,14 +53,21 @@ export const BusinessPage = () => {
   const { user, profile } = useAuth();
   const favs = useFavorites(user?.uid);
   const [canReview, setCanReview] = useState(false);
+  /** atendimento concluido mais recente que o cliente ainda nao avaliou */
+  const [toReview, setToReview] = useState<string | null>(null);
   const [favBusy, setFavBusy] = useState(false);
   const isClient = !profile || (profile.userType !== 'owner' && profile.userType !== 'professional');
 
   useEffect(() => {
     setCanReview(false);
+    setToReview(null);
     if (!user || !isClient) return undefined;
     // regra do app para liberar "Avaliar": ja teve atendimento concluido aqui
-    return watchMyAppointments(user.uid, (l) => setCanReview(l.some((a) => a.businessId === id && a.status === 'completed')), () => setCanReview(false));
+    return watchMyAppointments(user.uid, (l) => {
+      const done = l.filter((a) => a.businessId === id && a.status === 'completed').sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+      setCanReview(done.length > 0);
+      setToReview(done.find((a) => !a.reviewed)?.id || null);
+    }, () => setCanReview(false));
   }, [user, id, isClient]);
 
   useEffect(() => {
@@ -128,7 +135,7 @@ export const BusinessPage = () => {
     if (!user) return nav(`/entrar?volta=${encodeURIComponent(here)}`);
     if (!biz.ownerId) return toast('Este estabelecimento ainda não recebe mensagens.');
     try {
-      const chatId = await openChatWith({ me: user.uid, meIsClient: true, other: biz.ownerId, businessId: biz.id, businessName: biz.name });
+      const chatId = await openChatWith({ me: user.uid, myName: profile?.name || '', meIsClient: true, other: biz.ownerId, businessId: biz.id, businessName: biz.name });
       nav(`/mensagens/${chatId}`);
     } catch {
       toast('Não foi possível abrir a conversa. Tente novamente.');
@@ -180,7 +187,7 @@ export const BusinessPage = () => {
         <div className="biz-meta">
           <span className="row-ic">
             <MI n="star" color="#FFC107" />
-            {Number(biz.rating) > 0 ? <><b>{ratingText(biz.rating)}</b><span className="muted">({biz.reviewCount || 0} avaliações)</span></> : <span className="muted">Ainda sem avaliações</span>}
+            {Number(biz.rating) > 0 ? <><b>{ratingText(biz.rating)}</b><span className="muted">({reviewsText(biz.reviewCount)})</span></> : <span className="muted">Ainda sem avaliações</span>}
           </span>
           <span className={`open-tag${openToday ? '' : ' off'}`}>{openToday ? `Aberto hoje · ${today!.start} - ${today!.end}` : 'Fechado hoje'}</span>
         </div>
@@ -283,7 +290,7 @@ export const BusinessPage = () => {
       <div className="sec">
         <div className="rev-head">
           <h2>Avaliações ({biz.reviewCount || reviews.length})</h2>
-          {isClient ? <button className={`rev-add${canReview ? '' : ' off'}`} onClick={() => (canReview ? nav(`/avaliar/${biz.id}`) : toast(user ? 'Só é possível avaliar após realização de serviço.' : 'Entre na sua conta para avaliar.'))}>Avaliar</button> : null}
+          {isClient ? <button className={`rev-add${toReview ? '' : ' off'}`} onClick={() => (toReview ? nav(`/avaliar/${biz.id}?ag=${toReview}`) : canReview ? toast('Você já avaliou os seus atendimentos aqui.') : toast(user ? 'Só é possível avaliar após realização de serviço.' : 'Entre na sua conta para avaliar.'))}>Avaliar</button> : null}
         </div>
         {reviews.length ? (
           <>
