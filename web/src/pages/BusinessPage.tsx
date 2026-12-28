@@ -148,6 +148,8 @@ export const BusinessPage = () => {
   // Menor preco entre os servicos que da para agendar, na categoria escolhida.
   const prices = shownServices.filter((s) => professionalsForService(pros, s).length).map(finalPrice).filter((p) => p > 0);
   const minPrice = prices.length ? Math.min(...prices) : 0;
+  // Na lista entram so as avaliacoes com comentario (ou resposta do dono); as so de estrelas contam na nota e nas barras.
+  const written = reviews.filter((r) => r.comment?.trim() || r.response?.text);
   // Barras das avaliacoes: sobre as carregadas (as 50 mais recentes).
   const score = Number(biz.rating) > 0 ? Number(biz.rating) : reviews.reduce((t, r) => t + (Number(r.rating) || 0), 0) / (reviews.length || 1);
   const pctOf = (n: number) => Math.round((reviews.filter((r) => Math.round(Number(r.rating) || 0) === n).length / (reviews.length || 1)) * 100);
@@ -293,7 +295,7 @@ export const BusinessPage = () => {
                 ))}
               </div>
             </div>
-            {(allReviews ? reviews : reviews.slice(0, 4)).map((r) => (
+            {(allReviews ? written : written.slice(0, 4)).map((r) => (
               <div className="rev-card" key={r.id}>
                 <div className="top">
                   <span className="nm">{r.userName || 'Cliente'}</span>
@@ -306,9 +308,9 @@ export const BusinessPage = () => {
                 ) : null}
               </div>
             ))}
-            {reviews.length > 4 ? (
+            {written.length > 4 ? (
               <button className="outline-red" onClick={() => setAllReviews(!allReviews)}>
-                {allReviews ? 'Ver menos' : `Ver mais ${reviews.length - 4} avaliações`}
+                {allReviews ? 'Ver menos' : `Ver mais ${written.length - 4} comentários`}
               </button>
             ) : null}
           </>
