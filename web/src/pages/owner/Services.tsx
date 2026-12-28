@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Page, StaffGate } from '../../components/StaffGate';
 import { Sheet, Spinner, toast } from '../../components/ui';
 import { createService, promoPrice, refreshPromoFlag, updateService, useBusinessPros, watchAllServices, type Pro } from '../../lib/owner';
-import { finalPrice, formatDurationSafe, friendlyError, money, promoActive, sessionsOf } from '../../lib/format';
+import { finalPrice, formatDurationSafe, friendlyError, inputMoney, money, parseMoney, promoActive, sessionsOf } from '../../lib/format';
 import type { Business, Service } from '../../lib/types';
 
 const DURS = ['15 min', '30 min', '45 min', '1h', '1h30', '2h', '3h'];
@@ -12,7 +12,7 @@ const Editor = ({ business, service, pros, categories, onClose }: {
 }) => {
   const [name, setName] = useState(service?.name || '');
   const [description, setDescription] = useState(service?.description || '');
-  const [price, setPrice] = useState(service ? String(service.price).replace('.', ',') : '');
+  const [price, setPrice] = useState(service ? inputMoney(service.price) : '');
   const [duration, setDuration] = useState(service ? String(service.duration) : '');
   const [category, setCategory] = useState(service?.category || '');
   const [sessions, setSessions] = useState(String(service?.numSessions || 1));
@@ -22,8 +22,8 @@ const Editor = ({ business, service, pros, categories, onClose }: {
   const [active, setActive] = useState(service ? service.active !== false : true);
   const [busy, setBusy] = useState(false);
 
-  const p = Number(price.replace(/\./g, '').replace(',', '.')) || 0;
-  const pct = Math.min(100, Math.max(0, Number(discount) || 0));
+  const p = parseMoney(price, 100000) || 0;
+  const pct = Math.min(100, Math.max(0, Number(discount.replace(',', '.')) || 0));
   const n = Math.max(1, Math.floor(Number(sessions) || 1));
 
   const save = async () => {

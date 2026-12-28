@@ -42,7 +42,7 @@ const Thumb = ({ businessId }: { businessId: string }) => {
 };
 
 /** Valor do card; em promoção mostra também o preço cheio e a % de desconto. */
-const Price = ({ item, total, sessions }: { item: Appointment; total: number; sessions: number }) => {
+const Price = ({ item, total, old }: { item: Appointment; total: number; old: number }) => {
   const saved = Number(item.discountPercentage) > 0 && Number(item.originalPrice) > 0;
   const [promo, setPromo] = useState<{ pct: number; old: number } | null>(null);
   const { businessId, serviceId } = item;
@@ -56,7 +56,7 @@ const Price = ({ item, total, sessions }: { item: Appointment; total: number; se
     }).catch(() => undefined);
     return () => { alive = false; };
   }, [saved, businessId, serviceId, total]);
-  const p = saved ? { pct: Number(item.discountPercentage), old: Number(item.originalPrice) * sessions } : promo;
+  const p = saved ? { pct: Number(item.discountPercentage), old: old } : promo;
   return (
     <div className="pr">
       {p ? <><span className="price-old">{brl(p.old)}</span> </> : null}
@@ -201,7 +201,7 @@ export const Appointments = () => {
                       <div className="stt" style={{ color: COLOR[item.status] }}>{TEXT[item.status]}</div>
                     </>
                   )}
-                  {(pkg ? total : item.price) ? <Price item={item} total={pkg ? total : Number(item.price)} sessions={g.items.length} /> : null}
+                  {(pkg ? total : item.price) ? <Price item={item} total={pkg ? total : Number(item.price)} old={(pkg ? g.items : [item]).reduce((s, a) => s + (Number(a.originalPrice) || 0), 0)} /> : null}
                   {ride ? <div className="sv">+ {extraLabel(item)} {brl(ride)} (total {brl(total + ride)})</div> : null}
                   <TransportBox appt={item} />
                   <Link to={`/e/${item.businessId}`} className="hint">Ver estabelecimento</Link>
