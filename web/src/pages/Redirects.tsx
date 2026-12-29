@@ -37,7 +37,7 @@ export const PasswordReset = () => (
   <div className="done">
     <div className="check">✓</div>
     <h1>Senha alterada</h1>
-    <p>Agora é só entrar com a nova senha, no aplicativo ou aqui no site.</p>
+    <p>Agora é só entrar com a nova senha.</p>
     <Link to="/entrar" className="btn block" style={{ marginTop: 24 }}>Entrar no site</Link>
   </div>
 );

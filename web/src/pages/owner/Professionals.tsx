@@ -264,7 +264,7 @@ const Access = ({ pro, business, ownerId }: { pro: Pro; business: Business; owne
     return (
       <div className="card" style={{ margin: 0 }}>
         <h2>Tem acesso à agenda</h2>
-        <p style={{ color: 'var(--cafe-2)' }}>{pro.name.split(' ')[0]} vê os próprios horários, confirma, remarca e faz encaixes, pelo app ou pelo site.</p>
+        <p style={{ color: 'var(--cafe-2)' }}>{pro.name.split(' ')[0]} vê os próprios horários, confirma, remarca e faz encaixes.</p>
         <button className="btn small ghost" style={{ marginTop: 12, color: 'var(--erro)' }} disabled={busy}
           onClick={() => act(() => removeAccess(pro.id), 'Acesso removido')}>Remover acesso</button>
       </div>

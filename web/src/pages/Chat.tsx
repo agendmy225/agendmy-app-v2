@@ -55,7 +55,7 @@ export const ChatList = () => {
         <div className="empty" style={{ paddingTop: 60 }}>
           <MI n="chat" size={64} color="var(--light-gray)" />
           <h3 style={{ marginTop: 16 }}>Nenhuma conversa ainda</h3>
-          <p>{isClient ? 'Para falar com um estabelecimento, toque em "Enviar Mensagem" na página dele.' : 'As conversas com seus clientes aparecerão aqui quando eles enviarem mensagens.'}</p>
+          <p>{isClient ? 'Para falar com um estabelecimento, toque em "Mensagem" na página dele.' : 'As conversas com seus clientes aparecerão aqui quando eles enviarem mensagens.'}</p>
         </div>
       ) : <div>{sorted.map((c) => <ChatRow key={c.id} c={c} me={user.uid} isClient={isClient} />)}</div>}
     </>

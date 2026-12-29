@@ -152,7 +152,7 @@ exports.rotinaAssinaturas = onSchedule(
       const b = docSnap.data() || {};
       const sub = b.subscription || null;
       const ownerId = b.ownerId;
-      const name = b.name || 'seu negocio';
+      const name = b.name || 'seu negócio';
 
       try {
         // 1) negocio sem assinatura: comeca o teste gratis agora
@@ -194,15 +194,15 @@ exports.rotinaAssinaturas = onSchedule(
               'subscription.overdueSince': Timestamp.fromMillis(now),
               'subscription.lastNotice': 'trial-ended',
             });
-            await notifyUser(ownerId, 'Seu teste gratis terminou',
+            await notifyUser(ownerId, 'Seu teste grátis terminou',
               'Ative sua assinatura do AgendMy para ' + name + ' continuar aparecendo para os clientes.');
             changed++;
           } else if ([7, 3, 1].includes(daysLeft)) {
             const upd = setNotice('trial-' + daysLeft);
             if (upd) {
               await docSnap.ref.update(upd);
-              await notifyUser(ownerId, 'Seu teste gratis termina em ' + daysLeft + ' dia(s)',
-                'Ative sua assinatura do AgendMy para nao perder nenhum agendamento.');
+              await notifyUser(ownerId, 'Seu teste grátis termina em ' + daysLeft + (daysLeft === 1 ? ' dia' : ' dias'),
+                'Ative sua assinatura do AgendMy para não perder nenhum agendamento.');
             }
           }
           continue;
@@ -235,7 +235,7 @@ exports.rotinaAssinaturas = onSchedule(
               active: false,
             });
             await notifyUser(ownerId, name + ' foi suspenso',
-              'Seu negocio nao esta mais aparecendo para os clientes. Ative a assinatura para voltar.');
+              'Seu negócio não está mais aparecendo para os clientes. Ative a assinatura para voltar.');
             changed++;
           } else if ([1, 3].includes(overdueDays)) {
             const left = PLAN.graceDays - overdueDays;
@@ -243,7 +243,7 @@ exports.rotinaAssinaturas = onSchedule(
             if (upd) {
               await docSnap.ref.update(upd);
               await notifyUser(ownerId, 'Pagamento pendente',
-                'Faltam ' + left + ' dia(s) para ' + name + ' ser suspenso. Ative sua assinatura no app.');
+                (left === 1 ? 'Falta 1 dia para ' : 'Faltam ' + left + ' dias para ') + name + ' ser suspenso. Ative sua assinatura no app.');
             }
           }
         }

@@ -163,9 +163,9 @@ export const restoreAccess = async (business: Business, pro: Pro, used: number) 
 
 export const inviteMessage = (proName: string, businessName: string, code: string) =>
   `Olá, ${proName}! Você foi convidado(a) para ver sua agenda do ${businessName} no AgendMy.\n\n` +
-  'No celular: baixe o app AgendMy (Android) ou abra https://agendmy.com.br (iPhone e computador).\n' +
+  'Abra https://agendmy.com.br no celular ou no computador.\n' +
   `Escolha PROFISSIONAL, toque em "Cadastrar agora!" e use o código de convite: ${code}\n\n` +
-  `Pelo site, com o código já preenchido: https://agendmy.com.br/cadastro?tipo=profissional&codigo=${code}`;
+  `Ou abra este link, com o código já preenchido: https://agendmy.com.br/cadastro?tipo=profissional&codigo=${code}`;
 
 // ---------- horarios do profissional ----------
 export type WeekSchedule = Record<string, ProfDay | null>;

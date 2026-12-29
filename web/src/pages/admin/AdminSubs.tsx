@@ -5,6 +5,7 @@ import { MI, Sheet, Spinner, toast } from '../../components/ui';
 import { saveSubs, slugify } from '../../lib/admin';
 import { MAX_PER_CATEGORY, activeSubs, findSubByName } from '../../lib/subcategories';
 import { answerSubRequest, watchSubRequests, type SubRequest } from '../../lib/subcategoryRequest';
+import { plural } from '../../lib/format';
 import type { Category, Subcategory } from '../../lib/types';
 
 /** Pedidos de especialidade em tempo real. */
@@ -105,7 +106,7 @@ export const SubRequests = ({ categories, fromDb, requests }: { categories: Cate
       const sub = await get();
       const notWarned = await answerSubRequest(r, sub, user.uid);
       const done = sub ? `Pronto! Agora em "${sub.name}".` : 'Pedido recusado.';
-      toast(notWarned ? `${done} A mensagem não chegou para ${notWarned} dono(s).` : done);
+      toast(notWarned ? `${done} A mensagem não chegou para ${plural(notWarned, 'dono')}.` : done);
     } catch {
       toast('Não foi possível responder ao pedido. Tente de novo.');
     } finally {

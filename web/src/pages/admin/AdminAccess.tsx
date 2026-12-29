@@ -10,7 +10,7 @@ import { startManaging } from '../../lib/adminView';
 import { accountError, changeEmail, changePassword, getAccount, randomPassword, type AccountInfo } from '../../lib/accounts';
 import { isSupportChat, msgDate, openSupportChat, supportKind, watchChats, type Chat, type SupportKind } from '../../lib/chat';
 import { featuredModeOf, isFeatured, setFeaturedMode, type FeaturedMode } from '../../lib/featured';
-import { friendlyError, ratingText, reviewsText } from '../../lib/format';
+import { friendlyError, plural, ratingText, reviewsText } from '../../lib/format';
 import { subscriptionView } from '../../lib/subscription';
 import type { Business } from '../../lib/types';
 import { ChatRow } from '../Chat';
@@ -307,7 +307,7 @@ export const AdminSupport = () => {
   const unread = (list || []).filter(isNew).length;
   return (
     <AdminGate>
-      <Header icon="support-agent" title="Suporte" sub={unread ? `${unread} conversa(s) com mensagem nova` : 'Donos, clientes e profissionais'} />
+      <Header icon="support-agent" title="Suporte" sub={unread ? `${plural(unread, 'conversa')} com mensagem nova` : 'Donos, clientes e profissionais'} />
       <div className="tabs2" role="tablist">
         {SUPPORT_TABS.map(([k, slug, label]) => {
           const n = loading ? 0 : of(k).filter(isNew).length;

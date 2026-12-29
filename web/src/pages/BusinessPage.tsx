@@ -40,6 +40,7 @@ export const BusinessPage = () => {
   const nav = useNavigate();
   const [biz, setBiz] = useState<Business | null | undefined>(undefined);
   const [services, setServices] = useState<Service[]>([]);
+  const [servicesReady, setServicesReady] = useState(false);
   const [pros, setPros] = useState<Professional[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [catPick, setCat] = useState('Todos');
@@ -73,13 +74,13 @@ export const BusinessPage = () => {
   useEffect(() => {
     scrollToTop();
     setBiz(undefined);
-    setServices([]);
+    setServices([]); setServicesReady(false);
     setPros([]);
     setReviews([]);
     // tudo em tempo real: o que o dono muda aparece na pagina aberta
     const stops = [
       watchBusiness(id, setBiz),
-      watchServices(id, (s) => setServices([...s].sort(byPrice))),
+      watchServices(id, (s) => { setServices([...s].sort(byPrice)); setServicesReady(true); }),
       watchProfessionals(id, setPros),
       watchReviews(id, 50, setReviews),
     ];
@@ -255,7 +256,7 @@ export const BusinessPage = () => {
               <button className="add-btn" aria-label={`Agendar ${s.name}`} disabled={!can} onClick={() => go(s)}>Agendar</button>
             </div>
           );
-        }) : <p className="empty-text">Nenhum serviço encontrado para esta categoria.</p>}
+        }) : <p className="empty-text">{!servicesReady ? 'Carregando serviços...' : services.length ? 'Nenhum serviço nesta categoria.' : 'Nenhum serviço cadastrado ainda.'}</p>}
       </div>
 
       {gallery.length || biz.galleryVideo ? (

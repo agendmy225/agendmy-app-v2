@@ -66,7 +66,7 @@ export const Home = () => {
   const slides = useMemo<Slide[]>(() => ads.map((a) => ({ key: a.id, image: a.imageUrl, title: a.title, link: a.link })), [ads]);
 
   const locText = geo === 'asking' && !place.city ? 'Obtendo sua localização...'
-    : !place.manual && place.addr ? place.addr : place.city ? [place.city, place.state].filter(Boolean).join(', ') : 'Localização não disponível';
+    : !place.manual && place.addr ? place.addr : place.city ? [place.city, place.state].filter(Boolean).join(', ') : 'Não disponível';
 
   // conta de profissional nao tem a tela inicial de cliente: abre na agenda dele
   if (profile?.userType === 'professional') return <Navigate to="/painel" replace />;
