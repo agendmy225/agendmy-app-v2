@@ -1,4 +1,5 @@
 // Painel Admin: igual ao AdminPanelScreen e telas de admin do app.
+import { BillingSwitch } from './BillingSwitch';
 import { reviewsText } from '../../lib/format';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -221,6 +222,7 @@ export const AdminOverdue = () => {
   return (
     <AdminGate>
       <Header icon="money-off" title="Inadimplentes" sub={`${count('overdue')} atrasado(s) - ${count('suspended')} suspenso(s) - ${count('ending')} com teste acabando`} />
+      <BillingSwitch />
       <div className="fchips wrap">
         {OFILTERS.map(([k, l]) => <button key={k} className={`fchip${f === k ? ' active' : ''}`} onClick={() => setF(k)}>{l} ({count(k)})</button>)}
       </div>

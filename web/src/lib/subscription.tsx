@@ -4,7 +4,8 @@ import { MI } from '../components/ui';
 import { useAuth } from '../auth';
 import { useStaffContext } from './staff';
 
-export const PLAN = { trialDays: 30, graceDays: 5, introPrice: 49.9, introMonths: 3, fullPrice: 99.9 };
+// o preco fica so no servidor (functions-pagamentos)
+export const PLAN = { trialDays: 30, graceDays: 5 };
 export type SubStatus = 'trial' | 'active' | 'past_due' | 'suspended' | 'cancelled';
 export interface SubView {
   status: SubStatus; label: string; color: string; icon: string; description: string;

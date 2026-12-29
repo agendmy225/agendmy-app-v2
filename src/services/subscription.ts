@@ -6,9 +6,9 @@ import { colors } from '../constants/colors';
 export const PLAN = {
   trialDays: 30,
   graceDays: 5,
-  introPrice: 49.9,
-  introMonths: 3,
-  fullPrice: 99.9,
+  introPrice: 39.9,
+  introMonths: 2,
+  fullPrice: 59.9,
 };
 
 export type SubscriptionStatus = 'trial' | 'active' | 'past_due' | 'suspended' | 'cancelled';
