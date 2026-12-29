@@ -189,7 +189,7 @@ export const Panel = () => {
         <button className="abtn ok" onClick={() => setAction({ appt: a, status: 'confirmed', title: isOwner ? 'Confirmar agendamento?' : 'Aceitar agendamento?', button: accept })}>{accept}</button>
       ) : (
         <>
-          {a.date <= today ? <button className="abtn ok" onClick={() => setAction({ appt: a, status: 'completed', title: 'Marcar como concluído?', button: 'Concluir' })}>Concluir</button> : null}
+          {startOf(a) <= Date.now() ? <button className="abtn ok" onClick={() => setAction({ appt: a, status: 'completed', title: 'Marcar como concluído?', button: 'Concluir' })}>Concluir</button> : null}
           {startOf(a) <= Date.now() ? <button className="abtn" onClick={() => setAction({ appt: a, status: 'no_show', title: 'Cliente não compareceu?', button: 'Marcar falta' })}>Não veio</button> : null}
         </>
       )}

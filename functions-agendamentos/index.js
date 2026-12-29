@@ -888,6 +888,7 @@ exports.avisosAgendamento = onDocumentUpdated({ document: 'appointments/{id}', r
 // ---------- lembretes do horario (cliente e profissional) ----------
 // Roda a cada 15 minutos. Cliente: lembrete antecipado (padrao 24h antes, ou o tempo que o
 // estabelecimento configurou) e outro 1h antes. Profissional com acesso ao app: 1h antes.
+// So vale para agendamento ja confirmado.
 const BRT_OFFSET_MIN = 180; // Brasilia = UTC-3
 
 const apptEpoch = (date, time) => {
@@ -928,7 +929,8 @@ exports.lembretesAgendamento = onSchedule(
 
     for (const docSnap of snap.docs) {
       const a = docSnap.data() || {};
-      if (!OPEN.includes(a.status)) {
+      // pedido que o estabelecimento ainda nao aceitou nao tem lembrete para ninguem
+      if (a.status !== 'confirmed') {
         continue;
       }
       const minutesUntil = (apptEpoch(a.date, a.time) - now) / 60000;
