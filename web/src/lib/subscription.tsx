@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { MI } from '../components/ui';
 import { useAuth } from '../auth';
 import { useStaffContext } from './staff';
+import { plural } from './format';
 
 // o preco fica so no servidor (functions-pagamentos)
 export const PLAN = { trialDays: 30, graceDays: 5 };
@@ -36,7 +37,7 @@ export const subscriptionView = (business: Record<string, unknown> | null | unde
     const left = Math.max(0, PLAN.graceDays - overdueDays);
     return {
       ...base, overdueDays, label: 'Pagamento pendente', color: 'var(--warning)', icon: 'warning',
-      description: left > 0 ? `Ative sua assinatura em até ${left} dia(s) para seu negócio continuar aparecendo no app.` : 'Ative sua assinatura para seu negócio continuar aparecendo no app.',
+      description: left > 0 ? `Ative sua assinatura em até ${plural(left, 'dia')} para seu negócio continuar aparecendo no app.` : 'Ative sua assinatura para seu negócio continuar aparecendo no app.',
     };
   }
   if (status === 'suspended') return { ...base, label: 'Suspenso', color: 'var(--error)', icon: 'block', description: 'Seu negócio não está aparecendo para os clientes. Ative a assinatura para voltar.' };
@@ -44,7 +45,7 @@ export const subscriptionView = (business: Record<string, unknown> | null | unde
   const daysLeft = trialEndsAt ? Math.max(0, Math.ceil((trialEndsAt.getTime() - now) / DAY)) : PLAN.trialDays;
   return {
     ...base, daysLeft, label: 'Teste grátis', color: 'var(--primary)', icon: 'card-giftcard',
-    description: trialEndsAt ? `Seu teste grátis termina em ${daysLeft} dia(s), no dia ${fmtDate(trialEndsAt)}.` : `Você tem ${PLAN.trialDays} dias de teste grátis.`,
+    description: trialEndsAt && trialEndsAt.getTime() <= now ? 'Seu teste grátis terminou.' : trialEndsAt ? `Seu teste grátis termina em ${plural(daysLeft, 'dia')}, no dia ${fmtDate(trialEndsAt)}.` : `Você tem ${PLAN.trialDays} dias de teste grátis.`,
   };
 };
 

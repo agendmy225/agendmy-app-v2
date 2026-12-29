@@ -6,6 +6,7 @@ import { MI, Sheet, Spinner, toast } from '../../components/ui';
 import { useAuth } from '../../auth';
 import { billingError, cancelCard, createPix, getBilling, startCard, type Billing } from '../../lib/billing';
 import { PLAN, fmtDate, fmtMoney, subscriptionView } from '../../lib/subscription';
+import { plural } from '../../lib/format';
 import type { Business } from '../../lib/types';
 
 const day = (ms: number) => fmtDate(new Date(ms));
@@ -140,7 +141,7 @@ const Content = ({ business, email }: { business: Business; email: string }) => 
         {v.status === 'trial' && v.trialEndsAt ? <small>Teste até {fmtDate(v.trialEndsAt)}</small> : null}
         {v.status === 'active' && !v.exempt && billing?.card && billing.nextPaymentAt ? <small>Próxima cobrança no cartão: {day(billing.nextPaymentAt)}, {fmtMoney(billing.price)}</small> : null}
         {v.status === 'active' && !v.exempt && !billing?.card && paidUntil ? <small>Pago até {fmtDate(paidUntil)}</small> : null}
-        {v.paidCount > 0 ? <small>{v.paidCount} mensalidade(s) paga(s)</small> : null}
+        {v.paidCount > 0 ? <small>{plural(v.paidCount, 'mensalidade paga', 'mensalidades pagas')}</small> : null}
       </div>
 
       {failed ? <button className="btn ghost block" style={{ marginTop: 14 }} onClick={load}>Não foi possível carregar o pagamento. Tentar de novo</button> : null}
@@ -177,7 +178,7 @@ const Content = ({ business, email }: { business: Business; email: string }) => 
       <h3 className="sub-h">Formas de pagamento</h3>
       <div className="sub-box">
         <div className="sub-pay"><MI n="credit-card" size={20} color="var(--success)" /><span><b>Cartão de crédito:</b> cobrado automaticamente todo mês.</span></div>
-        <div className="sub-pay"><MI n="account-balance" size={20} color="var(--primary)" /><span><b>PIX:</b> a cobrança chega todo mês e você paga pelo app do banco.</span></div>
+        <div className="sub-pay"><MI n="account-balance" size={20} color="var(--primary)" /><span><b>Pix:</b> a cobrança chega todo mês e você paga pelo app do banco.</span></div>
       </div>
       <p className="sub-note">Se o pagamento atrasar, você tem {PLAN.graceDays} dias de tolerância. Depois disso, seu negócio deixa de aparecer para os clientes até a assinatura ser regularizada.</p>
 

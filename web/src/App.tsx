@@ -5,6 +5,7 @@ import { Spinner, ToastHost } from './components/ui';
 import { HomeProvider } from './lib/home';
 import { Home } from './pages/Home';
 import { BusinessPage } from './pages/BusinessPage';
+import { LoadGuard } from './components/LoadGuard';
 import { TabBar } from './components/TabBar';
 import { ManageBar } from './components/ManageBar';
 import { useManaged } from './lib/adminView';
@@ -79,6 +80,7 @@ const Shell = () => {
   return (
     <div className={`app${managing ? ' managing' : ''}`} style={bare ? { paddingBottom: 0 } : undefined}>
       {managing ? <ManageBar /> : null}
+      <LoadGuard resetKey={loc.pathname}>
       <Suspense fallback={<Spinner />}>
       <Routes>
         <Route path="/" element={<Home />} />
@@ -136,6 +138,7 @@ const Shell = () => {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>
+      </LoadGuard>
       {!bare ? <TabBar /> : null}
       <ToastHost />
     </div>

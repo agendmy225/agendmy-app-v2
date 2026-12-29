@@ -93,7 +93,7 @@ export const Account = () => {
       <>
         <div className="screen-header"><h1>Meu Perfil</h1></div>
         <div className="empty-box">
-          <p>Entre para agendar e acompanhar seus horários. A conta é a mesma do aplicativo.</p>
+          <p>Entre para agendar e acompanhar seus horários.</p>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
             <Link to="/entrar?volta=%2Fconta" className="btn">Entrar</Link>
             <Link to="/cadastro?volta=%2Fconta" className="btn ghost">Cadastrar</Link>

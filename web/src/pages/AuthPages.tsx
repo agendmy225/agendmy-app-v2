@@ -188,7 +188,7 @@ export const Signup = () => {
       <div className="auth-head" style={{ marginTop: 10 }}>
         <div className="auth-logo">Agend<b>My</b></div>
         <div className="auth-welcome" style={{ fontSize: 24 }}>CRIAR CONTA</div>
-        <div className="auth-sub">A conta vale no site e no aplicativo.</div>
+        <div className="auth-sub">Use no celular ou no computador.</div>
       </div>
       <div className="type-tabs" role="radiogroup" aria-label="Tipo de conta">
         {KINDS.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={kind === k} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}

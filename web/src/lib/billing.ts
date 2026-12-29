@@ -1,5 +1,6 @@
 // Mensalidade do estabelecimento: fala com a funcao assinaturaMensal (functions-pagamentos).
 import { getFunctionsSP } from '../firebase';
+import { cleanMessage } from './format';
 
 export interface Billing {
   open: boolean;
@@ -26,6 +27,6 @@ export const billingConfig = (aberta?: boolean) => call<{ open: boolean }>({ act
 export const billingError = (e: unknown) => {
   const { code = '', message = '' } = (e || {}) as { code?: string; message?: string };
   // as mensagens da funcao sao frases; os erros genericos vem como "internal" ou "not-found"
-  if (code.startsWith('functions/') && message.trim().includes(' ')) return message;
+  if (code.startsWith('functions/') && message.trim().includes(' ')) return cleanMessage(message);
   return 'Não foi possível falar com o servidor de pagamentos. Tente de novo em instantes.';
 };

@@ -496,7 +496,7 @@ const daily = async (docSnap) => {
   const key = 'pix-' + until + '-' + daysLeft;
   if (!card && [3, 1].includes(daysLeft) && sub.lastNotice !== key) {
     await docSnap.ref.update({ 'subscription.lastNotice': key });
-    await notify(b.ownerId, 'Sua mensalidade vence em ' + daysLeft + ' dia(s)',
+    await notify(b.ownerId, 'Sua mensalidade vence em ' + daysLeft + (daysLeft === 1 ? ' dia' : ' dias'),
       'O Pix de ' + money(priceFor(Number(sub.paidCount) || 0)) + ' já está disponível em Minha Assinatura.');
   }
 };

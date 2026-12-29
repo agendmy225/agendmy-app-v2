@@ -146,3 +146,6 @@ export const splitPrice = (total: number, n: number): number[] => {
   const base = Math.floor(cents / n);
   return Array.from({ length: n }, (_, i) => (base + (i < cents - base * n ? 1 : 0)) / 100);
 };
+
+/** 1 dia, 2 dias. */
+export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;

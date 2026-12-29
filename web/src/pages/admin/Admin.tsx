@@ -1,6 +1,6 @@
 // Painel Admin: igual ao AdminPanelScreen e telas de admin do app.
 import { BillingSwitch } from './BillingSwitch';
-import { reviewsText } from '../../lib/format';
+import { plural, reviewsText } from '../../lib/format';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { doc, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore';
@@ -104,7 +104,7 @@ export const AdminPanel = () => {
           <Link key={to} to={to} className="adm-item">
             <span className="adm-ic"><MI n={icon} size={22} color="var(--primary)" /></span>
             <span className="tx"><b>{label}</b><small>{desc}</small></span>
-            {to === '/admin/categorias' && requests ? <span className="menu-badge" aria-label={`${requests} pedido(s) de categoria`}>{requests}</span> : null}
+            {to === '/admin/categorias' && requests ? <span className="menu-badge" aria-label={`${plural(requests, 'pedido')} de categoria`}>{requests}</span> : null}
             <MI n="chevron-right" color="var(--light-text)" />
           </Link>
         ))}
@@ -141,7 +141,7 @@ export const AdminEstablishments = () => {
   const act = all.filter((b) => b.active).length;
   return (
     <AdminGate>
-      <Header icon="store" title="Estabelecimentos" sub={`${all.length} no total - ${act} ativos, ${all.length - act} inativos`} />
+      <Header icon="store" title="Estabelecimentos" sub={`${all.length} no total - ${plural(act, 'ativo')}, ${plural(all.length - act, 'inativo')}`} />
       <SearchBox value={q} onChange={setQ} placeholder="Buscar por nome ou cidade" />
       {list === null ? <Spinner text="Carregando estabelecimentos..." /> : (
         <div style={{ padding: '0 16px 24px' }}>
@@ -221,7 +221,7 @@ export const AdminOverdue = () => {
   const count = (k: OF) => all.filter((r) => oMatch(r.v, k)).length;
   return (
     <AdminGate>
-      <Header icon="money-off" title="Inadimplentes" sub={`${count('overdue')} atrasado(s) - ${count('suspended')} suspenso(s) - ${count('ending')} com teste acabando`} />
+      <Header icon="money-off" title="Inadimplentes" sub={`${plural(count('overdue'), 'atrasado')} - ${plural(count('suspended'), 'suspenso')} - ${count('ending')} com teste acabando`} />
       <BillingSwitch />
       <div className="fchips wrap">
         {OFILTERS.map(([k, l]) => <button key={k} className={`fchip${f === k ? ' active' : ''}`} onClick={() => setF(k)}>{l} ({count(k)})</button>)}
@@ -233,9 +233,9 @@ export const AdminOverdue = () => {
               <div className="adm-top"><b className="ell">{r.b.name || 'Sem nome'}</b><span className="badge" style={{ background: r.v.color }}>{r.v.label}</span></div>
               <small className="ell">{r.owner ? `${r.owner.name || 'Sem nome'} - ${r.owner.email}` : 'Dono não encontrado'}</small>
               {r.b.phone ? <small>Tel: {r.b.phone}</small> : null}
-              {r.v.status === 'trial' && !r.v.exempt ? <small className="det">Teste até {fmtDate(r.v.trialEndsAt)} ({r.v.daysLeft} dia(s))</small> : null}
-              {r.v.status === 'past_due' && !r.v.exempt ? <small className="det" style={{ color: 'var(--warning)' }}>{r.v.overdueDays} dia(s) de atraso</small> : null}
-              {r.v.paidCount > 0 ? <small className="det">{r.v.paidCount} mensalidade(s) paga(s)</small> : null}
+              {r.v.status === 'trial' && !r.v.exempt ? <small className="det">Teste até {fmtDate(r.v.trialEndsAt)} ({plural(r.v.daysLeft ?? 0, 'dia')})</small> : null}
+              {r.v.status === 'past_due' && !r.v.exempt ? <small className="det" style={{ color: 'var(--warning)' }}>{plural(r.v.overdueDays ?? 0, 'dia')} de atraso</small> : null}
+              {r.v.paidCount > 0 ? <small className="det">{plural(r.v.paidCount, 'mensalidade paga', 'mensalidades pagas')}</small> : null}
               <div className="adm-actions">
                 {busy === r.b.id ? <Spinner /> : (
                   <>
@@ -272,7 +272,7 @@ export const AdminUsers = () => {
   const FL: [UF, string][] = [['all', 'Todos'], ['client', 'Clientes'], ['owner', 'Proprietários'], ['professional', 'Profissionais']];
   return (
     <AdminGate>
-      <Header icon="people" title="Usuários" sub={`${all.length} no total - ${n('client')} clientes, ${n('owner')} proprietários`} />
+      <Header icon="people" title="Usuários" sub={`${all.length} no total - ${plural(n('client'), 'cliente')}, ${plural(n('owner'), 'proprietário')}`} />
       <div className="fchips wrap">{FL.map(([k, l]) => <button key={k} className={`fchip${f === k ? ' active' : ''}`} onClick={() => setF(k)}>{l} ({n(k)})</button>)}</div>
       <SearchBox value={q} onChange={setQ} placeholder="Buscar por nome ou e-mail" />
       {list === null ? <Spinner text="Carregando usuários..." /> : (
@@ -330,10 +330,10 @@ export const AdminAnalytics = () => {
             <h3 className="sub-h">Resumo</h3>
             <div className="adm-grid">
               {[
-                ['store', 'Estabelecimentos', data.businesses.total, `${data.businesses.active} ativos - ${data.businesses.inactive} inativos`],
-                ['people', 'Usuários', data.users.total, `${data.users.clients} clientes - ${data.users.owners} donos`],
+                ['store', 'Estabelecimentos', data.businesses.total, `${plural(data.businesses.active, 'ativo')} - ${plural(data.businesses.inactive, 'inativo')}`],
+                ['people', 'Usuários', data.users.total, `${plural(data.users.clients, 'cliente')} - ${plural(data.users.owners, 'dono')}`],
                 ['event', 'Agendamentos', data.appointments.total, `${data.appointments.newLast30} nos últimos 30 dias`],
-                ['person-add', 'Novos usuários (30d)', data.users.newLast30, `${data.businesses.newLast30} novos estabelecimentos`],
+                ['person-add', 'Novos usuários (30d)', data.users.newLast30, `${plural(data.businesses.newLast30, 'novo estabelecimento', 'novos estabelecimentos')}`],
               ].map(([ic, l, v, s]) => (
                 <div key={String(l)} className="adm-stat"><MI n={String(ic)} size={22} color="var(--primary)" /><b>{v}</b><span>{l}</span><small>{s}</small></div>
               ))}
@@ -414,7 +414,7 @@ export const AdminReviews = () => {
   const FL: [RF, string][] = [['pending', 'Pendentes'], ['approved', 'Aprovadas'], ['rejected', 'Fora do ar'], ['all', 'Todas']];
   return (
     <AdminGate>
-      <Header icon="star-rate" title="Avaliações" sub={`${all.length} no total - ${n('pending')} pendentes`} />
+      <Header icon="star-rate" title="Avaliações" sub={`${all.length} no total - ${plural(n('pending'), 'pendente')}`} />
       <div className="fchips wrap">{FL.map(([k, l]) => <button key={k} className={`fchip${f === k ? ' active' : ''}`} onClick={() => setF(k)}>{l} ({n(k)})</button>)}</div>
       <div className="fchips">{[0, 5, 4, 3, 2, 1].map((s) => <button key={s} className={`fchip${star === s ? ' active' : ''}`} onClick={() => setStar(s)}>{s ? `${s} ★` : 'Todas as notas'}</button>)}</div>
       {only ? <div className="notice">Só as avaliações de {all[0]?.businessName || 'um estabelecimento'}. <button className="link-btn" onClick={() => setParams({}, { replace: true })}>Ver de todos</button></div> : null}
@@ -488,7 +488,7 @@ export const AdminCategories = () => {
   };
   const toggle = (c: Category) => {
     const n = counts.get(c.id) || 0;
-    if (c.active && n > 0 && !window.confirm(`"${c.name}" tem ${n} estabelecimento(s). Eles continuam com essa categoria, mas ela some dos filtros e do cadastro. Deseja desativar?`)) return;
+    if (c.active && n > 0 && !window.confirm(`"${c.name}" tem ${plural(n, 'estabelecimento')}. Quem já usa continua com essa categoria, mas ela some dos filtros e do cadastro. Deseja desativar?`)) return;
     act(c.id, () => setCategoryActive(fromDb, c.id, !c.active), 'Não foi possível alterar a categoria.');
   };
   const answer = async (r: AreaRequest, c: Pick<Category, 'id' | 'name'> | null) => {
@@ -497,7 +497,7 @@ export const AdminCategories = () => {
     try {
       const notWarned = await answerAreaRequest(r, c, user.uid);
       const done = c ? `Pronto! Agora em "${c.name}".` : 'Pedido recusado.';
-      toast(notWarned ? `${done} A mensagem não chegou para ${notWarned} dono(s).` : done);
+      toast(notWarned ? `${done} A mensagem não chegou para ${plural(notWarned, 'dono')}.` : done);
     } catch {
       toast('Não foi possível responder ao pedido. Tente de novo.');
     } finally {
@@ -534,7 +534,7 @@ export const AdminCategories = () => {
       <Header icon="category" title="Categorias" sub={`${list.filter((c) => c.active).length} ativas de ${list.length}`} />
       {cats === null ? <Spinner /> : (
         <div style={{ padding: '12px 16px 24px' }}>
-          {!fromDb ? <div className="notice" style={{ margin: '0 0 12px' }}><MI n="info-outline" size={18} color="var(--warning)" /> As categorias ainda são as padrão do app. Na primeira alteração, elas serão copiadas para o banco automaticamente e passam a ser controladas por aqui.</div> : null}
+          {!fromDb ? <div className="notice" style={{ margin: '0 0 12px' }}><MI n="info-outline" size={18} color="var(--warning)" /> As categorias ainda são as que vêm com o app. Na primeira alteração, elas serão copiadas para o banco automaticamente e passam a ser controladas por aqui.</div> : null}
           {requests.length ? (
             <section aria-label="Pedidos de categoria" style={{ marginBottom: 20 }}>
               <h3 className="sub-h">Pedidos de categoria ({requests.length})</h3>
@@ -562,7 +562,7 @@ export const AdminCategories = () => {
               <span className="adm-ic"><MI n={c.icon || 'category'} size={22} color="var(--primary)" /></span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <b className="ell">{c.name}</b>
-                <small className="ell">{counts.get(c.id) || 0} estabelecimento(s) - código: {c.id}</small>
+                <small>{plural(counts.get(c.id) || 0, 'estabelecimento')} - código: {c.id}</small>
                 <small style={{ color: c.active ? 'var(--success)' : 'var(--light-text)', fontWeight: 600 }}>{c.active ? 'Ativa' : 'Desativada'}</small>
                 {c.id !== OTHER_ID ? <button className="link-btn" style={{ fontSize: 13, marginTop: 4 }} onClick={() => setSubsOf(c.id)}>Subcategorias ({activeSubs(c).length})</button> : null}
               </div>
@@ -601,7 +601,7 @@ export const AdminCategories = () => {
       {form ? (
         <Sheet onClose={() => !saving && setForm(null)} label="Categoria">
           <h2>{form.id ? 'Editar categoria' : 'Nova categoria'}</h2>
-          <label className="field"><span>Nome</span><input value={form.name} maxLength={40} placeholder="Ex: Sobrancelhas" onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          <label className="field"><span>Nome</span><input value={form.name} maxLength={40} placeholder="Ex.: Sobrancelhas" onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
           <span className="field-label">Ícone</span>
           <div className="icon-grid">
             {ICONS.map((ic) => <button key={ic} className={form.icon === ic ? 'on' : ''} aria-label={ic} onClick={() => setForm({ ...form, icon: ic })}><MI n={ic} size={22} /></button>)}
@@ -630,7 +630,7 @@ export const AdminSeals = () => {
       .then(async (l) => {
         setRows(l);
         const n = await syncSeals(l);
-        if (n) toast(`Selo e agendamentos atualizados em ${n} estabelecimento(s).`);
+        if (n) toast(`Selo e agendamentos atualizados em ${plural(n, 'estabelecimento')}.`);
       })
       .catch(() => { setErr(true); setRows([]); });
   }, []);
@@ -820,7 +820,7 @@ export const AdminBanners = () => {
             {uploading ? <Spinner text="Preparando imagem..." /> : form.imageUrl ? <Img src={form.imageUrl} /> : <span style={{ display: 'grid', placeItems: 'center', gap: 4 }}><MI n="add-photo-alternate" size={36} /> Escolher imagem</span>}
           </button>
           {form.imageUrl && !uploading ? <button className="link-btn" style={{ marginBottom: 12 }} onClick={chooseImage}>Trocar imagem</button> : null}
-          <label className="field"><span>Título (opcional, aparece sobre a imagem)</span><input value={form.title} maxLength={60} placeholder="Ex: 20% off no corte" onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+          <label className="field"><span>Título (opcional, aparece sobre a imagem)</span><input value={form.title} maxLength={60} placeholder="Ex.: 20% off no corte" onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
           <span className="field-label">Ao tocar, abrir</span>
           <div className="fchips" style={{ padding: '6px 0 12px' }}>
             {([['none', 'Nada'], ['cat', 'Categoria'], ['biz', 'Estabelecimento'], ['url', 'Link externo']] as [LinkKind, string][]).map(([k, l]) => (
@@ -860,7 +860,7 @@ export const AdminBanners = () => {
 const AUD: [Audience, string][] = [['all', 'Todos'], ['client', 'Clientes'], ['owner', 'Donos'], ['professional', 'Profissionais']];
 const audLabel = (a: Audience) => AUD.find(([k]) => k === a)?.[1] || 'Todos';
 const annStatus = (a: AdminAnn): [string, string] => {
-  if (a.status === 'sent') return [`Enviado: ${a.successCount ?? 0} de ${a.tokens ?? 0} aparelho(s)`, 'var(--success)'];
+  if (a.status === 'sent') return [`Enviado: ${a.successCount ?? 0} de ${plural(a.tokens ?? 0, 'aparelho')}`, 'var(--success)'];
   if (a.status === 'error') return [`Erro: ${a.errorMessage || 'desconhecido'}`, 'var(--error)'];
   if (a.status === 'sending') return ['Enviando...', 'var(--warning)'];
   const stuck = a.createdAt ? Date.now() - a.createdAt.getTime() > 3 * 60e3 : false;
@@ -897,10 +897,10 @@ export const AdminNotices = () => {
   };
   return (
     <AdminGate>
-      <Header icon="campaign" title="Comunicados" sub={devices === null ? 'Contando aparelhos...' : `${devices} aparelho(s) com notificação registrada`} />
+      <Header icon="campaign" title="Comunicados" sub={devices === null ? 'Contando aparelhos...' : `${plural(devices, 'aparelho')} com notificação registrada`} />
       <div style={{ padding: '12px 16px 24px' }}>
         <div className="white-box">
-          <label className="field"><span>Título ({title.length}/50)</span><input value={title} maxLength={50} placeholder="Ex: Novidade no AgendMy" onChange={(e) => setTitle(e.target.value)} /></label>
+          <label className="field"><span>Título ({title.length}/50)</span><input value={title} maxLength={50} placeholder="Ex.: Novidade no AgendMy" onChange={(e) => setTitle(e.target.value)} /></label>
           <label className="field"><span>Mensagem ({body.length}/2000)</span><textarea rows={5} value={body} maxLength={2000} placeholder="Escreva a mensagem que vai aparecer na notificação" onChange={(e) => setBody(e.target.value)} /></label>
           <span className="field-label">Para quem</span>
           <div className="fchips" style={{ padding: '6px 0 12px' }}>{AUD.map(([k, l]) => <button key={k} className={`fchip${aud === k ? ' active' : ''}`} onClick={() => setAud(k)}>{l}</button>)}</div>

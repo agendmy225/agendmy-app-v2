@@ -69,11 +69,14 @@ export const deleteService = (businessId: string, id: string) => deleteDoc(doc(d
 
 export const promoPrice = (price: number, pct: number) => Math.round((price - (price * pct) / 100) * 100) / 100;
 
-/** Recalcula o selo "Promoção" do estabelecimento (igual a tela de promocoes do app). */
+/** Depois de mexer nos servicos: selo "Promoção" e nomes dos servicos, usados pela busca da tela inicial. */
 export const refreshPromoFlag = async (businessId: string) => {
   const s = await getDocs(collection(db, 'businesses', businessId, 'services'));
-  const any = s.docs.some((d) => d.get('isPromotionActive') === true && d.get('active') !== false);
-  await updateDoc(doc(db, 'businesses', businessId), { hasActivePromotions: any });
+  const shown = s.docs.filter((d) => d.get('active') !== false);
+  await updateDoc(doc(db, 'businesses', businessId), {
+    hasActivePromotions: shown.some((d) => d.get('isPromotionActive') === true),
+    serviceNames: shown.map((d) => String(d.get('name') || '')).filter(Boolean),
+  });
 };
 
 // ---------- profissionais ----------
@@ -160,9 +163,9 @@ export const restoreAccess = async (business: Business, pro: Pro, used: number) 
 
 export const inviteMessage = (proName: string, businessName: string, code: string) =>
   `Olá, ${proName}! Você foi convidado(a) para ver sua agenda do ${businessName} no AgendMy.\n\n` +
-  'No celular: baixe o app AgendMy (Android) ou abra https://agendmy.com.br (iPhone e computador).\n' +
+  'Abra https://agendmy.com.br no celular ou no computador.\n' +
   `Escolha PROFISSIONAL, toque em "Cadastrar agora!" e use o código de convite: ${code}\n\n` +
-  `Pelo site, com o código já preenchido: https://agendmy.com.br/cadastro?tipo=profissional&codigo=${code}`;
+  `Ou abra este link, com o código já preenchido: https://agendmy.com.br/cadastro?tipo=profissional&codigo=${code}`;
 
 // ---------- horarios do profissional ----------
 export type WeekSchedule = Record<string, ProfDay | null>;

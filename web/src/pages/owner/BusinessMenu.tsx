@@ -50,7 +50,7 @@ export const BusinessMenu = () => {
             {missing.length ? <div className="notice">Falta preencher: {missing.join(', ')}. Só depois disso o estabelecimento aparece para os clientes. <Link className="link-btn" to="/negocio/config/dados">Preencher</Link></div> : null}
             <div className="hub">
               {profile?.role === 'admin' ? <Item icon="admin-panel-settings" label="Painel Admin" sub="Controle geral do AgendMy" to="/admin" cls="admin" /> : null}
-              <Item icon="dashboard" label="Dashboard" sub="Números do dia, receita e faltas" to="/negocio/dashboard" />
+              <Item icon="dashboard" label="Painel" sub="Números do dia, receita e faltas" to="/negocio/dashboard" />
               <Item icon="content-cut" label="Gerenciar Serviços" to="/negocio/servicos" />
               <Item icon="group" label="Gerenciar Profissionais" to="/negocio/profissionais" />
               <Item icon="local-offer" label="Gerenciar Promoções" sub="Desconto em % em cada serviço" to="/negocio/servicos?promo=1" />

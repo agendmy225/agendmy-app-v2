@@ -1,6 +1,6 @@
 // Leitura e escrita no Firestore: mesmas colecoes e regras do aplicativo.
 import {
-  collection, doc, getDoc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where,
+  collection, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where,
 } from 'firebase/firestore';
 import { db, getFunctionsSP } from '../firebase';
 import { isHomeOnly } from './homeService';
@@ -55,6 +55,10 @@ export const watchBusiness = (id: string, cb: (b: Business | null) => void) =>
 export const watchServices = (businessId: string, cb: (list: Service[]) => void, onErr?: () => void) =>
   watchList(query(collection(db, 'businesses', businessId, 'services'), where('active', '==', true), orderBy('name')),
     (snap) => cb(snap.docs.map((s) => ({ id: s.id, ...s.data() }) as Service)), onErr);
+
+/** Nomes dos servicos ativos de um estabelecimento. */
+export const getServiceNames = async (businessId: string): Promise<string[]> =>
+  (await getDocs(query(collection(db, 'businesses', businessId, 'services'), where('active', '==', true)))).docs.map((d) => String(d.get('name') || ''));
 
 export const getService = async (businessId: string, serviceId: string): Promise<Service | null> => {
   const s = await getDoc(doc(db, 'businesses', businessId, 'services', serviceId));

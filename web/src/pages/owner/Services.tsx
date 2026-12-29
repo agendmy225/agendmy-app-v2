@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Page, StaffGate } from '../../components/StaffGate';
 import { Sheet, Spinner, toast } from '../../components/ui';
 import { createService, deleteService, promoPrice, refreshPromoFlag, updateService, useBusinessPros, watchAllServices, type Pro } from '../../lib/owner';
-import { finalPrice, formatDurationSafe, friendlyError, inputMoney, money, parseMoney, promoActive, sessionsOf, validDuration } from '../../lib/format';
+import { finalPrice, formatDurationSafe, friendlyError, inputMoney, money, parseMoney, plural, promoActive, sessionsOf, validDuration } from '../../lib/format';
 import { normalizeText } from '../../lib/cityLocation';
 import type { Business, Service } from '../../lib/types';
 
@@ -96,7 +96,7 @@ const Editor = ({ business, service, pros, categories, names, onClose }: {
       </label>
 
       <h3>Quem faz</h3>
-      <p style={{ fontSize: 13, color: 'var(--cafe-2)', marginBottom: 8 }}>{proIds.length ? `${proIds.length} selecionado(s)` : 'Nenhum marcado: todos os profissionais podem fazer.'}</p>
+      <p style={{ fontSize: 13, color: 'var(--cafe-2)', marginBottom: 8 }}>{proIds.length ? `${plural(proIds.length, 'selecionado')}` : 'Nenhum marcado: todos os profissionais podem fazer.'}</p>
       <div className="opts">
         {pros.filter((x) => x.active !== false).map((x) => <button key={x.id} className="chip" aria-pressed={proIds.includes(x.id)} onClick={() => toggle(x.id)}>{x.name}</button>)}
       </div>

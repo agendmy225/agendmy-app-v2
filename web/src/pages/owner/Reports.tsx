@@ -206,7 +206,7 @@ const Body = ({ businessId, defaultRate }: { businessId: string; defaultRate: un
     <div style={{ padding: '12px 12px 90px' }}>
       {!normalizeRate(defaultRate) ? (
         <div className="white-box" style={{ marginBottom: 12, fontSize: 13 }}>
-          Para calcular comissões, defina a taxa padrão em <Link to="/negocio/config/preferencias" style={{ color: 'var(--primary)', fontWeight: 700 }}>Preferências</Link> ou a porcentagem de cada um em <Link to="/negocio/profissionais" style={{ color: 'var(--primary)', fontWeight: 700 }}>Gerenciar Profissionais</Link>.
+          Para calcular comissões, defina a taxa padrão em <Link to="/negocio/config/preferencias" style={{ color: 'var(--primary)', fontWeight: 700 }}>Lembretes e políticas</Link> ou a porcentagem de cada um em <Link to="/negocio/profissionais" style={{ color: 'var(--primary)', fontWeight: 700 }}>Gerenciar Profissionais</Link>.
         </div>
       ) : null}
       {!list.length ? <p className="empty-text">Nenhum relatório encontrado</p> : list.map((r) => (

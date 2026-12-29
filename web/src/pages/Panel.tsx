@@ -8,7 +8,7 @@ import { getService, watchServices } from '../lib/data';
 import { policyOf } from '../lib/policy';
 import { pctText } from '../lib/commission';
 import { NoBusiness } from '../components/InviteCode';
-import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, PHONE_ERROR, professionalsForService, sessionsOf, shortDate, splitPrice, validPhone, whatsappUrl } from '../lib/format';
+import { finalPrice, friendlyError, longDate, money, MONTHS_FULL, PHONE_ERROR, plural, professionalsForService, sessionsOf, shortDate, splitPrice, validPhone, whatsappUrl } from '../lib/format';
 import { parseDateKey, parseDurationMin, resolveDayWindow, toDateKey, todayKey } from '../lib/schedule';
 import { Avatar, MI, Sheet, Spinner, toast } from '../components/ui';
 import { SlotPicker } from '../components/SlotPicker';
@@ -425,7 +425,7 @@ export const Panel = () => {
           </div>
           <div style={{ margin: '14px 0 10px' }}>
             <div className="day-title">{dayTitle(selDay)}</div>
-            <div className="day-sub">{dayItems.length ? `${dayItems.length} agendamento(s)` : 'Nenhum agendamento'}</div>
+            <div className="day-sub">{dayItems.length ? plural(dayItems.length, 'agendamento') : 'Nenhum agendamento'}</div>
           </div>
           {selOff && !blocked.has(selDay) ? <div className="note"><MI n="event-busy" />Folga: {isOwner ? 'o profissional não atende' : 'você não atende'} neste dia</div> : null}
           {blocked.has(selDay) ? <div className="note"><MI n="block" />Dia bloqueado {isOwner ? 'nos horários do profissional' : 'em Meus Horários'}</div> : null}
