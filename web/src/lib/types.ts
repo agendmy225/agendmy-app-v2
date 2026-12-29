@@ -44,6 +44,8 @@ export interface Business {
   active?: boolean;
   suspendedForPayment?: boolean;
   hasActivePromotions?: boolean;
+  /** nomes dos servicos ativos, para a busca (gravado quando o dono mexe nos servicos) */
+  serviceNames?: string[];
   /** selo AgendMy recomenda (calculado pelo Admin) */
   recommended?: boolean;
   agendmyRating?: AgendmyRating;

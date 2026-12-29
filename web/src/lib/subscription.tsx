@@ -44,7 +44,7 @@ export const subscriptionView = (business: Record<string, unknown> | null | unde
   const daysLeft = trialEndsAt ? Math.max(0, Math.ceil((trialEndsAt.getTime() - now) / DAY)) : PLAN.trialDays;
   return {
     ...base, daysLeft, label: 'Teste grátis', color: 'var(--primary)', icon: 'card-giftcard',
-    description: trialEndsAt ? `Seu teste grátis termina em ${daysLeft} dia(s), no dia ${fmtDate(trialEndsAt)}.` : `Você tem ${PLAN.trialDays} dias de teste grátis.`,
+    description: trialEndsAt && trialEndsAt.getTime() <= now ? 'Seu teste grátis terminou.' : trialEndsAt ? `Seu teste grátis termina em ${daysLeft} dia(s), no dia ${fmtDate(trialEndsAt)}.` : `Você tem ${PLAN.trialDays} dias de teste grátis.`,
   };
 };
 

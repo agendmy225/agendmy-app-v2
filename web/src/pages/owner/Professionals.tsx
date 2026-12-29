@@ -304,6 +304,13 @@ const Access = ({ pro, business, ownerId }: { pro: Pro; business: Business; owne
   );
 };
 
+/** Link de um profissional que ja foi excluido: avisa em vez de carregar sem fim. */
+const Missing = ({ businessId, id }: { businessId: string; id: string }) => {
+  const list = useBusinessPros(businessId);
+  if (!list || list.some((p) => p.id === id)) return <Spinner />;
+  return <div className="empty" style={{ paddingTop: 60 }}><h3>Profissional não encontrado</h3><p>O cadastro foi excluído ou o link está errado.</p></div>;
+};
+
 export const ProfessionalDetail = () => {
   const { id = '' } = useParams();
   const [tab, setTab] = useState<Tab>('dados');
@@ -312,7 +319,7 @@ export const ProfessionalDetail = () => {
       {({ business, professionals }, profile) => {
         const pros = professionals as Pro[];
         const pro = pros.find((p) => p.id === id);
-        if (!pro) return <Page title="Profissional" back="/negocio/profissionais"><Spinner /></Page>;
+        if (!pro) return <Page title="Profissional" back="/negocio/profissionais"><Missing businessId={business.id} id={id} /></Page>;
         return (
           <Page title={pro.name} sub={pro.specialty} back="/negocio/profissionais">
             <div className="seg" role="tablist">

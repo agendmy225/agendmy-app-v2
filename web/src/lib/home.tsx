@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Business, Category } from './types';
 import { activeSubs, specialties } from './subcategories';
 import { requestedArea, withOther } from './categoryRequest';
-import { watchActiveBusinesses, watchCategories } from './data';
+import { getServiceNames, watchActiveBusinesses, watchCategories } from './data';
 import {
   DEFAULT_FILTERS, applyExtraFilters, filterByScope, getCityFromCoordinates, normalizeText, type BusinessFilters,
 } from './cityLocation';
@@ -198,19 +198,45 @@ export const useHome = () => {
   return v;
 };
 
+// cadastros sem serviceNames (o dono ainda nao mexeu nos servicos): busca uma vez por visita
+const namesCache = new Map<string, string[]>();
+const useServiceNames = (list: Business[], on: boolean) => {
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    if (!on) return undefined;
+    let alive = true;
+    const t = setTimeout(async () => {
+      const missing = list.filter((b) => !b.serviceNames && !namesCache.has(b.id));
+      if (!missing.length) return;
+      await Promise.all(missing.map((b) => getServiceNames(b.id).then((n) => namesCache.set(b.id, n)).catch(() => undefined)));
+      if (alive) setVersion((v) => v + 1);
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [list, on]);
+  return version;
+};
+
 /** Lista final: area + nota/promocao + categoria + busca. A subcategoria e aplicada na tela inicial. */
 export const useFiltered = () => {
   const { businesses, categories, filters, place, search, category } = useHome();
+  const base = useMemo(() => {
+    const list = applyExtraFilters(filterByScope(businesses, filters.scope, place), filters);
+    return category ? list.filter((b) => b.category === category) : list;
+  }, [businesses, filters, place, category]);
+  const q = normalizeText(search);
+  const names = useServiceNames(base, q.length > 1);
   return useMemo(() => {
-    let list = filterByScope(businesses, filters.scope, place);
-    list = applyExtraFilters(list, filters);
-    if (category) list = list.filter((b) => b.category === category);
-    const q = normalizeText(search);
+    let list = base;
     if (q) {
-      list = list.filter((b) => normalizeText([b.name, b.description, requestedArea(b), ...specialties(b, categories), b.neighborhood, b.city, b.address].filter(Boolean).join(' ')).includes(q));
+      list = list.filter((b) => normalizeText([b.name, b.description, ...(b.serviceNames || namesCache.get(b.id) || []), requestedArea(b), ...specialties(b, categories), b.neighborhood, b.city, b.address].filter(Boolean).join(' ')).includes(q));
     }
     return list;
-  }, [businesses, categories, filters, place, search, category]);
+    // names muda quando chegam nomes de servicos
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [base, categories, q, names]);
 };
 
 export const activeFilterCount = (f: BusinessFilters) =>
