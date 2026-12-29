@@ -20,7 +20,7 @@ const MP_ACCESS_TOKEN = defineSecret('MP_ACCESS_TOKEN');
 const MP_WEBHOOK_SECRET = defineSecret('MP_WEBHOOK_SECRET');
 
 const REGION = 'southamerica-east1';
-const SITE = 'https://agendmy-b7ed5.web.app';
+const SITE = 'https://agendmy.com.br';
 const API = (process.env.FUNCTIONS_EMULATOR === 'true' && process.env.MP_API_BASE) || 'https://api.mercadopago.com';
 const DAY_MS = 24 * 60 * 60 * 1000;
 // PRECO: este e o unico lugar para trocar (a tela do site mostra o que esta aqui).
