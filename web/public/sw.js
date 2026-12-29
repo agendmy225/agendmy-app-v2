@@ -21,6 +21,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // Firebase, mapas etc.: direto da rede
 
+  // Pagina de apresentacao: nao faz parte do app e nao pode ficar no lugar da tela guardada
+  if (/^\/conheca(\/|$)/.test(url.pathname)) return;
+
   // Paginas: rede primeiro, sem internet abre a ultima versao guardada
   if (req.mode === 'navigate') {
     event.respondWith(

@@ -125,7 +125,7 @@ export const slugify = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f
 const seed = async (fromDb: boolean) => {
   if (fromDb) return;
   const b = writeBatch(db);
-  DEFAULT_CATEGORIES.forEach((c) => b.set(doc(db, 'categories', c.id), { name: c.name, icon: c.icon || 'category', order: c.order, active: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  DEFAULT_CATEGORIES.forEach((c) => b.set(doc(db, 'categories', c.id), { name: c.name, icon: c.icon || 'category', order: c.order, active: c.active, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
   await b.commit();
 };
 export const saveCategory = async (all: Category[], fromDb: boolean, input: { id?: string; name: string; icon: string }) => {

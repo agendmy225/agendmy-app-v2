@@ -14,7 +14,7 @@ O código do aplicativo (src/, android/, ios/) não é usado nem alterado por es
 
     firebase deploy --only hosting
 
-Endereço: https://agendmy-b7ed5.web.app
+Endereço: https://agendmy.com.br
 
 ## Configuração do Firebase
 
@@ -29,3 +29,4 @@ Sem ele, o site usa a chave do Android como reserva.
 - /e/ID/agendar/SERV   agendar um serviço
 - /agendamentos        agendamentos do cliente
 - /conta               conta e instalar o app
+- /conheca             página de apresentação para donos (conheca/index.html e src/conheca/: conheca.css e conheca.js, com os efeitos de rolagem)

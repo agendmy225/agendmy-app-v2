@@ -7,6 +7,8 @@ export default defineConfig({
     outDir: 'dist',
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
+      // site (index.html) e pagina de apresentacao (/conheca)
+      input: { main: 'index.html', conheca: 'conheca/index.html' },
       output: {
         manualChunks: {
           firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore', 'firebase/storage'],
