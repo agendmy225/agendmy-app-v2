@@ -12,7 +12,7 @@ import { missingData } from '../../lib/data';
 import { homeOffer, isHomeOnly } from '../../lib/homeService';
 import { isPetShop } from '../../lib/petTransport';
 import { PushCard } from '../../components/PushCard';
-import { InstallSteps } from '../Account';
+import { Footer, InstallSteps } from '../Account';
 import { OverdueNotice } from '../../components/OverdueNotice';
 
 const Item = ({ icon, label, sub, to, onClick, soon, out, badge, cls = '' }: { icon: string; label: string; sub?: string; to?: string; onClick?: () => void; soon?: boolean; out?: boolean; badge?: number; cls?: string }) => {
@@ -68,6 +68,7 @@ export const BusinessMenu = () => {
               <Item icon="exit-to-app" label="Sair" onClick={leave} out />
               </>}
             </div>
+            <Footer />
             {sheet === 'push' ? <Sheet onClose={() => setSheet(null)} label="Notificações"><h2>Notificações</h2><div style={{ margin: '0 -16px' }}><PushCard /></div></Sheet> : null}
             {sheet === 'install' ? <Sheet onClose={() => setSheet(null)} label="Instalar"><h2>Instalar o AgendMy</h2><InstallSteps /></Sheet> : null}
           </>

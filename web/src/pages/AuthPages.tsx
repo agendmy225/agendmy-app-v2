@@ -1,9 +1,13 @@
 // Login e cadastro: mesmo visual das telas do app.
-import { useState, type FormEvent } from 'react';
+import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { EMAIL_ERROR, friendlyError, PHONE_ERROR, validEmail, validPhone } from '../lib/format';
-import { BackButton, MI } from '../components/ui';
+import { BackButton, MI, Sheet, Spinner } from '../components/ui';
+
+// abre por cima do cadastro: a pessoa le sem perder o que ja digitou
+const TermsText = lazy(() => import('./Legal').then((m) => ({ default: m.TermsText })));
+const PrivacyText = lazy(() => import('./Legal').then((m) => ({ default: m.PrivacyText })));
 
 const useBack = () => {
   const [params] = useSearchParams();
@@ -156,6 +160,8 @@ export const Signup = () => {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [accepted, setAccepted] = useState(false);
+  const [reading, setReading] = useState<'terms' | 'privacy' | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -168,6 +174,7 @@ export const Signup = () => {
     if (kind === 'client' ? phone.trim() && !validPhone(phone) : !validPhone(phone)) return setErr(PHONE_ERROR);
     if (!validEmail(email)) return setErr(EMAIL_ERROR);
     if (password.length < 6) return setErr('A senha precisa ter pelo menos 6 caracteres.');
+    if (!accepted) return setErr('Para criar a conta, marque que você tem 18 anos ou mais e aceita os Termos de Uso.');
     setBusy(true);
     try {
       await signup(name, email, password, phone, kind, { establishmentName: est, inviteCode: code });
@@ -214,10 +221,23 @@ export const Signup = () => {
           <input type="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Digite seu e-mail" />
         </div>
         <div className="auth-field"><label>SENHA</label><Pass value={password} onChange={setPassword} auto="new-password" /></div>
+        <div className="accept">
+          <label className="remember">
+            <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} aria-label="Tenho 18 anos ou mais, aceito os Termos de Uso e li a Política de Privacidade" />
+            <span className="box">{accepted ? '✓' : ''}</span>
+          </label>
+          <span>Tenho 18 anos ou mais, aceito os <button type="button" onClick={() => setReading('terms')}>Termos de Uso</button> e li a <button type="button" onClick={() => setReading('privacy')}>Política de Privacidade</button>.</span>
+        </div>
         {err ? <div className="auth-err">{err}</div> : null}
         <button className="auth-btn" disabled={busy}>{busy ? 'CRIANDO…' : 'CADASTRAR'}</button>
         <Link className="auth-link" to={`/entrar?volta=${encodeURIComponent(back)}`} replace>Já tenho conta</Link>
       </form>
+      {reading ? (
+        <Sheet onClose={() => setReading(null)} label={reading === 'terms' ? 'Termos de Uso' : 'Política de Privacidade'}>
+          <h2>{reading === 'terms' ? 'Termos de Uso' : 'Política de Privacidade'}</h2>
+          <Suspense fallback={<Spinner />}>{reading === 'terms' ? <TermsText /> : <PrivacyText />}</Suspense>
+        </Sheet>
+      ) : null}
       <div className="auth-foot">AGENDMY</div>
     </div>
   );

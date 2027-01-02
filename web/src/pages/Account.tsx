@@ -81,7 +81,12 @@ export const CommonMenu = () => {
   );
 };
 
-export const Footer = () => <div className="app-footer"><b>AGENDMY</b><span>Versão web 1.0</span></div>;
+export const Footer = () => (
+  <div className="app-footer">
+    <b>AGENDMY</b><span>Versão web 1.0</span>
+    <div className="legal-links"><Link to="/termos">Termos de Uso</Link><Link to="/privacidade">Política de Privacidade</Link></div>
+  </div>
+);
 
 export const Account = () => {
   const { profile, user } = useAuth();

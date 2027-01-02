@@ -60,6 +60,8 @@ const EditProfile = named(() => import('./pages/Profile'), 'EditProfile');
 const Support = named(() => import('./pages/Profile'), 'Support');
 const Favorites = named(() => import('./pages/Favorites'), 'Favorites');
 const ReviewPage = named(() => import('./pages/Review'), 'ReviewPage');
+const Terms = named(() => import('./pages/Legal'), 'Terms');
+const Privacy = named(() => import('./pages/Legal'), 'Privacy');
 const Announcements = named(() => import('./pages/Announcements'), 'Announcements');
 
 /** Toque numa notificacao: cliente vai para Agendamentos, dono/profissional para a Agenda. */
@@ -130,6 +132,8 @@ const Shell = () => {
 
         <Route path="/meus-horarios" element={<MyHours />} />
         <Route path="/meu-perfil" element={<MyArea />} />
+        <Route path="/termos" element={<Terms />} />
+        <Route path="/privacidade" element={<Privacy />} />
         <Route path="/avisos" element={<Notices />} />
         <Route path="/p/:id" element={<ProfessionalLink />} />
         <Route path="/professional/:id" element={<ProfessionalLink />} />

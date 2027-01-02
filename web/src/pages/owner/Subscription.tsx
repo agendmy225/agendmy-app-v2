@@ -1,6 +1,6 @@
 // Minha Assinatura: situacao da mensalidade e pagamento por cartao ou Pix (Mercado Pago).
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { StaffGate } from '../../components/StaffGate';
 import { MI, Sheet, Spinner, toast } from '../../components/ui';
 import { useAuth } from '../../auth';
@@ -181,6 +181,7 @@ const Content = ({ business, email }: { business: Business; email: string }) => 
         <div className="sub-pay"><MI n="account-balance" size={20} color="var(--primary)" /><span><b>Pix:</b> a cobrança chega todo mês e você paga pelo app do banco.</span></div>
       </div>
       <p className="sub-note">Se o pagamento atrasar, você tem {PLAN.graceDays} dias de tolerância. Depois disso, seu negócio deixa de aparecer para os clientes até a assinatura ser regularizada.</p>
+      <p className="sub-note">Você pode cancelar quando quiser e desistir em até 7 dias depois da primeira mensalidade, com o valor de volta. <Link className="link-btn" to="/termos">Ver os Termos de Uso</Link></p>
 
       {pay && billing ? (
         <Sheet onClose={close} label="Pagar mensalidade">
