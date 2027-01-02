@@ -10,10 +10,13 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
-const admin = require('firebase-admin');
+const { initializeApp } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getMessaging } = require('firebase-admin/messaging');
 
-admin.initializeApp();
-const db = admin.firestore();
+initializeApp();
+const db = getFirestore();
 
 const REGION = 'southamerica-east1';
 const TZ = 'America/Sao_Paulo';
@@ -187,7 +190,7 @@ const homeConfig = (biz) => {
 // trava por profissional e dia: dois agendamentos no mesmo dia passam um de cada vez
 const lockRef = (professionalId, date) => db.collection('slotLocks').doc(professionalId + '_' + date);
 const saveLock = (tx, ref, professionalId) => tx.set(ref, {
-  professionalId: professionalId, updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  professionalId: professionalId, updatedAt: FieldValue.serverTimestamp(),
 }, { merge: true });
 
 /** Dentro da transacao: trava os dias e confere se todos os horarios continuam livres. */
@@ -424,7 +427,7 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
 
   const ids = await db.runTransaction(async (tx) => {
     const lockRefs = await reserveSlots(tx, { prof, wh, professionalId, sessions, duration, travelMin });
-    const now = admin.firestore.FieldValue.serverTimestamp();
+    const now = FieldValue.serverTimestamp();
     lockRefs.forEach((r) => saveLock(tx, r, professionalId));
 
     const created = [];
@@ -551,7 +554,7 @@ exports.criarEncaixe = onCall({ region: REGION }, async (req) => {
   const ids = await db.runTransaction(async (tx) => {
     const lockRefs = await reserveSlots(tx, { prof, wh, professionalId, sessions, duration, travelMin });
     lockRefs.forEach((r) => saveLock(tx, r, professionalId));
-    const now = admin.firestore.FieldValue.serverTimestamp();
+    const now = FieldValue.serverTimestamp();
     const packageId = sessions.length > 1 ? db.collection('appointments').doc().id : null;
     return sessions.map((s, i) => {
       const ref = db.collection('appointments').doc();
@@ -659,7 +662,7 @@ exports.remarcarAgendamento = onCall({ region: REGION }, async (req) => {
       reminderSoonSent: false,
       professionalReminderSent: false,
       updatedBy: uid,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
   });
   return { ok: true };
@@ -694,10 +697,10 @@ exports.reabrirAgendamento = onCall({ region: REGION }, async (req) => {
     }
     tx.update(ref, {
       status: 'confirmed',
-      cancelledBy: admin.firestore.FieldValue.delete(),
-      cancelledAt: admin.firestore.FieldValue.delete(),
+      cancelledBy: FieldValue.delete(),
+      cancelledAt: FieldValue.delete(),
       updatedBy: uid,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
   });
   return { ok: true };
@@ -756,7 +759,7 @@ exports.abrirSuporte = onCall({ region: REGION }, async (req) => {
   // a pessoa vem primeiro: a notificacao vai para o primeiro participante que nao e quem enviou
   const chat = {
     participants: [target, ...admins], ownerId: target, clientId: admins[0], support: true, lastMessage: null,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   };
   if (isId(data.businessId)) {
     chat.businessId = data.businessId;
@@ -787,7 +790,7 @@ const pushToUser = async (uid, title, body, data) => {
       console.log('pushToUser', JSON.stringify({ uid: uid, titulo: title, aparelhos: 0 }));
       return;
     }
-    const res = await admin.messaging().sendEachForMulticast({
+    const res = await getMessaging().sendEachForMulticast({
       tokens: entries.map((e) => e.token),
       notification: { title: title, body: body },
       data: data || {},
@@ -864,7 +867,7 @@ exports.avisosAgendamento = onDocumentUpdated({ document: 'appointments/{id}', r
     return;
   }
 
-  const now = admin.firestore.FieldValue.serverTimestamp();
+  const now = FieldValue.serverTimestamp();
   const update = { clientUnread: true, clientNotice: { type: type, at: now } };
   if (timeChanged) {
     update.previousDate = before.date || null;
@@ -1018,7 +1021,7 @@ exports.mensagensNaoLidas = onDocumentCreated(
     }
     const update = { lastMessageSenderId: msg.senderId || null };
     recipients.forEach((r) => {
-      update['unread.' + r] = admin.firestore.FieldValue.increment(1);
+      update['unread.' + r] = FieldValue.increment(1);
     });
     // guarda o nome de quem escreveu: o outro lado nao le o cadastro (telefone e e-mail) dele
     if (isId(msg.senderId) && !((chat.data() || {}).names || {})[msg.senderId]) {
@@ -1047,7 +1050,7 @@ exports.contarAgendamentos = onDocumentWritten({ document: 'appointments/{id}', 
   for (const [businessId, n] of delta) {
     if (!n) continue;
     try {
-      await db.doc(`businesses/${businessId}`).update({ appointmentsCount: admin.firestore.FieldValue.increment(n) });
+      await db.doc(`businesses/${businessId}`).update({ appointmentsCount: FieldValue.increment(n) });
     } catch (e) {
       console.warn('contarAgendamentos: nao atualizou', businessId, e && e.message);
     }
@@ -1091,7 +1094,7 @@ exports.adminConta = onCall({ region: REGION }, async (req) => {
 
   const userRef = db.collection('users').doc(uid);
   const [account, userSnap] = await Promise.all([
-    admin.auth().getUser(uid).catch((e) => { throw authFail(e); }),
+    getAuth().getUser(uid).catch((e) => { throw authFail(e); }),
     userRef.get(),
   ]);
 
@@ -1109,7 +1112,7 @@ exports.adminConta = onCall({ region: REGION }, async (req) => {
     throw new HttpsError('failed-precondition', 'Contas de administrador só podem ser alteradas em Editar Perfil.');
   }
 
-  const now = admin.firestore.FieldValue.serverTimestamp();
+  const now = FieldValue.serverTimestamp();
   const log = { action, targetUid: uid, targetName: (userSnap.exists && userSnap.get('name')) || '', adminUid, at: now };
 
   if (action === 'email') {
@@ -1117,7 +1120,7 @@ exports.adminConta = onCall({ region: REGION }, async (req) => {
     if (!isEmail(email)) {
       throw new HttpsError('invalid-argument', 'E-mail inválido.');
     }
-    await admin.auth().updateUser(uid, { email, emailVerified: false }).catch((e) => { throw authFail(e); });
+    await getAuth().updateUser(uid, { email, emailVerified: false }).catch((e) => { throw authFail(e); });
     if (userSnap.exists) {
       await userRef.update({ email });
     }
@@ -1130,9 +1133,9 @@ exports.adminConta = onCall({ region: REGION }, async (req) => {
   if (typeof password !== 'string' || password.length < 8 || password.length > 100) {
     throw new HttpsError('invalid-argument', 'A senha precisa ter pelo menos 8 caracteres.');
   }
-  await admin.auth().updateUser(uid, { password }).catch((e) => { throw authFail(e); });
+  await getAuth().updateUser(uid, { password }).catch((e) => { throw authFail(e); });
   // sai dos aparelhos que estavam conectados com a senha antiga
-  await admin.auth().revokeRefreshTokens(uid).catch((e) => console.warn('adminConta: revogar', uid, e && e.message));
+  await getAuth().revokeRefreshTokens(uid).catch((e) => console.warn('adminConta: revogar', uid, e && e.message));
   await db.collection('adminLog').add(log);
   await pushToUser(uid, 'Sua senha foi alterada', 'O suporte do AgendMy criou uma senha nova para a sua conta. Se não foi você que pediu, fale com o suporte.', { type: 'account' });
   return { email: account.email || '' };

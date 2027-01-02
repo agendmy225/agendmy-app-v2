@@ -12,7 +12,8 @@ const PrivacyText = lazy(() => import('./Legal').then((m) => ({ default: m.Priva
 const useBack = () => {
   const [params] = useSearchParams();
   const v = params.get('volta') || '/';
-  return v.startsWith('/') && !v.startsWith('//') ? v : '/';
+  // so volta para dentro do site, mesmo que o link venha com barra invertida ou tab
+  return /^\/(?![/\\])[^\\\s]*$/.test(v) ? v : '/';
 };
 
 const Pass = ({ value, onChange, auto }: { value: string; onChange: (v: string) => void; auto: string }) => {

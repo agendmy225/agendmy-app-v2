@@ -10,10 +10,12 @@ const crypto = require('crypto');
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { defineSecret } = require('firebase-functions/params');
-const admin = require('firebase-admin');
+const { initializeApp } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
+const { getMessaging } = require('firebase-admin/messaging');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 
-admin.initializeApp();
+initializeApp();
 const db = getFirestore();
 
 const MP_ACCESS_TOKEN = defineSecret('MP_ACCESS_TOKEN');
@@ -95,7 +97,7 @@ const notify = async (uid, title, body) => {
     const snap = await db.collection('users').doc(uid).collection('tokens').get();
     const tokens = snap.docs.map((d) => d.get('token') || d.id).filter(Boolean);
     if (!tokens.length) return;
-    await admin.messaging().sendEachForMulticast({
+    await getMessaging().sendEachForMulticast({
       tokens,
       notification: { title, body },
       data: { type: 'subscription' },
@@ -345,7 +347,7 @@ const newPix = async (businessId, sub, uid, documentNumber) => {
   const number = String(documentNumber || '').replace(/\D/g, '');
   const type = docType(number);
   if (!type) throw new HttpsError('invalid-argument', 'Confira o CPF ou CNPJ.');
-  const account = await admin.auth().getUser(uid);
+  const account = await getAuth().getUser(uid);
   const expiresAt = Date.now() + PIX_VALID_MS;
   const payment = await mp('POST', '/v1/payments', {
     transaction_amount: price,
