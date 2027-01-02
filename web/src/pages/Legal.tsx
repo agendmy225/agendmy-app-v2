@@ -26,13 +26,14 @@ export const TermsText = () => (
 
     <h2>2. O que o AgendMy faz</h2>
     <p>O AgendMy é um site onde clientes encontram estabelecimentos e marcam horários, e onde donos e profissionais cuidam da agenda.</p>
-    <p>O serviço marcado (corte, banho, massagem e outros) é prestado pelo estabelecimento. É ele quem define preços, horários e profissionais, e quem responde pela qualidade do atendimento. O AgendMy responde pelo funcionamento do site e pelos serviços que ele mesmo presta. Nada aqui diminui os direitos que a lei garante ao consumidor.</p>
+    <p>O serviço marcado (corte, banho, massagem e outros) é prestado pelo estabelecimento. É ele quem define preços, horários e profissionais, e quem responde pela qualidade do atendimento. O AgendMy aproxima os dois lados, mas não participa do atendimento. O AgendMy responde pelo funcionamento do site e pelos serviços que ele mesmo presta. Nada aqui diminui os direitos que a lei garante ao consumidor.</p>
 
     <h2>3. Sua conta</h2>
     <ul>
       <li>Para criar uma conta, você precisa ter 18 anos ou mais. Para atender um menor de idade, o pai, a mãe ou o responsável marca o horário na própria conta.</li>
       <li>Informe dados verdadeiros e mantenha o telefone e o e-mail atualizados.</li>
       <li>Não passe sua senha para ninguém. Se achar que alguém entrou na sua conta, troque a senha e fale com o suporte.</li>
+      <li>A conta é pessoal: tenha só uma de cada tipo (cliente, proprietário ou profissional) e não venda nem empreste.</li>
       <li>Quem cadastra um estabelecimento confirma que pode representá-lo.</li>
     </ul>
 
@@ -42,6 +43,7 @@ export const TermsText = () => (
       <li>O agendamento é um pedido. Ele só está garantido quando aparece como <b>Confirmado</b>.</li>
       <li>O pagamento do atendimento é feito direto ao estabelecimento. O AgendMy não recebe esse dinheiro.</li>
       <li>Cada estabelecimento define o prazo para cancelar e se cobra taxa por cancelamento em cima da hora ou por falta. Essa regra aparece antes de você confirmar.</li>
+      <li>Se não puder ir, cancele antes. Quem falta ou cancela em cima da hora muitas vezes pode ter a conta limitada, com aviso.</li>
       <li>Problemas com o atendimento, como troca, refação ou devolução, são resolvidos com o estabelecimento. Se precisar, fale também com o nosso suporte.</li>
     </ul>
 
@@ -49,6 +51,8 @@ export const TermsText = () => (
     <ul>
       <li>Mantenha serviços, preços, horários e endereço corretos, e cumpra o que foi confirmado.</li>
       <li>Tenha as licenças e os registros que a sua atividade exige.</li>
+      <li>Cuide dos impostos, das notas fiscais e dos pagamentos da sua equipe. Isso é responsabilidade do estabelecimento.</li>
+      <li>Responda às reclamações dos clientes sobre o atendimento e procure resolver.</li>
       <li>Use os dados dos clientes só para atender e falar sobre os agendamentos. Não venda, não repasse e não use para outro fim sem a autorização deles. O estabelecimento também responde pela proteção desses dados.</li>
       <li>Para pôr um profissional na página, tenha a autorização dele para usar nome e foto.</li>
       <li>Taxas de cancelamento ou falta só podem ser cobradas se estiverem na regra mostrada ao cliente, e têm de ser justas.</li>
@@ -77,6 +81,8 @@ export const TermsText = () => (
     <ul>
       <li>Só avalia quem foi atendido. A avaliação aparece com o seu nome, depois de aprovada pelo estabelecimento, que também pode responder.</li>
       <li>O estabelecimento não pode recusar uma avaliação só porque ela é negativa. Se isso acontecer, avise o suporte.</li>
+      <li>Uma avaliação pode ser recusada ou tirada do ar se for falsa, tiver ofensa, discriminação, propaganda ou dados pessoais de alguém.</li>
+      <li>Não é permitido pagar ou dar vantagem em troca de avaliação, nem pressionar o cliente para mudar ou apagar a dele.</li>
       <li>O que você publica continua sendo seu. Você autoriza o AgendMy a mostrar esse conteúdo no site, sem custo, enquanto ele estiver publicado.</li>
       <li>Publique só o que é seu ou que você tem autorização para usar. Fotos de clientes só com a permissão deles.</li>
     </ul>
@@ -101,7 +107,7 @@ export const TermsText = () => (
     <p>Trabalhamos para manter o site no ar, mas ele pode parar por manutenção, falha de internet ou de empresas que usamos. Lembretes e notificações são uma ajuda e podem não chegar: confira seus horários em Agendamentos.</p>
 
     <h2>12. Mudanças nestes termos</h2>
-    <p>Podemos atualizar estes termos. A data no começo mostra a versão atual. Mudanças importantes são avisadas no site com antecedência.</p>
+    <p>Podemos atualizar estes termos. A data no começo mostra a versão atual. Mudanças importantes são avisadas no site com pelo menos 15 dias de antecedência. Se não concordar, você pode encerrar a conta antes. Quem continua usando o site depois dessa data aceita a nova versão.</p>
 
     <h2>13. Lei e solução de problemas</h2>
     <p>Vale a lei brasileira. Fale primeiro com o nosso suporte, que tentamos resolver. Você também pode procurar o Procon ou a Justiça. O consumidor pode entrar com a ação na cidade onde mora.</p>
@@ -169,7 +175,7 @@ export const PrivacyText = () => (
     <ul>
       <li>Guardamos seus dados enquanto sua conta existir.</li>
       <li>Quando você pede para apagar a conta, apagamos seus dados ou tiramos deles o que identifica você.</li>
-      <li>Podemos manter só o que a lei exige ou o que for preciso para defesa em processos, como registros de pagamento, pelo prazo legal.</li>
+      <li>Podemos manter só o que a lei exige ou o que for preciso para evitar fraudes e para defesa em processos, como registros de pagamento, e só pelo tempo necessário.</li>
     </ul>
 
     <h2>9. Seus direitos</h2>
@@ -192,7 +198,7 @@ export const PrivacyText = () => (
     <p>As contas são para maiores de 18 anos. Se soubermos que um menor criou uma conta, vamos encerrá-la e apagar os dados. Pais e responsáveis podem nos avisar pelo e-mail <Mail />.</p>
 
     <h2>12. Mudanças nesta política</h2>
-    <p>A data no começo mostra a versão atual. Mudanças importantes são avisadas no site com antecedência.</p>
+    <p>A data no começo mostra a versão atual. Mudanças importantes são avisadas no site com pelo menos 15 dias de antecedência.</p>
   </div>
 );
 
