@@ -5,9 +5,11 @@
 // Ficam separadas das funcoes em Python (pasta functions), sem afeta-las.
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
-const admin = require('firebase-admin');
+const { initializeApp } = require('firebase-admin/app');
+const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
+const { getMessaging } = require('firebase-admin/messaging');
 
-admin.initializeApp();
+initializeApp();
 
 const REGION = 'southamerica-east1';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -25,7 +27,7 @@ async function sendToTokens(entries, title, body, data) {
   const invalidRefs = [];
   for (let i = 0; i < entries.length; i += 500) {
     const chunk = entries.slice(i, i + 500);
-    const result = await admin.messaging().sendEachForMulticast({
+    const result = await getMessaging().sendEachForMulticast({
       tokens: chunk.map((e) => e.token),
       notification: { title: title, body: body },
       data: data || {},
@@ -45,7 +47,7 @@ async function sendToTokens(entries, title, body, data) {
 }
 
 async function tokensOfUser(uid) {
-  const snap = await admin.firestore().collection('users').doc(uid).collection('tokens').get();
+  const snap = await getFirestore().collection('users').doc(uid).collection('tokens').get();
   return snap.docs
     .map((d) => ({ token: d.get('token') || d.id, ref: d.ref }))
     .filter((e) => !!e.token);
@@ -77,7 +79,7 @@ exports.enviarComunicado = onDocumentCreated(
     if (announcement.status && announcement.status !== 'pending') {
       return;
     }
-    const db = admin.firestore();
+    const db = getFirestore();
     const ref = snap.ref;
     try {
       await ref.update({ status: 'sending' });
@@ -123,7 +125,7 @@ exports.enviarComunicado = onDocumentCreated(
         successCount: result.successCount,
         failureCount: result.failureCount,
         removedTokens: result.removed,
-        sentAt: admin.firestore.FieldValue.serverTimestamp(),
+        sentAt: FieldValue.serverTimestamp(),
       });
     } catch (err) {
       console.error('Erro ao enviar comunicado:', err);
@@ -138,8 +140,7 @@ const toMillis = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : 
 exports.rotinaAssinaturas = onSchedule(
   { schedule: 'every day 08:00', timeZone: 'America/Sao_Paulo', region: REGION },
   async () => {
-    const db = admin.firestore();
-    const Timestamp = admin.firestore.Timestamp;
+    const db = getFirestore();
     const now = Date.now();
     // com a cobranca desligada (Admin > Inadimplentes) ninguem tem como pagar: nao avisa,
     // nao marca atraso e nao suspende. A tolerancia so comeca a contar depois de ligar.
