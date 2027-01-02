@@ -5,16 +5,21 @@ import { Link, useNavigate } from 'react-router-dom';
 import { MI } from '../components/ui';
 import { COMPANY, LEGAL_DATE } from '../lib/legal';
 
-const fill = (v: string) => v || '[a preencher]';
 const Mail = () => <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>;
-const Responsible = () => (
+// sem os dados da empresa em lib/legal.ts, diz so o que e verdade hoje
+const Responsible = () => (COMPANY.name && COMPANY.document && COMPANY.address ? (
   <ul>
-    <li><b>Responsável:</b> {fill(COMPANY.name)}</li>
-    <li><b>CNPJ ou CPF:</b> {fill(COMPANY.document)}</li>
-    <li><b>Endereço:</b> {fill(COMPANY.address)}</li>
+    <li><b>Responsável:</b> {COMPANY.name}</li>
+    <li><b>CNPJ:</b> {COMPANY.document}</li>
+    <li><b>Endereço:</b> {COMPANY.address}</li>
     <li><b>E-mail:</b> <Mail /></li>
   </ul>
-);
+) : (
+  <>
+    <p>O AgendMy está em fase de testes e a empresa responsável ainda será aberta. O nome, o CNPJ e o endereço dela vão aparecer aqui antes da abertura ao público.</p>
+    <p>Para falar com a gente, escreva para <Mail />.</p>
+  </>
+));
 
 export const TermsText = () => (
   <div className="legal">
