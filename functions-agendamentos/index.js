@@ -10,6 +10,7 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { setGlobalOptions } = require('firebase-functions/v2');
 const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
@@ -17,6 +18,9 @@ const { getMessaging } = require('firebase-admin/messaging');
 
 initializeApp();
 const db = getFirestore();
+
+// teto de copias de cada funcao: um ataque nao vira uma conta alta
+setGlobalOptions({ maxInstances: 20 });
 
 const REGION = 'southamerica-east1';
 const TZ = 'America/Sao_Paulo';
@@ -230,6 +234,33 @@ const checkOverlap = (sessions, gap) => {
 
 const byDate = (a, b) => (a.date + a.time).localeCompare(b.date + b.time);
 
+// ---------- limite por cliente ----------
+// Ninguem lota a agenda dos outros: no maximo 10 agendamentos em aberto (um pacote conta como um)
+// e 10 pedidos por hora. A trava e por conta, entao pedidos ao mesmo tempo tambem contam.
+const MAX_OPEN_BOOKINGS = 10;
+const MAX_BOOKINGS_HOUR = 10;
+const HOUR_MS = 60 * 60 * 1000;
+
+/** Dentro da transacao, antes de gravar: confere os limites e devolve a gravacao do contador. */
+const checkClientLimit = async (tx, uid) => {
+  const ref = db.collection('slotLocks').doc('cliente_' + uid);
+  const lock = await tx.get(ref);
+  const since = Date.now() - HOUR_MS;
+  const recent = ((lock.exists && lock.get('recent')) || []).filter((t) => t > since);
+  if (recent.length >= MAX_BOOKINGS_HOUR) {
+    throw new HttpsError('resource-exhausted', 'Você fez muitos agendamentos em pouco tempo. Espere um pouco e tente de novo.');
+  }
+  const today = nowInBrazil().date;
+  const snap = await tx.get(db.collection('appointments').where('clientId', '==', uid).where('status', 'in', OPEN));
+  const open = new Set(snap.docs
+    .filter((d) => d.get('date') >= today && !['owner', 'professional'].includes(d.get('createdBy')))
+    .map((d) => d.get('packageId') || d.id));
+  if (open.size >= MAX_OPEN_BOOKINGS) {
+    throw new HttpsError('resource-exhausted', 'Você já tem ' + MAX_OPEN_BOOKINGS + ' agendamentos em aberto. Cancele um ou espere o próximo atendimento para marcar outro.');
+  }
+  return () => tx.set(ref, { recent: [...recent, Date.now()], updatedAt: FieldValue.serverTimestamp() });
+};
+
 /** O profissional faz este servico? (cadastro dele e escolha do dono em Gerenciar Servicos) */
 const checkDoesService = (prof, svc, professionalId, serviceId) => {
   const off = (list, id) => Array.isArray(list) && list.length > 0 && !list.includes(id);
@@ -426,7 +457,9 @@ exports.criarAgendamento = onCall({ region: REGION }, async (req) => {
   const packageId = sessions.length > 1 ? db.collection('appointments').doc().id : null;
 
   const ids = await db.runTransaction(async (tx) => {
+    const countBooking = await checkClientLimit(tx, uid);
     const lockRefs = await reserveSlots(tx, { prof, wh, professionalId, sessions, duration, travelMin });
+    countBooking();
     const now = FieldValue.serverTimestamp();
     lockRefs.forEach((r) => saveLock(tx, r, professionalId));
 

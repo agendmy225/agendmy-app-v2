@@ -94,6 +94,14 @@ export const toMillis = (v: unknown): number => {
 /** A biblioteca do Firebase junta o codigo no fim da frase: "Escolha outro horário. [409]". */
 export const cleanMessage = (m?: string) => String(m || '').replace(/\s*\[\d{3}\]\s*$/, '');
 
+/** Senha nova: no minimo 8 caracteres e fora das mais usadas. Quem ja tem conta continua entrando com a sua. */
+export const PASSWORD_ERROR = 'Use uma senha com pelo menos 8 caracteres, misturando letras e números.';
+export const validPassword = (p: string) => p.length >= 8 && /[a-z]/i.test(p) && /\d/.test(p);
+
+/** Nome que se passa pela equipe do AgendMy (a mesma regra esta no firestore.rules). */
+export const fakeTeamName = (n: string) => /(agend ?my|^ *suporte)/i.test(n);
+export const TEAM_NAME_ERROR = 'Esse nome é reservado para a equipe do AgendMy. Escolha outro.';
+
 export const friendlyError = (e: unknown): string => {
   const err = e as { code?: string; message?: string };
   const code = String(err?.code || '');
@@ -103,7 +111,7 @@ export const friendlyError = (e: unknown): string => {
     'auth/wrong-password': 'E-mail ou senha incorretos.',
     'auth/invalid-credential': 'E-mail ou senha incorretos.',
     'auth/email-already-in-use': 'Já existe uma conta com esse e-mail. Faça login.',
-    'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
+    'auth/weak-password': PASSWORD_ERROR,
     'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos e tente de novo.',
     'auth/network-request-failed': 'Sem conexão com a internet.',
     'permission-denied': 'Você não tem permissão para isso.',

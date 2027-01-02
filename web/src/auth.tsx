@@ -1,10 +1,10 @@
 // Login do cliente: mesma conta do aplicativo (Firebase Auth + users/{uid}).
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail,
+  browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail,
   setPersistence, signInWithEmailAndPassword, signOut, updateProfile, type User,
 } from 'firebase/auth';
-import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch, type DocumentData } from 'firebase/firestore';
+import { collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, writeBatch, type DocumentData } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { LEGAL_VERSION } from './lib/legal';
 import { stopManaging, useManaged } from './lib/adminView';
@@ -180,7 +180,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     if (type === 'owner') {
       const est = (extra.establishmentName || '').trim();
-      const b = await addDoc(collection(db, 'businesses'), {
+      // negocio, dono e conta nascem juntos: as regras aceitam um negocio por conta
+      const b = doc(collection(db, 'businesses'));
+      const batch = writeBatch(db);
+      batch.set(b, {
         ownerId: u.uid, name: est, nameLowercase: est.toLowerCase(), description: '', address: '', phone: phone.trim(),
         email: email.trim(), logo: '', coverImage: '', imageUrl: '', category: '', rating: 0, reviewCount: 0, active: true,
         workingHours: {
@@ -199,10 +202,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      await updateDoc(doc(db, 'users', u.uid), { businessId: b.id });
-      await setDoc(doc(db, 'owners', u.uid), { userId: u.uid, businessId: b.id, businessName: est, createdAt: serverTimestamp() });
+      batch.update(doc(db, 'users', u.uid), { businessId: b.id });
+      batch.set(doc(db, 'owners', u.uid), { userId: u.uid, businessId: b.id, businessName: est, createdAt: serverTimestamp() });
+      await batch.commit();
       p.businessId = b.id;
     }
+
+    // confirma que o e-mail e mesmo da pessoa; o cadastro nao espera por isso
+    sendEmailVerification(u).catch(() => undefined);
 
     if (type === 'client') {
       await setDoc(doc(db, 'clients', u.uid), { userId: u.uid, createdAt: serverTimestamp() });
