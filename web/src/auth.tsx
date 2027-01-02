@@ -6,6 +6,7 @@ import {
 } from 'firebase/auth';
 import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch, type DocumentData } from 'firebase/firestore';
 import { auth, db } from './firebase';
+import { LEGAL_VERSION } from './lib/legal';
 import { stopManaging, useManaged } from './lib/adminView';
 
 export type UserType = 'client' | 'owner' | 'professional';
@@ -156,6 +157,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const data: Record<string, unknown> = {
       uid: u.uid, name: name.trim(), email: email.trim(), userType: type, createdAt: serverTimestamp(),
+      // aceite dos Termos de Uso e da Politica de Privacidade, marcado na tela de cadastro
+      termsVersion: LEGAL_VERSION, termsAcceptedAt: serverTimestamp(),
     };
     if (phone.trim()) data.phone = phone.trim();
     if (link) {
