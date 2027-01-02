@@ -7,7 +7,9 @@ import { auth, db } from '../firebase';
 import { useAuth, type Profile } from '../auth';
 import { MI, Spinner, toast } from '../components/ui';
 import { openSupportChat, useSupportUnread } from '../lib/chat';
-import { EMAIL_ERROR, friendlyError, PHONE_ERROR, validEmail, validPhone } from '../lib/format';
+import {
+  EMAIL_ERROR, fakeTeamName, friendlyError, PASSWORD_ERROR, PHONE_ERROR, TEAM_NAME_ERROR, validEmail, validPassword, validPhone,
+} from '../lib/format';
 import { useImage } from '../lib/images';
 import { pickFile, prepareImage, uploadBlob } from '../lib/upload';
 
@@ -15,7 +17,7 @@ const authError = (e: unknown) => {
   const c = (e as { code?: string })?.code || '';
   if (c.startsWith('storage/')) return `Não foi possível enviar a foto (${c.replace('storage/', '')}). Tente de novo.`;
   if (c.includes('wrong-password') || c.includes('invalid-credential')) return 'Senha atual incorreta.';
-  if (c.includes('weak-password')) return 'A nova senha precisa ter pelo menos 6 caracteres.';
+  if (c.includes('weak-password')) return PASSWORD_ERROR;
   if (c.includes('requires-recent-login')) return 'Por segurança, saia e entre de novo antes de fazer essa alteração.';
   if (c.includes('email-already-in-use')) return 'Esse e-mail já está em uso em outra conta.';
   if (c.includes('invalid-email')) return 'E-mail inválido.';
@@ -72,11 +74,12 @@ const EditForm = ({ profile }: { profile: Profile }) => {
     const u = auth.currentUser;
     if (!u) return;
     if (!name.trim()) return toast('Informe seu nome.');
+    if (name.trim() !== profile.name && profile.role !== 'admin' && fakeTeamName(name)) return toast(TEAM_NAME_ERROR);
     if (phone.trim() && !validPhone(phone)) return toast(PHONE_ERROR);
     if (!validEmail(email)) return toast(EMAIL_ERROR);
     const emailChanged = email.trim().toLowerCase() !== (u.email || '').toLowerCase();
     if (pw || pw2) {
-      if (pw.length < 6) return toast('A nova senha precisa ter pelo menos 6 caracteres.');
+      if (!validPassword(pw)) return toast(PASSWORD_ERROR);
       if (pw !== pw2) return toast('As senhas não conferem.');
     }
     if ((pw || emailChanged) && !current) return toast('Por favor, insira sua senha atual para mudar o e-mail ou a senha.');

@@ -1,12 +1,58 @@
 rules_version = '2';
 
-// Craft rules based on data in your Firestore database
-// allow write: if firestore.get(
-//    /databases/(default)/documents/users/$(request.auth.uid)).data.isAdmin;
+// ============================================================
+// Fotos e videos do AgendMy
+// Cada pessoa envia e apaga so o que e dela. Todos veem: as fotos sao publicas no site.
+// O dono do negocio e o admin sao conferidos no Firestore (no maximo 2 consultas por pedido).
+// ============================================================
 service firebase.storage {
   match /b/{bucket}/o {
+    function isSelf(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function isOwner(businessId) {
+      return request.auth != null &&
+        firestore.get(/databases/(default)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+    }
+    function isAdmin() {
+      return request.auth != null &&
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    // foto ate 10 MB (sem SVG, que pode levar codigo) ou video ate 60 MB, o limite do site
+    function photo() {
+      return request.resource.size <= 10 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp|gif|heic|heif)');
+    }
+    function photoOrVideo() {
+      return photo() ||
+        (request.resource.size <= 60 * 1024 * 1024 && request.resource.contentType.matches('video/.+'));
+    }
+
+    // abrir um arquivo; a lista de arquivos nao e publica
     match /{allPaths=**} {
-      allow read, write: if false;
+      allow get: if true;
+    }
+
+    match /businesses/{businessId}/{allPaths=**} {
+      // o aplicativo procura o logo listando a pasta do estabelecimento
+      allow list: if request.auth != null;
+      allow create, update: if photoOrVideo() && (isOwner(businessId) || isAdmin());
+      allow delete: if isOwner(businessId) || isAdmin();
+    }
+
+    // foto, portfolio e video do profissional: pasta de quem envia (o proprio profissional ou o dono)
+    match /professional_images/{uid}/{allPaths=**} {
+      allow create, update: if isSelf(uid) && photoOrVideo();
+      allow delete: if isSelf(uid) || isAdmin();
+    }
+
+    match /users/{uid}/avatar {
+      allow create, update: if isSelf(uid) && photo();
+      allow delete: if isSelf(uid) || isAdmin();
+    }
+    match /profile_images/{uid}/{allPaths=**} {
+      allow create, update: if isSelf(uid) && photo();
+      allow delete: if isSelf(uid) || isAdmin();
     }
   }
 }

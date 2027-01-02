@@ -2,7 +2,7 @@
 import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
-import { EMAIL_ERROR, friendlyError, PHONE_ERROR, validEmail, validPhone } from '../lib/format';
+import { EMAIL_ERROR, fakeTeamName, friendlyError, PASSWORD_ERROR, PHONE_ERROR, TEAM_NAME_ERROR, validEmail, validPassword, validPhone } from '../lib/format';
 import { BackButton, MI, Sheet, Spinner } from '../components/ui';
 
 // abre por cima do cadastro: a pessoa le sem perder o que ja digitou
@@ -171,10 +171,11 @@ export const Signup = () => {
     setErr(null);
     if (name.trim().length < 2) return setErr('Digite seu nome.');
     if (kind === 'owner' && est.trim().length < 2) return setErr('Digite o nome do estabelecimento.');
+    if (fakeTeamName(name) || (kind === 'owner' && fakeTeamName(est))) return setErr(TEAM_NAME_ERROR);
     if (kind === 'professional' && code.trim().length < 4) return setErr('Digite o código de convite que o estabelecimento te passou.');
     if (kind === 'client' ? phone.trim() && !validPhone(phone) : !validPhone(phone)) return setErr(PHONE_ERROR);
     if (!validEmail(email)) return setErr(EMAIL_ERROR);
-    if (password.length < 6) return setErr('A senha precisa ter pelo menos 6 caracteres.');
+    if (!validPassword(password)) return setErr(PASSWORD_ERROR);
     if (!accepted) return setErr('Para criar a conta, marque que você tem 18 anos ou mais e aceita os Termos de Uso.');
     setBusy(true);
     try {

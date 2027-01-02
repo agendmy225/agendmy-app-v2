@@ -3,7 +3,7 @@ import { Page, StaffGate } from '../../components/StaffGate';
 import { BusinessMap } from '../../components/LazyMap';
 import { toast } from '../../components/ui';
 import { geocode, lookupCep, saveBusiness } from '../../lib/owner';
-import { EMAIL_ERROR, friendlyError, PHONE_ERROR, validEmail, validPhone } from '../../lib/format';
+import { EMAIL_ERROR, fakeTeamName, friendlyError, PHONE_ERROR, TEAM_NAME_ERROR, validEmail, validPhone } from '../../lib/format';
 import { cityLocation, isHomeOnly, PRIVATE_ADDRESS } from '../../lib/homeService';
 import { OTHER_ID, requestFields } from '../../lib/categoryRequest';
 import { normalizeText } from '../../lib/cityLocation';
@@ -75,6 +75,7 @@ const Form = ({ business }: { business: Business & { email?: string } }) => {
 
   const save = async () => {
     if (!f.name.trim()) return toast('Digite o nome do estabelecimento.');
+    if (f.name.trim() !== business.name && fakeTeamName(f.name)) return toast(TEAM_NAME_ERROR);
     if (!f.category) return toast('Escolha a categoria.');
     if (f.phone.trim() && !validPhone(f.phone)) return toast(PHONE_ERROR);
     if (f.email.trim() && !validEmail(f.email)) return toast(EMAIL_ERROR);

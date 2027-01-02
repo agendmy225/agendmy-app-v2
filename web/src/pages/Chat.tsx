@@ -151,7 +151,7 @@ export const ChatRoom = () => {
         <div ref={end} />
       </div>
       <div className="msg-input">
-        <textarea rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder="Digite sua mensagem..."
+        <textarea rows={1} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Digite sua mensagem..."
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } }} />
         <button className={text.trim() ? 'on' : ''} disabled={!text.trim() || busy} aria-label="Enviar" onClick={send}><MI n="send" size={20} /></button>
       </div>

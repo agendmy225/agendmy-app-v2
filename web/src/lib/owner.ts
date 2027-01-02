@@ -111,7 +111,8 @@ export const deletePro = async (businessId: string, id: string) => {
 // ---------- acesso do profissional (convite) ----------
 export const PLAN_LIMITS = { basic: 5, plus: 10 };
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const genCode = () => Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('');
+// sorteio que nao da para prever (32 letras: cada byte cai certinho em uma)
+const genCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => ALPHABET[n % ALPHABET.length]).join('');
 
 export interface Invite { code: string; professionalId: string; status: string }
 
